@@ -4,7 +4,7 @@ Système Foundry VTT v13 au centre de la suite : fiche de personnage, d'objet et
 
 La documentation détaillée du module est dans `DOCUMENTATION.md`.
 
-Code de la version **1.66.5** (dernière release), pour Foundry VTT v13.
+Code de la version **1.79.0** (dernière release), pour Foundry VTT v13.
 
 ## Liens avec la suite Manhwa
 

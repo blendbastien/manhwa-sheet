@@ -2,7 +2,7 @@
   "id": "manhwa-sheet",
   "title": "Fiche - Manhwa",
   "description": "Fiche de personnage autonome et entièrement configurable pour le jeu façon manhwa : chasseurs, régresseurs, murim, apocalypses système. Stats, monnaies, rangs, états d'éveil, origines, sections d'identité et catégories d'objets configurables, direction artistique « fenêtre système » néon et verre.",
-  "version": "1.66.5",
+  "version": "1.79.0",
   "authors": [
     {
       "name": "Bastien"
@@ -24,7 +24,10 @@
     "styles/central.css",
     "styles/wiki.css",
     "styles/progression.css",
-    "styles/book.css"
+    "styles/book.css",
+    "styles/places.css",
+    "styles/pickers.css",
+    "styles/multivers.css"
   ],
   "languages": [
     {
