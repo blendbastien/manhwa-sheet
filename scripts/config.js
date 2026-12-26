@@ -1,5 +1,7 @@
 /* Manhwa Sheet — configuration (world setting), defaults, helpers */
 import { DEFAULT_ITEMS, LEGACY_NAMES } from "./taxonomy.js";
+import { DEFAULT_CREATURES } from "./bestiary.js";
+import { guessIcon } from "./cat-icons.js";
 export { LEGACY_NAMES };
 export const SYS = "manhwa-sheet";
 /** 1.39 : un personnage « joueur » est un personnage attribué à un joueur (sinon : personnage) */
@@ -10,11 +12,50 @@ export const rankBadge = (rk, { size = "", cls = "" } = {}) => rk?.name ? `<span
 export const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 export const uid = () => foundry.utils.randomID(8);
 
+/* 1.71 : éveils proposés de base (le MJ les renomme, les retire ou en ajoute dans Configuration › Éveil & origines) */
+export const AWAKENING_DEFAULTS = [{ key: "unawakened", name: "Non éveillé", color: "#8ea0c8", anim: "none" }, { key: "partial", name: "Éveil partiel", color: "#6fd3ff", anim: "pulse" }, { key: "awakened", name: "Éveillé", color: "#38a8ff", anim: "pulse" }, { key: "second", name: "Second éveil", color: "#b46bff", anim: "spark" }, { key: "full", name: "Éveil complet", color: "#ff7a2a", anim: "flame" }, { key: "transcended", name: "Transcendé", color: "#ffd070", anim: "aura" }, { key: "divine", name: "Éveil divin", color: "#fff3b0", anim: "void" }];
+/* 1.71 : planètes du Système solaire, ajoutées aux Origines */
+export const SOLAR_ORIGINS = [{ key: "mercure", name: "Mercure", color: "#b8aa9a" }, { key: "venus", name: "Vénus", color: "#e8c27a" }, { key: "terre", name: "Terre", color: "#4aa3ff" }, { key: "mars", name: "Mars", color: "#e0583a" }, { key: "jupiter", name: "Jupiter", color: "#d9a066" }, { key: "saturne", name: "Saturne", color: "#e6d08a" }, { key: "uranus", name: "Uranus", color: "#7fe0e8" }, { key: "neptune", name: "Neptune", color: "#4a6dff" }];
 export const AWAKENING_ANIMS = { none: "Aucune", pulse: "Pulsation", aura: "Aura (halo)", flame: "Flamme", spark: "Étincelles", glitch: "Glitch", frost: "Givre", void: "Vide" };
-export const THEMES = { "solo-neon": "Solo Néon (bleu électrique)", "orv-violet": "Violet Néon (ORV)", crimson: "Cramoisi (murim)", gold: "Or (sénat)", mono: "Mono (noir minimal)",
+/* 1.72.1 : un seul thème « Néon », dont on choisit la couleur. Les cinq anciens (bleu, violet, cramoisi, or, mono) restent valides
+ * pour les mondes qui les ont enregistrés : ils s'affichent comme le Néon de la couleur correspondante. */
+export const NEON_COLORS = { bleu: ["Bleu", "#38a8ff", "#b46bff"], cyan: ["Cyan", "#38e0ff", "#b980ff"], violet: ["Violet", "#b07cff", "#38e0ff"], rose: ["Rose", "#ff6ad5", "#ffd070"], cramoisi: ["Cramoisi", "#ff4d5e", "#ffb347"],
+  orange: ["Orange", "#ff9a3c", "#ffd070"], or: ["Or", "#ffd070", "#ff9a3c"], vert: ["Vert", "#3ddc84", "#7ef5e0"], blanc: ["Blanc", "#ffffff", "#9aa3b8"] };
+export const OLD_NEON = { "solo-neon": "bleu", "orv-violet": "cyan", crimson: "cramoisi", gold: "or", mono: "blanc" };
+/* 1.79 — MULTIVERS : 14 univers pour les fiches de personnage (styles/multivers.css, assets/multivers). Clés à part (« mv-… ») : les thèmes
+ * déjà enregistrés ne changent pas. « base » : le thème habituel que gardent les autres fenêtres (Menu, objets, Interface…), qui n'ont pas d'univers. */
+export const MULTIVERS = {
+  gold: { n: "L’Or des oracles", s: "Antiquité · Sénat", base: ["neon", "or"] }, crimson: { n: "Le Sabre de cinabre", s: "Murim · Secte du mont Hua", base: ["neon", "cramoisi"] }, mono: { n: "L’Encre du rōnin", s: "Manga · Seinen", base: ["neon", "blanc"] },
+  "w-cordelia": { n: "L’Arbre des ailleurs", s: "Isekai · Cordelia", base: ["w-cordelia"] }, "w-eryndor": { n: "La Cour carmin", s: "Vampires · Eryndor", base: ["w-eryndor"] }, "w-hyperion": { n: "L’Archipel céleste", s: "Îles volantes · Hyperion", base: ["w-hyperion"] },
+  "w-andromeda": { n: "L’Abîme de nacre", s: "Cité engloutie · Andromeda", base: ["w-andromeda"] }, "w-eos": { n: "La Dernière Lanterne", s: "Nuit mortelle · Éos", base: ["w-eos"] }, "w-clockwork": { n: "Le Cœur d’airain", s: "Steampunk · Clockwork", base: ["w-clockwork"] },
+  "orv-violet": { n: "La 99ᵉ Boucle", s: "Régresseur · Retour temporel", base: ["neon", "violet"] }, "solo-neon": { n: "La Porte de rang S", s: "Chasseur · Donjons", base: ["neon", "bleu"] }, "w-nova": { n: "Minuit électrique", s: "Cyberpunk · Nova", base: ["w-nova"] },
+  "w-inertia": { n: "L’Orbite blanche", s: "Station spatiale · Inertia", base: ["w-inertia"] }, "w-triangulum": { n: "La Fracture zéro", s: "Réalité brisée · Triangulum", base: ["w-triangulum"] } };
+/** univers d'une clé de thème : « mv-gold » → « gold », sinon "" */
+export const mvOf = key => { const k = String(key || ""); return k.startsWith("mv-") && MULTIVERS[k.slice(3)] ? k.slice(3) : ""; };
+/** thème à appliquer : { theme, neon } — les anciens thèmes néon deviennent « neon » + leur couleur ; un univers donne son thème de base */
+export function resolveTheme(key, neonKey = "") { const mv = mvOf(key); if (mv) { const [theme, neon = ""] = MULTIVERS[mv].base; return { theme, neon }; } if (OLD_NEON[key]) return { theme: "neon", neon: OLD_NEON[key] }; if (key === "neon") return { theme: "neon", neon: NEON_COLORS[neonKey] ? neonKey : "bleu" }; return { theme: key || "", neon: "" }; }
+/** pose le thème sur un élément (fiche ou <body>) : attribut + couleurs du néon */
+export function setThemeOn(el, key, neonKey = "") { if (!el) return; const r = resolveTheme(key, neonKey);
+  const mv = mvOf(key); if (mv) el.dataset.msMv = mv; else delete el.dataset.msMv;
+  if (r.theme) el.dataset.msTheme = r.theme; else delete el.dataset.msTheme;
+  if (r.neon) { el.style.setProperty("--neon", NEON_COLORS[r.neon][1]); el.style.setProperty("--neon2", NEON_COLORS[r.neon][2]); } else { el.style.removeProperty("--neon"); el.style.removeProperty("--neon2"); } }
+/** 1.79 : thème posé sur une fiche de personnage. Un univers (le sien, sinon celui de toutes les fiches) la porte seul : l'attribut « mv » écarte
+ *  les décors du thème de base, qui se mélangeraient au sien. Sans univers : comme avant. */
+export function setSheetTheme(el, actor) { if (!el) return; const own = actor?.getFlag?.(SYS, "sheetTheme"), has = !!(own && THEMES[own]); let w = ""; try { w = game.settings.get(SYS, "theme") || ""; } catch (e) { /* réglages pas encore prêts */ }
+  const mv = mvOf(has ? own : w); setThemeOn(el, has ? own : "", actor?.getFlag?.(SYS, "look")?.neon || ""); if (!mv) return; el.dataset.msMv = mv; el.dataset.msTheme = "mv"; el.style.removeProperty("--neon"); el.style.removeProperty("--neon2"); }
+/** 1.73 : thème d'une fiche (le sien, sinon celui du monde) */
+export function themeOf(actor) { let w = "solo-neon", wl = {}; try { w = game.settings.get(SYS, "theme") || "solo-neon"; wl = game.settings.get(SYS, "sheetLook") || {}; } catch (e) { /* réglages pas encore prêts */ }
+  const th = actor?.getFlag?.(SYS, "sheetTheme"); if (th && THEMES[th]) return { key: th, neon: actor.getFlag(SYS, "look")?.neon || "" }; return { key: w, neon: wl.neon || "" }; }
+/** 1.73 : habille une fenêtre de choix (rang, éveil, niveau, classes, sacs, titres, tenues) aux couleurs de la fiche d'où elle s'ouvre */
+export function themeEl(el, actor) { if (!el) return; el.classList.add("ms-themed"); const t = themeOf(actor); setThemeOn(el, t.key, t.neon); }
+/** 1.73 : palier d'effet d'une ligne dans une liste ordonnée (0 = le plus bas : sobre ; 4 = le sommet : balayage et étoiles) */
+export const gradeOf = (i, n) => { const p = n > 1 ? i / (n - 1) : 1; return p < .34 ? 0 : p < .56 ? 1 : p < .78 ? 2 : p < .95 ? 3 : 4; };
+export const THEMES = { neon: "Néon (couleur au choix)", "solo-neon": "Néon bleu (ancien réglage)", "orv-violet": "Néon cyan (ancien réglage)", crimson: "Néon cramoisi (ancien réglage)", gold: "Néon or (ancien réglage)", mono: "Néon blanc (ancien réglage)",
   /* 1.28 : un thème par monde de la campagne */
   "w-eos": "Eos — La nuit avance", "w-cordelia": "Cordelia — Refuge lumineux", "w-eryndor": "Eryndor — La nuit éternelle", "w-hyperion": "Hyperion — Les îles volantes", "w-andromeda": "Andromeda — Le monde englouti",
-  "w-clockwork": "Clockwork — La planète-machine", "w-nova": "Nova — Les dômes assiégés", "w-inertia": "Inertia — La méga-station", "w-triangulum": "Triangulum — Zone fracturée" };
+  "w-clockwork": "Clockwork — La planète-machine", "w-nova": "Nova — Les dômes assiégés", "w-inertia": "Inertia — La méga-station", "w-triangulum": "Triangulum — Zone fracturée",
+  /* 1.79 : univers Multivers */
+  ...Object.fromEntries(Object.entries(MULTIVERS).map(([k, v]) => [`mv-${k}`, `${v.n} — ${v.s}`])) };
 
 /* field catalog for item categories */
 export const ITEM_FIELDS = {
@@ -51,7 +92,7 @@ export const DEFAULT_CONFIG = {
     { key: "A", name: "A", color: "#34d46e" }, { key: "S", name: "S", color: "#f5c842" }, { key: "S+", name: "S+", color: "#ff7a2a" }
   ],
   rankColor: { targets: ["badge", "name"], intensity: 1, rarityOwnColor: false },  /* targets: badge | name | row | glow | hex */
-  awakening: [{ key: "unawakened", name: "Non éveillé", color: "#8ea0c8", anim: "none" }, { key: "awakened", name: "Éveillé", color: "#38a8ff", anim: "pulse" }, { key: "transcended", name: "Transcendé", color: "#ffd070", anim: "aura" }],
+  awakening: AWAKENING_DEFAULTS,
   rankTintsSheet: true,                           /* the character's rank color tints the sheet (brackets, name glow, portrait, panels) */
   showEmptyTabs: true,                            /* false = item tabs only appear once the character owns something in them (a + tab opens the others) */
   itemIconSize: 40,                               /* thumbnail size in inventory tables (px) */
@@ -60,7 +101,7 @@ export const DEFAULT_CONFIG = {
   headerSizes: { res: 36, title: 36, bag: 36, awakening: 36, font: 100 },           /* hauteurs (px) des monnaies, du titre, du sac, de l'éveil ; taille du texte (%) */
   uiSize: "m",                                    /* taille des onglets, sous-catégories, bandeaux et lignes d'objets : s | m | l | xl */
   itemRankStyle: { header: true, frame: true, name: true, fields: true, badge: true, bg: "glow", strength: 1 },  /* how an item's rank color dresses its sheet; bg: none | glow | hatch | scan */
-  configVersion: 8,
+  configVersion: 9,
   /* ── fonctions de la fiche (chacune optionnelle) ; l'ancien « mode narratif » (1.x → 1.25) est converti par la migration 5 → 6 */
   mode: "general",
   features: { gauges: true, xp: true, dice: true, itemStats: true, favorites: true },
@@ -75,6 +116,8 @@ export const DEFAULT_CONFIG = {
   dice: { statFormula: "1d20 + @value", chat: true },
   locks: { level: false, rank: false, awakening: false, sponsor: false, origin: false, resources: false, stats: false, gauges: false, xp: false, bag: false },   /* true = GM only */
   origins: [],
+  /* 1.68 : époques — liste unique de la suite (Boutique, tris, filtres), dans l'ordre du temps ; modifiable comme les origines */
+  epochs: [{ key: "antique", name: "Antique", color: "#e0a86a" }, { key: "medieval", name: "Médiéval", color: "#b9c3d6" }, { key: "renaissance", name: "Renaissance", color: "#e9cf8e" }, { key: "moderne", name: "Moderne", color: "#5ee0ff" }, { key: "futuriste", name: "Futuriste", color: "#b18cff" }, { key: "fantasy", name: "Fantasy", color: "#7bd88f" }, { key: "intemporel", name: "Intemporel", color: "#d4d8e2" }, { key: "inconnu", name: "Inconnu", color: "#9aa0b0" }],
   rarities: [{ key: "ordinaire", name: "Ordinaire", color: "#6b7280" }, { key: "commun", name: "Commun", color: "#9ca3af" }, { key: "commun_plus", name: "Commun+", color: "#22c55e" }, { key: "peu_commun", name: "Peu Commun", color: "#3b82f6" }, { key: "rare", name: "Rare", color: "#06b6d4" }, { key: "tres_rare", name: "Très Rare", color: "#8b5cf6" }, { key: "epique", name: "Épique", color: "#ec4899" }, { key: "legendaire", name: "Légendaire", color: "#f59e0b" }, { key: "mythique", name: "Mythique", color: "#ef4444" }, { key: "proto", name: "Proto", color: "#f0abfc" }, { key: "codex", name: "Codex", color: "#fde68a" }, { key: "nihil", name: "Nihil", color: "#cbd5f5" }, { key: "omega", name: "Oméga", color: "#ff6b6b" }, { key: "artefact", name: "Artefact", color: "#f1f5f9" }],
   elements: [{ key: "arcane", name: "Arcane", color: "#c084fc" }, { key: "brume", name: "Brume", color: "#b8c4d8" }, { key: "chaos", name: "Chaos", color: "#e11d48" }, { key: "cristal", name: "Cristal", color: "#c9d8f5" }, { key: "eau", name: "Eau", color: "#0ea5e9" }, { key: "espace", name: "Espace", color: "#818cf8" }, { key: "feu", name: "Feu", color: "#f97316" }, { key: "foudre", name: "Foudre", color: "#facc15" }, { key: "glace", name: "Glace", color: "#7dd3fc" }, { key: "gravite", name: "Gravité", color: "#6366f1" }, { key: "lumiere", name: "Lumière", color: "#fde68a" }, { key: "magma", name: "Magma", color: "#fb7185" }, { key: "metal", name: "Métal", color: "#a8b2c1" }, { key: "nature", name: "Nature", color: "#4ade80" }, { key: "neutre", name: "Neutre", color: "#9ca3af" }, { key: "neant", name: "Néant", color: "#7a869c" }, { key: "ombre", name: "Ombre", color: "#8b5cf6" }, { key: "poison", name: "Poison", color: "#84cc16" }, { key: "psychique", name: "Psychique", color: "#f472b6" }, { key: "sable", name: "Sable", color: "#eab308" }, { key: "sang", name: "Sang", color: "#dc2626" }, { key: "son", name: "Son", color: "#a5f3fc" }, { key: "temps", name: "Temps", color: "#cbd5e1" }, { key: "terre", name: "Terre", color: "#c98a4b" }, { key: "vent", name: "Vent", color: "#6ee7b7" }, { key: "ether", name: "Éther", color: "#e0e7ff" }],
   costs: [{ key: "none", name: "Aucun" }, { key: "low", name: "Faible" }, { key: "medium", name: "Moyen" }, { key: "high", name: "Élevé" }, { key: "extreme", name: "Extrême" }],
@@ -82,6 +125,7 @@ export const DEFAULT_CONFIG = {
   executions: [{ key: "instant", name: "Instantané" }, { key: "action", name: "Action" }, { key: "channeled", name: "Canalisé" }, { key: "reaction", name: "Réaction" }, { key: "passive", name: "Passif" }],
   /* item tree : id, name, icon, color, fields (inherited by children unless they define their own), children — see taxonomy.js */
   items: DEFAULT_ITEMS,
+  creatures: DEFAULT_CREATURES,   /* 1.75 : types de créatures, même forme que les catégories d'objets */
   identity: [
     { key: "personal", name: "Infos personnelles", fields: [{ key: "age", label: "Âge", kind: "short" }, { key: "hand", label: "Main dominante", kind: "select", options: ["Droitier", "Gaucher", "Ambidextre"] }, { key: "race", label: "Race / Espèce", kind: "short" }, { key: "height", label: "Taille", kind: "short" }, { key: "faction", label: "Faction / Guilde", kind: "short" }, { key: "affiliation", label: "Affiliation secondaire", kind: "short" }, { key: "personal", label: "Personnel", kind: "rich" }, { key: "background", label: "Historique", kind: "rich" }] },
     { key: "physique", name: "Physique", fields: [{ key: "build", label: "Corpulence", kind: "short" }, { key: "skin", label: "Peau", kind: "short" }, { key: "hair", label: "Cheveux", kind: "short" }, { key: "eyes", label: "Yeux", kind: "short" }, { key: "vision", label: "Vision (lunettes, lentilles…)", kind: "short" }, { key: "health", label: "État de santé (passé, présent, à venir)", kind: "short" }, { key: "marks", label: "Signes distinctifs", kind: "rich" }] },
@@ -185,13 +229,21 @@ export function stageOf(g, gv, n) { if (isStageGauge(g)) return Math.max(1, Math
 /* valeur correspondant à un stade (pour cliquer un segment / + −) */
 export function valueForStage(gv, s, n) { const max = Number(gv?.max) || 0; return max > 0 ? Math.round(s / n * max) : null; }
 export const lockedFor = (cfg, key) => !game.user.isGM && !!cfg.locks?.[key];
-export async function setConfig(c) { if (!game.user.isGM) return; await game.settings.set(SYS, "config", c); }
+/* 1.68 : une liste déjà remplie n'est jamais vidée en silence — l'ancienne configuration est d'abord sauvegardée (Sécurité) et le MJ est prévenu */
+export const LIST_NAMES = { stats: "Stats", resources: "Monnaies", ranks: "Rangs", awakening: "Éveils", gauges: "Jauges", origins: "Origines", epochs: "Époques", rarities: "Raretés", elements: "Éléments", costs: "Coûts", ranges: "Portées", executions: "Exécutions", items: "Catégories d'objets", creatures: "Types de créatures", identity: "Sections d'identité" };
+export function emptiedLists(before, after) { const out = []; for (const k of Object.keys(LIST_NAMES)) if (Array.isArray(before?.[k]) && before[k].length && Array.isArray(after?.[k]) && !after[k].length) out.push(k); return out; }
+export async function setConfig(c) { if (!game.user.isGM) return;
+  let gone = []; try { const raw = game.settings.get(SYS, "config"); gone = emptiedLists(raw, c);
+    if (gone.length) { const list = game.settings.get(SYS, "configBackups") || []; list.push({ at: Date.now(), version: raw.configVersion || 1, reason: `avant vidage : ${gone.map(k => LIST_NAMES[k]).join(", ")}`, system: game.system.version, cfg: foundry.utils.deepClone(raw) }); while (list.length > 8) list.shift(); await game.settings.set(SYS, "configBackups", list); } } catch (e) { console.warn(SYS, "sauvegarde avant enregistrement", e); }
+  await game.settings.set(SYS, "config", c);
+  if (gone.length) ui.notifications.warn(`Manhwa Sheet : ${gone.length > 1 ? "les listes" : "la liste"} ${gone.map(k => `« ${LIST_NAMES[k]} »`).join(", ")} ${gone.length > 1 ? "sont maintenant vides" : "est maintenant vide"}. L'ancienne configuration est gardée dans Configuration de la fiche › Sécurité.`, { permanent: true }); }
 export async function updateConfig(fn) { const c = getConfig(true); const r = await fn(c); if (r !== false) await setConfig(c); return c; }
 
 /* theme */
 export function applyTheme() {
   const t = game.settings.get(SYS, "theme") || "solo-neon"; const a = game.settings.get(SYS, "anim") || "low";
-  document.body.dataset.msTheme = t; document.documentElement.classList.toggle("ms-anim-low", a === "low"); document.documentElement.classList.toggle("ms-anim-off", a === "off");
+  let neon = ""; try { neon = game.settings.get(SYS, "sheetLook")?.neon || ""; } catch (e) { neon = ""; }
+  setThemeOn(document.body, t, neon); document.documentElement.classList.toggle("ms-anim-low", a === "low"); document.documentElement.classList.toggle("ms-anim-off", a === "off");
 }
 
 /* munitions : armes à feu et énergétiques d'office (sous-arbre weapon_firearms / weapon_energy), ou tout objet réglé « à munitions » ; « off » les retire */
@@ -225,7 +277,7 @@ export function listOf(cfg, name) { return cfg[name] || []; }
 
 /* item tree helpers */
 const DEFAULT_ICONS = (() => { const m = {}; const walk = ns => { for (const n of ns || []) { if (n.icon) m[n.id] = n.icon; walk(n.children); } }; walk(DEFAULT_ITEMS); return m; })();
-export function iconOf(node) { return node?.icon || DEFAULT_ICONS[node?.id] || ""; }
+export function iconOf(node) { return node?.icon || DEFAULT_ICONS[node?.id] || guessIcon(node?.name) || ""; }   /* 1.71 : sinon une icône devinée d'après le nom */
 export function flattenTree(nodes, parent = null, depth = 0, out = []) { for (const n of nodes || []) { out.push({ ...n, parent, depth, path: parent ? `${parent.path}/${n.id}` : n.id }); flattenTree(n.children, out[out.length - 1], depth + 1, out); } return out; }
 const _nodeIdx = new WeakMap();
 export function findNode(cfg, id) { const items = cfg?.items; if (!items) return null; let m = _nodeIdx.get(items); if (!m) { m = new Map(); for (const n of flattenTree(items)) if (!m.has(n.id)) m.set(n.id, n); _nodeIdx.set(items, m); } return m.get(id) || null; }
@@ -244,7 +296,7 @@ export function rootOf(cfg, id) { let n = findNode(cfg, id); while (n && n.paren
 const LV_ICON = ["", "fa-folder-open", "fa-tag", "fa-angles-right"];
 export function catTags(cfg, id, { withRoot = false, cls = "" } = {}) {
   const p = pathOf(cfg, id); if (!p.length) return `<span class="ms-tags ${cls}"><em>sans catégorie</em></span>`;
-  const root = p[0]; const list = p.map((n, i) => [n, i]).filter(([, i]) => withRoot || i > 0);
+  const root = p[0]; const list = p.map((n, i) => [n, i]).filter(([, i]) => withRoot || i > 0 || p.length === 1);   /* rangé directement dans un type : on montre le type */
   return `<span class="ms-tags ${cls}" style="--tc:${esc(root.color || "var(--ms-acc)")}">${list.map(([n, i]) => `<span class="ms-tag lv${i}" title="${["Type", "Famille", "Catégorie", "Sous-catégorie"][i] || ""}"><i class="fa-solid ${esc(i === 0 ? (iconOf(n) || "fa-cube") : (iconOf(n) || LV_ICON[i] || "fa-tag"))}"></i>${esc(n.name)}</span>`).join("")}</span>`;
 }
 
@@ -308,5 +360,5 @@ export function focusKey(c) {
 }
 export function focusBack(c, k) {
   if (!k) return; const el = [...c.querySelectorAll(k.sel)][Math.max(0, k.i)] || c.querySelector(k.sel); if (!el || document.activeElement === el) return;
-  el.focus({ preventScroll: true }); try { if (el.value === k.v && k.s != null) el.setSelectionRange(k.s, k.e); else if (typeof el.value === "string") el.setSelectionRange(el.value.length, el.value.length); } catch (e) {}
+  el.focus({ preventScroll: true }); try { if (el.value === k.v && k.s != null) el.setSelectionRange(k.s, k.e); else if (typeof el.value === "string") el.setSelectionRange(el.value.length, el.value.length); } catch (e) { console.debug("manhwa-sheet", e); }
 }

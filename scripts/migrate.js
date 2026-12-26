@@ -5,7 +5,7 @@
    • before any migration the previous configuration is stored in the `configBackups` world setting (last 8) and can be restored from
      Sheet configuration › Safety ;
    • a migration may rename or convert keys, never delete a value it does not understand. */
-import { SYS, DEFAULT_CONFIG, LEGACY_NAMES, gaugeStages } from "./config.js";
+import { SYS, DEFAULT_CONFIG, LEGACY_NAMES, gaugeStages, AWAKENING_DEFAULTS, SOLAR_ORIGINS } from "./config.js";
 
 export const CURRENT = DEFAULT_CONFIG.configVersion;
 
@@ -74,8 +74,17 @@ export const STEPS = {
     if (Array.isArray(P.tierNames)) P.tierNames = P.tierNames.map(n => TN[n] ?? n);
     const EN = /\b(sealed|reached|limit|insufficient|not enough|enters|tier|stat)\b/i;
     if (P.messages) for (const k of Object.keys(D.messages)) if (typeof P.messages[k] === "string" && EN.test(P.messages[k]) && !/[éèàç]|statistique/i.test(P.messages[k])) P.messages[k] = D.messages[k];
-    for (const k of ["levelUp", "tierUp"]) if (P[k]?.text && EN.test(P[k].text) && !/[éèàç]|niveau|palier/i.test(P[k].text)) P[k].text = D[k].text; }
+    for (const k of ["levelUp", "tierUp"]) if (P[k]?.text && EN.test(P[k].text) && !/[éèàç]|niveau|palier/i.test(P[k].text)) P[k].text = D[k].text; },
+  /* 1.71 : rien n'est retiré ni renommé — on AJOUTE seulement ce qui manque (même nom = déjà là) :
+   * planètes du Système solaire aux Origines (si la liste est utilisée), éveils de base, nouvelles catégories d'objets */
+  8: raw => { const nk = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    const addList = (list, defs) => { for (const d of defs) if (!list.some(e => e.key === d.key || nk(e.name) === nk(d.name))) list.push(foundry.utils.deepClone(d)); };
+    if (Array.isArray(raw.origins) && raw.origins.length) addList(raw.origins, SOLAR_ORIGINS);
+    if (Array.isArray(raw.awakening) && raw.awakening.length) addList(raw.awakening, AWAKENING_DEFAULTS);
+    if (Array.isArray(raw.items) && raw.items.length) for (const [pid, node] of EXTRA_CATS_171) { const at = locate(raw.items, pid); const kids = at?.node?.children; if (!Array.isArray(kids)) continue;
+      if (kids.some(c => nk(c.name) === nk(node.name)) || locate(raw.items, node.id)) continue; kids.push(foundry.utils.deepClone(node)); } }
 };
+const EXTRA_CATS_171 = [["skill", {"id": "x171_skill_craft", "name": "Artisanat & Métiers", "icon": "fa-hammer", "children": [{"id": "x171_skill_craft_forge", "name": "Forge", "children": []}, {"id": "x171_skill_craft_alchemy", "name": "Alchimie", "children": []}, {"id": "x171_skill_craft_sewing", "name": "Couture", "children": []}, {"id": "x171_skill_craft_engineering", "name": "Ingénierie", "children": []}, {"id": "x171_skill_craft_herbalism", "name": "Herboristerie", "children": []}, {"id": "x171_skill_craft_jewelry", "name": "Joaillerie", "children": []}]}], ["skill", {"id": "x171_skill_mind", "name": "Esprit & Perception", "icon": "fa-brain", "children": [{"id": "x171_skill_mind_perception", "name": "Perception", "children": []}, {"id": "x171_skill_mind_will", "name": "Volonté", "children": []}, {"id": "x171_skill_mind_analysis", "name": "Analyse", "children": []}, {"id": "x171_skill_mind_intuition", "name": "Intuition", "children": []}, {"id": "x171_skill_mind_memory", "name": "Mémoire", "children": []}]}], ["items", {"id": "x171_item_quests", "name": "Quêtes & Missions", "icon": "fa-map-location-dot", "children": [{"id": "x171_item_quests_object", "name": "Objet de quête", "children": []}, {"id": "x171_item_quests_letter", "name": "Lettre scellée", "children": []}, {"id": "x171_item_quests_treasure_map", "name": "Carte au trésor", "children": []}, {"id": "x171_item_quests_clue", "name": "Indice", "children": []}, {"id": "x171_item_quests_bounty", "name": "Avis de recherche", "children": []}]}], ["item_rarities", {"id": "x171_item_artifacts", "name": "Artefacts", "icon": "fa-monument", "children": [{"id": "x171_item_artifacts_minor", "name": "Artefact mineur", "children": []}, {"id": "x171_item_artifacts_major", "name": "Artefact majeur", "children": []}, {"id": "x171_item_artifacts_divine", "name": "Artefact divin", "children": []}, {"id": "x171_item_artifacts_sealed", "name": "Artefact scellé", "children": []}]}], ["item_knowledge_and_tech", {"id": "x171_item_energy", "name": "Énergie", "icon": "fa-car-battery", "children": [{"id": "x171_item_energy_battery", "name": "Batterie", "children": []}, {"id": "x171_item_energy_generator", "name": "Générateur", "children": []}, {"id": "x171_item_energy_crystal", "name": "Cristal d'énergie", "children": []}, {"id": "x171_item_energy_fuel_cell", "name": "Pile à combustible", "children": []}]}], ["companion", {"id": "x171_companion_familiar", "name": "Familiers", "icon": "fa-cat", "children": [{"id": "x171_companion_familiar_small", "name": "Petit familier", "children": []}, {"id": "x171_companion_familiar_magic", "name": "Familier magique", "children": []}, {"id": "x171_companion_familiar_bound", "name": "Familier lié", "children": []}]}]];
 
 /* ── outils d'arbre (migrations par identifiant) ── */
 function locate(roots, id) {   /* → { node, list (tableau qui le contient), index, parent } ou null */

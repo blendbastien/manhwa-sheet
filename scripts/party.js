@@ -52,17 +52,20 @@ export async function giveDrops(actor, drops) {
 
 /* butin agrégé d'une liste de { actor (créature), n } : quantité × nombre, un tirage par source */
 export function monsterLoot(list) {
-  let xp = 0, gold = 0; const drops = [];
-  for (const { actor, n } of list) { if (!actor || !(n > 0)) continue; xp += (Number(actor.system.xpReward) || 0) * n; gold += (Number(actor.system.goldReward) || 0) * n;
+  const xp = 0, gold = 0, drops = [];   /* 1.75 : l'XP et le Gold se saisissent dans la fenêtre, une créature ne donne que son butin */
+  for (const { actor, n } of list) { if (!actor || !(n > 0)) continue; 
     for (const d of actor.system.drops || []) { if (!d.name && !d.data) continue; const key = d.data ? `${d.data.name}|${d.data.img}` : `${d.name}|${d.img}`; const qty = (Number(d.qty) || 1) * n; const ex = drops.find(x => x.key === key);
       const ch = Number(d.chance ?? 100); const roll = { n, per: Number(d.qty) || 1, chance: ch };
       if (ex) { ex.qty += qty; ex.chances.push(ch); ex.chance = Math.min(ex.chance, ch); ex.rolls.push(roll); } else drops.push({ key, name: d.name || d.data?.name, img: d.img || d.data?.img, qty, chance: ch, chances: [ch], per: roll.per, n, rolls: [roll], data: d.data || null }); } }
   return { xp, gold, drops };
 }
 
-/* ── fenêtre unique « Récompenses » : montants, + Monstres (XP, Gold et butin des créatures vaincues), puis destinataires :
+/* ── fenêtre unique « Récompenses » : montants, + Monstres (butin des créatures vaincues), puis destinataires :
  *    groupes d'aventure, groupes MJ et joueurs en pastilles compactes, séparés par des bandeaux ── */
 export async function rewardDialog(partyId = null, preset = {}) {
+  /* 1.70.3 — l'outil de la barre de gauche déclenche deux fois (onChange et onClick) : une seule fenêtre Récompenses à la fois */
+  { const now = Date.now(); if (now - (rewardDialog._at || 0) < 700) return null; rewardDialog._at = now;
+    const open = [...(foundry.applications.instances?.values?.() ?? [])].find(a => a.element?.classList?.contains("ms-reward-win")); if (open) { try { if (open.minimized) await open.maximize(); open.bringToFront?.(); } catch (e) { console.debug("manhwa-sheet", e); } return null; } }
   if (!game.user.isGM) return;
   const cfg = getConfig(); const list = parties(); const isPC = a => a && a.hasPlayerOwner; const gk = goldKey(); const rk = a => rankOf(cfg, a.system.rank);
   let GG = []; try { GG = (await import("./gmgroups.js")).gmGroups().map(g => ({ g, mem: null })); const { gmMembers } = await import("./gmgroups.js"); GG.forEach(x => { x.mem = gmMembers(x.g).map(u => fromUuidSync(u)).filter(isPC); }); } catch (e) { console.warn(SYS, e); }
@@ -79,16 +82,16 @@ export async function rewardDialog(partyId = null, preset = {}) {
   const ggH = GG.map(({ g, mem }) => gchip("gmg", g, g.color, g.icon || "fa-crown", mem, false)).join("");
   const plH = users.map(({ u, chars }) => `<div class="rw-u" style="--uc:${esc(u.color?.css ?? u.color ?? "#8ea0c8")}"><span class="un"><i></i>${esc(u.name)}${u.active ? `<em>en ligne</em>` : ""}</span>${chars.map(a => `<label class="rw-c"><input type="checkbox" name="pc" value="${a.uuid}"><img src="${esc(a.img)}"><b>${esc(a.name)}</b></label>`).join("")}</div>`).join("");
   const amounts = [`<label class="ms-rwa" style="--c:#38a8ff"><i class="fa-solid fa-arrow-trend-up"></i><span>XP</span><input type="number" name="xp" value="${Math.round(Number(preset.xp) || 0)}" min="0"></label>`, ...cfg.resources.map(r => `<label class="ms-rwa" style="--c:${esc(r.color || "#ffd070")}"><i class="fa-solid ${esc(r.icon || "fa-coins")}"></i><span>${esc(r.name)}</span><input type="number" name="res-${r.key}" value="${r.key === gk ? Math.round(Number(preset.gold) || 0) : 0}" min="0"></label>`)].join("");
-  const monRow = ({ actor: a, n }) => { const r = rk(a); return `<div class="lt-row" data-uuid="${a.uuid}"><img src="${esc(a.img)}"><b>${esc(a.name)}</b><span class="rk" style="--c:${esc(r?.color || "#fff")}">${esc(r?.name || "")}</span><small>Niv ${Number(a.system.level) || 0}</small><small class="v">${fmt(a.system.xpReward)} XP · ${fmt(a.system.goldReward)} G</small><span class="lt-steps">${[-5, -3, -1].map(d => `<a class="lt-st m" data-step="${d}">${d}</a>`).join("")}<label>×<input type="number" class="n" value="${n}" min="0"></label>${[1, 3, 5].map(d => `<a class="lt-st p" data-step="${d}">+${d}</a>`).join("")}</span><a class="rm" title="Retirer"><i class="fa-solid fa-xmark"></i></a></div>`; };
+  const monRow = ({ actor: a, n }) => { const r = rk(a); return `<div class="lt-row" data-uuid="${a.uuid}"><img src="${esc(a.img)}"><b>${esc(a.name)}</b><span class="rk" style="--c:${esc(r?.color || "#fff")}">${esc(r?.name || "")}</span><small>Niv ${Number(a.system.level) || 0}</small><span class="lt-steps">${[-5, -3, -1].map(d => `<a class="lt-st m" data-step="${d}">${d}</a>`).join("")}<label>×<input type="number" class="n" value="${n}" min="0"></label>${[1, 3, 5].map(d => `<a class="lt-st p" data-step="${d}">+${d}</a>`).join("")}</span><a class="rm" title="Retirer"><i class="fa-solid fa-xmark"></i></a></div>`; };
   const dropsHTML = () => drops.length ? `<div class="ms-rwdrops">${drops.map((d, i) => `<label class="ms-rwdrop"><input type="checkbox" name="drop" value="${i}"${d.chance >= 100 ? " checked" : ""}><img src="${esc(d.img || "icons/svg/item-bag.svg")}"><b>${esc(d.name)}</b><small>${d.chances?.some(c => c < 100) ? `chance ${[...new Set(d.chances)].join(" / ")} %` : ""}</small><input type="number" name="dq-${i}" value="${d.qty}" min="0" title="Quantité"></label>`).join("")}</div>
       <div class="ms-rwdropbar">${drops.some(d => d.chance < 100) ? `<a class="ms-mbtn ghost" data-roll="1"><i class="fa-solid fa-dice"></i> Tirer au sort selon les chances</a>` : ""}<label>Donner le butin à<select name="dropTo">${allPC.map(a => `<option value="${a.uuid}">${esc(a.name)}</option>`).join("")}</select></label></div>` : `<p class="ms-mhint">Pas de butin${mons.size ? " sur ces monstres" : ""}.</p>`;
   const content = `<div class="ms-reward3"><section class="amt">
       <div class="ms-bnr" style="--bc:#38a8ff"><i class="fa-solid fa-gift"></i> Récompense</div><div class="ms-rwas">${amounts}</div>
       <div class="rw-row"><label class="mode">Répartition<select name="mode"><option value="shares">Selon les parts du groupe (%)</option><option value="equal">Parts égales</option><option value="full">Chacun reçoit le montant entier</option></select></label>
       <label class="mode">Motif (dans le chat)<input type="text" name="label" value="${esc(preset.label || "")}" placeholder="ex. Donjon de la Lune Noire"></label></div>
-      <div class="ms-bnr" style="--bc:#ff6a5a"><i class="fa-solid fa-skull-crossbones"></i> Monstres vaincus <small>leur XP, leur Gold et leur butin s'ajoutent</small><span class="sp"></span><a class="ms-mbtn red sm" data-mon-add><i class="fa-solid fa-plus"></i> Monstres</a></div>
-      <div class="rw-mon${mons.size ? "" : " off"}"><div class="rw-pick" data-pick="mon" hidden>${folderTree({ type: "Actor", filter: a => a.type === "creature", info: a => `niv ${Number(a.system.level) || 0} · ${fmt(a.system.xpReward)} XP`, empty: "Aucune créature : crée un acteur de type « Créature »." })}</div>
-        <div class="lt-list">${[...mons.values()].map(monRow).join("")}</div><div class="lt-tot"><span>Monstres</span><b class="txp">0 XP</b><b class="tgd">0 Gold</b></div></div>
+      <div class="ms-bnr" style="--bc:#ff6a5a"><i class="fa-solid fa-skull-crossbones"></i> Monstres vaincus <small>leur butin s'ajoute</small><span class="sp"></span><a class="ms-mbtn red sm" data-mon-add><i class="fa-solid fa-plus"></i> Monstres</a></div>
+      <div class="rw-mon${mons.size ? "" : " off"}"><div class="rw-pick" data-pick="mon" hidden>${folderTree({ type: "Actor", filter: a => a.type === "creature", info: a => `niv ${Number(a.system.level) || 0}`, empty: "Aucune créature : crée un acteur de type « Créature »." })}</div>
+        <div class="lt-list">${[...mons.values()].map(monRow).join("")}</div></div>
       <div class="ms-bnr" style="--bc:#ffd070"><i class="fa-solid fa-sack-dollar"></i> Butin <small>celui des monstres, plus les objets que tu ajoutes</small><span class="sp"></span><a class="ms-mbtn gold sm" data-it-add><i class="fa-solid fa-plus"></i> Objets</a></div>
       <div class="rw-pick" data-pick="it" hidden>${folderTree({ type: "Item", info: i => i.system?.rank ? `rang ${i.system.rank}` : "", empty: "Aucun objet dans le monde." })}</div><div class="rw-drops"></div></section>
     <section class="tgt">
@@ -96,11 +99,11 @@ export async function rewardDialog(partyId = null, preset = {}) {
       ${GG.length ? `<hr class="ms-sep"><div class="ms-bnr" style="--bc:#ffc63d"><i class="fa-solid fa-crown"></i> Groupes MJ</div><div class="rw-gs">${ggH}</div>` : ""}
       <hr class="ms-sep"><div class="ms-bnr" style="--bc:#ff8af0"><i class="fa-solid fa-user"></i> Joueurs <small>un clic sur un personnage</small></div><div class="rw-us">${plH || `<p class="ms-mhint">Aucun personnage joueur.</p>`}</div>
       <p class="ms-mhint">Les PNJ d'un groupe ne reçoivent rien. Un personnage présent dans plusieurs choix ne reçoit qu'une fois.</p></section></div>`;
-  const r = await DialogV2.prompt({ window: { title: "Récompenses", icon: "fa-solid fa-gift" }, classes: ["ms-dialog", "ms-menu-dialog", "ms-reward-win"], position: { width: 980 }, content, rejectClose: false,
+  const r = await DialogV2.prompt({ window: { title: "Récompenses", icon: "fa-solid fa-gift", minimizable: true }, classes: ["ms-dialog", "ms-menu-dialog", "ms-reward-win"], position: { width: 980 }, content, rejectClose: false,
     render: (ev, dlg) => { const el = dlg.element ?? dlg; const box = el.querySelector(".lt-list"); const xpIn = el.querySelector('input[name="xp"]'); const gIn = gk ? el.querySelector(`input[name="res-${gk}"]`) : null;
       const sync = () => { box.querySelectorAll(".lt-row").forEach(row => { const m = mons.get(row.dataset.uuid); if (m) m.n = Math.max(0, Math.floor(Number(row.querySelector(".n").value) || 0)); });
         const L = monsterLoot([...mons.values()]); xpIn.value = Math.max(0, (Number(xpIn.value) || 0) - monXp + L.xp); if (gIn) gIn.value = Math.max(0, (Number(gIn.value) || 0) - monGold + L.gold); monXp = L.xp; monGold = L.gold;
-        el.querySelector(".txp").textContent = `${fmt(L.xp)} XP`; el.querySelector(".tgd").textContent = `${fmt(L.gold)} Gold`; const keep = new Map(drops.map((d, i) => [d.key, { q: el.querySelector(`input[name="dq-${i}"]`)?.value, c: el.querySelector(`input[name="drop"][value="${i}"]`)?.checked }]));
+        const keep = new Map(drops.map((d, i) => [d.key, { q: el.querySelector(`input[name="dq-${i}"]`)?.value, c: el.querySelector(`input[name="drop"][value="${i}"]`)?.checked }]));
         drops = [...fixedDrops, ...L.drops]; el.querySelector(".rw-drops").innerHTML = dropsHTML();
         drops.forEach((d, i) => { const k = keep.get(d.key); if (!k) return; const q = el.querySelector(`input[name="dq-${i}"]`), c = el.querySelector(`input[name="drop"][value="${i}"]`); if (c && k.c != null) c.checked = k.c; }); bindRoll(); };
       const bindRoll = () => el.querySelector("[data-roll]")?.addEventListener("click", e => { e.preventDefault(); drops.forEach((d, i) => { const cb = el.querySelector(`input[name="drop"][value="${i}"]`); const q = el.querySelector(`input[name="dq-${i}"]`); if (!cb || !q) return; let got = 0; for (const rr of d.rolls || [{ n: d.n || 1, per: d.per || 1, chance: d.chance ?? 100 }]) for (let k = 0; k < (rr.n || 1); k++) if (Math.random() * 100 < (rr.chance ?? 100)) got += rr.per || 1; q.value = got; cb.checked = got > 0; }); });

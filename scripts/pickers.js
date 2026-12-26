@@ -13,7 +13,7 @@ const ucolor = u => u?.color?.css ?? u?.color ?? "#8ea0c8";
 const npcGroupIds = () => { try { const pm = game.modules.get("pnj-manhwa"); return new Set(pm?.active ? (pm.api?.getData?.().groups || []).flatMap(g => g.members || []) : []); } catch (e) { return new Set(); } };
 export function npcFindable(a, ids = null) {
   if (!a || a.type !== "npc" && a.hasPlayerOwner) return !!a; if (game.user.isGM || a.testUserPermission(game.user, "LIMITED")) return true;
-  let mode = "groups"; try { mode = game.settings.get("manhwa-sheet", "npcSearch"); } catch (e) {}
+  let mode = "groups"; try { mode = game.settings.get("manhwa-sheet", "npcSearch"); } catch (e) { console.debug("manhwa-sheet", e); }
   if (mode === "all") return true; if (mode === "visible") return false;
   return !!a.getFlag?.("manhwa-sheet", "public") || (ids || npcGroupIds()).has(a.id);
 }

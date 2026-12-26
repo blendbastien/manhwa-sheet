@@ -3,10 +3,10 @@ import { SYS, getConfig, esc, featureOn, xpNeeded, levelColor } from "./config.j
 
 function tpl(s, v) { return String(s || "").replace(/\{(\w+)\}/g, (m, k) => (v[k] ?? m)); }
 function announce(text, actor, kind) {
-  const nm = game.modules.get("notifications-manhwa") || game.modules.get("manhwa-notices");
-  if (nm?.active && nm.api?.notify) { try { nm.api.notify({ text, theme: kind === "level" ? "or" : "cyan", font: "system", duration: 7, position: "top", width: 640, chat: false, targets: "all", gmToo: true, top: "SYS::PROGRESSION", bot: "MANHWA.SHEET · STATUS.SYS", sound: "neutral" }); } catch (e) {} }
+  const nm = game.modules.get("notifications-manhwa");
+  if (nm?.active && nm.api?.notify) { try { nm.api.notify({ text, theme: kind === "level" ? "or" : "cyan", font: "system", duration: 7, position: "top", width: 640, chat: false, targets: "all", gmToo: true, top: "PROGRESSION", bot: "MANHWA.SHEET · STATUS.SYS", sound: "neutral" }); } catch (e) { console.debug("manhwa-sheet", e); } }
   const p = getConfig().progression; const chat = kind === "level" ? p.levelUp.chat : p.tierUp.chat;
-  if (chat) ChatMessage.create({ content: `<div class="ms-chat ${kind}"><div class="ms-chat-top">SYS::PROGRESSION</div><div class="ms-chat-txt">${esc(text)}</div></div>`, speaker: { alias: "Système" } });
+  if (chat) ChatMessage.create({ content: `<div class="ms-chat ${kind}"><div class="ms-chat-top">PROGRESSION</div><div class="ms-chat-txt">${esc(text)}</div></div>`, speaker: { alias: "Système" } });
 }
 
 Hooks.on("preUpdateActor", (actor, changes, options) => {
@@ -32,14 +32,14 @@ Hooks.on("updateActor", (actor, changes, options, userId) => {
 function levelUp(actor, lv, text) {
   const owners = game.users.filter(u => !u.isGM && actor.testUserPermission(u, "OWNER")).map(u => u.id);
   const nm = game.modules.get("notifications-manhwa"); const col = levelColor(lv);
-  if (nm?.active && nm.api?.notify) { try { nm.api.notify({ text: `{or}NIVEAU ${lv}{/or}\n${actor.name}`, theme: "or", font: "system", duration: 6, position: "center", width: 560, zoom: 1.15, chat: false, targets: owners.length ? owners : "all", gmToo: true, top: "SYS::LEVEL UP", bot: text, sound: "neutral", image: actor.img }); } catch (e) { console.warn(SYS, e); } }
+  if (nm?.active && nm.api?.notify) { try { nm.api.notify({ text: `{or}NIVEAU ${lv}{/or}\n${actor.name}`, theme: "or", font: "system", duration: 6, position: "center", width: 560, zoom: 1.15, chat: false, targets: owners.length ? owners : "all", gmToo: true, top: "NIVEAU SUPÉRIEUR", bot: text, sound: "neutral", image: actor.img }); } catch (e) { console.warn(SYS, e); } }
   const cfg = getConfig(); const chat = cfg.progression.levelUp.chat !== false;
   if (!chat) return;
   const whisper = [...new Set([...owners, ...game.users.filter(u => u.isGM).map(u => u.id)])];
   ChatMessage.create({ speaker: { alias: "Système" }, whisper, flags: { [SYS]: { lvUp: { actor: actor.uuid, level: lv, text } } },
     content: lvCard(actor, lv, text, true) });
 }
-const lvCard = (actor, lv, text, share) => `<div class="ms-lvup" style="--lc:${esc(levelColor(lv))}"><div class="ms-lvup-top">SYS::LEVEL UP</div><div class="ms-lvup-row"><img src="${esc(actor.img)}"><div><b class="n">${esc(actor.name)}</b><span class="lv"><small>NIVEAU</small>${lv}</span></div></div><p>${esc(text)}</p>${share ? `<button type="button" class="ms-lvup-share" data-ms-lvshare><i class="fa-solid fa-share-nodes"></i> Partager dans le chat</button>` : ""}</div>`;
+const lvCard = (actor, lv, text, share) => `<div class="ms-lvup" style="--lc:${esc(levelColor(lv))}"><div class="ms-lvup-top">NIVEAU SUPÉRIEUR</div><div class="ms-lvup-row"><img src="${esc(actor.img)}"><div><b class="n">${esc(actor.name)}</b><span class="lv"><small>NIVEAU</small>${lv}</span></div></div><p>${esc(text)}</p>${share ? `<button type="button" class="ms-lvup-share" data-ms-lvshare><i class="fa-solid fa-share-nodes"></i> Partager dans le chat</button>` : ""}</div>`;
 Hooks.on("renderChatMessageHTML", (msg, html) => {
   const d = msg.getFlag(SYS, "lvUp"); const b = html.querySelector?.("[data-ms-lvshare]"); if (!b) return;
   if (!d) { b.remove(); return; }

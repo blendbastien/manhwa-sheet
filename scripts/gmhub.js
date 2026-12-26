@@ -6,7 +6,7 @@ import { gmGroupCards, bindGmGroupCards, createGmGroup, editGmGroups } from "./g
 import { ClassesEditor } from "./classes.js";
 const { ApplicationV2 } = foundry.applications.api;
 
-const SUITE = ["manhwa-sheet", "gacha-manhwa", "last-horizon-catalogue", "vehicules-manhwa", "sidebar-manhwa", "pnj-manhwa", "scenarios-manhwa", "last-horizon-transfer", "last-horizon-worldbook"];
+const SUITE = ["manhwa-sheet", "gacha-manhwa", "last-horizon-catalogue", "vehicules-manhwa", "sidebar-manhwa", "pnj-manhwa", "scenarios-manhwa", "last-horizon-transfer", "last-horizon-worldbook", "horlogia-manhwa", "carte-stellaire-manhwa", "carte-terrestre-manhwa", "notifications-manhwa"];
 const anyActor = () => game.user.character || game.actors.find(a => a.type === "character") || game.actors.contents[0];
 const mod = id => id === SYS ? game.system : game.modules.get(id);
 const on = id => id === SYS || !!game.modules.get(id)?.active;
@@ -16,13 +16,15 @@ const suiteIds = () => [SYS, ...game.modules.filter(m => m.active && m.id !== SY
 const CATS = [
   { k: "time", n: "Temps et jours", i: "fa-clock", c: "#5ee0ff", s: "Horloge, groupes, jours qui passent" }, { k: "people", n: "Joueurs et groupes", i: "fa-users", c: "#3ddc84", s: "Groupes d'aventure, groupes MJ, personnages" },
   { k: "menu", n: "Menu et saison", i: "fa-bars", c: "#c084fc", s: "Onglets, thèmes, saison, événements" }, { k: "sheet", n: "Fiche", i: "fa-id-card", c: "#ff9a3d", s: "Configuration, progression, classes, téléphone" },
-  { k: "eco", n: "Économie", i: "fa-coins", c: "#ffc63d", s: "Boutique, Catalogue, gacha, Signal" }, { k: "uni", n: "Univers", i: "fa-rocket", c: "#5e8bff", s: "Planètes, carte stellaire, portraits" },
+  { k: "eco", n: "Économie", i: "fa-coins", c: "#ffc63d", s: "Boutique, Catalogue, gacha, Signal" }, { k: "uni", n: "Univers", i: "fa-rocket", c: "#5e8bff", s: "Planètes, cartes stellaire et terrestre, portraits" },
   { k: "story", n: "Récit", i: "fa-comment-dots", c: "#b980ff", s: "Scénarios, notifications" }, { k: "home", n: "Domaine", i: "fa-house-chimney", c: "#2fd8c8", s: "Logements, véhicules, garage" },
   { k: "ui", n: "Interface", i: "fa-window-maximize", c: "#ff6bd5", s: "Barre latérale, scènes, playlists, journal, transfert" }, { k: "all", n: "Tous les réglages", i: "fa-list-check", c: "#9fb0d4", s: "Les réglages Foundry de chaque module" }];
-const MODCAT = { [SYS]: "sheet", "gacha-manhwa": "eco", "last-horizon-catalogue": "eco", "vehicules-manhwa": "home", "sidebar-manhwa": "ui", "pnj-manhwa": "uni", "scenarios-manhwa": "story", "notifications-manhwa": "story", "last-horizon-transfer": "ui", "last-horizon-worldbook": "uni", "carte-stellaire-manhwa": "uni", "horlogia-manhwa": "time" };
+const MODCAT = { [SYS]: "sheet", "gacha-manhwa": "eco", "last-horizon-catalogue": "eco", "vehicules-manhwa": "home", "sidebar-manhwa": "ui", "pnj-manhwa": "uni", "scenarios-manhwa": "story", "notifications-manhwa": "story", "last-horizon-transfer": "ui", "last-horizon-worldbook": "uni", "carte-stellaire-manhwa": "uni", "carte-terrestre-manhwa": "uni", "horlogia-manhwa": "time" };
 const short = n => { n = Number(n) || 0; const a = Math.abs(n); return a >= 1e9 ? `${(n / 1e9).toFixed(1).replace(".", ",")} Md` : a >= 1e6 ? `${(n / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(".", ",")} M` : a >= 1e4 ? `${Math.round(n / 1e3)} k` : new Intl.NumberFormat("fr-FR").format(Math.round(n)); };
 const api = id => game.modules.get(id)?.active ? game.modules.get(id).api : null;
 const menuSettings = async () => (await import("./menu.js")).MenuApp.openSettings();
+/* 1.70 — ouvre la Configuration de la fiche directement sur un onglet (« safety » = Sécurité, « states » = Éveil & origines) */
+const openCfg = tab => { const T = game.settings.menus.get(`${SYS}.configMenu`)?.type; if (!T) return null; const a = new T(); a.tab = tab; a.render(true); return a; };
 /* raccourcis choisis : [catégorie, module, icône, nom, description, action] */
 const CURATED = [
   ["menu", SYS, "fa-bars", "Réglages du Menu", "Onglets visibles, ordre, thèmes, disposition pour toutes les fiches, quêtes, chat, historique.", menuSettings],
@@ -30,6 +32,12 @@ const CURATED = [
   ["sheet", SYS, "fa-mobile-screen-button", "Téléphone du MJ", "Ton propre téléphone : voir tous les téléphones, appels scénarisés, réseau, Store, cosmétiques.", async () => (await import("./phone.js")).openGmPhone("gm")],
   ["sheet", SYS, "fa-gift", "Récompenses", "XP, monnaies et butin des monstres vaincus, à un groupe ou à des joueurs.", () => globalThis.MANHWA?.rewardDialog?.()],
   ["sheet", SYS, "fa-sitemap", "Classes et sous-classes", "Classes de base, évolutions, sous-classes, qui peut choisir.", () => ClassesEditor.open()],
+  ["sheet", SYS, "fa-shield-halved", "Sauvegardes de la suite", "Copie quotidienne de tous les réglages des 13 paquets : sauvegarder maintenant, restaurer paquet par paquet.", () => openCfg("safety")],
+  ["sheet", SYS, "fa-earth-asia", "Origines et époques", "Mondes (nom, couleur) et époques de toute la suite ; les galaxies, systèmes, planètes et lunes viennent de la Carte Stellaire.", () => openCfg("states")],
+  ["uni", "carte-stellaire-manhwa", "fa-rocket", "Carte Stellaire", "Ouvrir la carte de l'univers : galaxies, systèmes, flotte des groupes MJ.", () => api("carte-stellaire-manhwa")?.open?.()],
+  ["uni", "last-horizon-worldbook", "fa-book-atlas", "Worldbook", "Atlas et mondes, en fenêtre.", () => api("last-horizon-worldbook")?.open?.()],
+  ["story", "notifications-manhwa", "fa-bell", "Notifications : envoyer", "Composer et diffuser une notification « Système » ou « Constellation ».", () => api("notifications-manhwa")?.open?.()],
+  ["story", "notifications-manhwa", "fa-clock-rotate-left", "Notifications : journal", "Toutes les notifications déjà diffusées.", () => api("notifications-manhwa")?.openJournal?.()],
   ["eco", "last-horizon-catalogue", "fa-store", "Boutique et Catalogue", "Ouvrir la Boutique (blocs, objets, prix).", () => api("last-horizon-catalogue")?.open?.()],
   ["eco", "last-horizon-catalogue", "fa-gear", "Gestion de la Boutique", "Personnages, étiquettes, niveaux, historique, prix, bandeau.", () => api("last-horizon-catalogue")?.admin?.("pcs")],
   ["eco", "last-horizon-catalogue", "fa-tower-broadcast", "Signal Quotidien", "Cycles, récompenses de chaque jour, jours qui passent.", () => api("last-horizon-catalogue")?.admin?.("signal")],
@@ -41,7 +49,8 @@ const CURATED = [
   ["time", "horlogia-manhwa", "fa-users-gear", "Horlogia : temps des groupes MJ", "Date, calendrier et météo de chaque groupe MJ.", () => globalThis.HORLOGIA?.open("groups")],
   ["time", "horlogia-manhwa", "fa-calendar-plus", "Horlogia : calendriers", "Mois, jours, heures, saisons, lunes, nom de l'année.", () => globalThis.HORLOGIA?.open("cals")],
   ["home", "vehicules-manhwa", "fa-house-chimney", "Domaine", "Logements et véhicules, plans, objets.", () => globalThis.VEHICULES?.logement?.()],
-  ["home", "vehicules-manhwa", "fa-warehouse", "Garage : réglages", "Affichage des caractéristiques, emplacements par taille.", () => { const g = globalThis.VEHICULES?.garage?.(); if (g) { g.view = "settings"; g.render(); } }],
+  ["home", "vehicules-manhwa", "fa-warehouse", "Garage : réglages", "Affichage des caractéristiques, emplacements par taille.", () => { const V = globalThis.VEHICULES; const g = (V?.garageSettings || V?.garage)?.(); if (g && typeof g.render === "function") { g.view = "settings"; g.render(); } }],
+  ["uni", "carte-terrestre-manhwa", "fa-map-location-dot", "Carte Terrestre", "Atlas des cartes, éditeur, accès des groupes MJ et des joueurs.", () => globalThis.CARTE_TERRESTRE?.openAtlas?.()],
   ["uni", "pnj-manhwa", "fa-people-group", "Portrait - Manhwa", "Portraits par groupe MJ, sous-groupes, mise en scène.", () => api("pnj-manhwa")?.open?.()],
   ["story", "scenarios-manhwa", "fa-scroll", "Scénarios", "Tableau des scénarios, diffusion, récompenses.", () => api("scenarios-manhwa")?.open?.()]
 ];
@@ -179,7 +188,7 @@ export class GmHub extends ApplicationV2 {
 /* fenêtre des réglages de Foundry, ouverte sur l'onglet du module */
 async function openSettingsFor(id) {
   const SC = foundry.applications.settings?.SettingsConfig ?? globalThis.SettingsConfig; const app = new SC(); await app.render({ force: true });
-  setTimeout(() => { try { app.changeTab?.(id === SYS ? "system" : id, "categories"); } catch (e) {} const el = app.element?.querySelector?.(`[data-tab="${id === SYS ? "system" : id}"]`); if (el && !el.classList.contains("active")) el.click?.(); }, 120);
+  setTimeout(() => { try { app.changeTab?.(id === SYS ? "system" : id, "categories"); } catch (e) { console.debug("manhwa-sheet", e); } const el = app.element?.querySelector?.(`[data-tab="${id === SYS ? "system" : id}"]`); if (el && !el.classList.contains("active")) el.click?.(); }, 120);
 }
 
 Hooks.once("init", () => {

@@ -86,10 +86,11 @@ export class CreatureData extends foundry.abstract.TypeDataModel {
     return {
       level: new F.NumberField({ integer: true, min: 0, initial: 1 }),
       rank: new F.StringField({ initial: "" }),
-      kind: new F.StringField({ initial: "" }),            /* type libre : Bête, Mort-vivant, Boss… */
+      kind: new F.StringField({ initial: "" }),            /* identifiant dans cfg.creatures (ou ancien texte libre) */
       xpReward: new F.NumberField({ min: 0, initial: 0 }),
       goldReward: new F.NumberField({ min: 0, initial: 0 }),
       gauges: new F.ObjectField({ initial: {} }),          /* { key: { value, max } } — max saisi sur la fiche */
+      combat: new F.HTMLField({ required: false, nullable: true, initial: null }),   /* 1.75 : attaques et sorts, une seule description ; null = jamais écrite, on montre les anciennes lignes */
       attacks: row(),                                      /* [{ id, name, info, desc }] */
       drops: row(),                                        /* [{ id, name, img, qty, chance, data? (objet glissé) }] */
       notes: new F.HTMLField({ initial: "" }),

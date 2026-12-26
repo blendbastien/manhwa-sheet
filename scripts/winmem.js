@@ -7,7 +7,7 @@ const KEY = "manhwa-winpos";
 const MIN = { w: 380, h: 280 };
 const ours = classes => { const c = classes || []; return c.some(x => KEEP.test(x)) && !c.some(x => SKIP.test(x)) && !c.includes("ms-fsable"); };   /* plein écran (1.29) : rien à mémoriser */
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; } };
-const save = m => { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) {} };
+const save = m => { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) { console.debug("manhwa-sheet", e); } };
 /* une fiche (acteur, objet) garde sa taille pour tous les documents du même type ; une fenêtre unique garde aussi sa place */
 const keyOf = (o, ctor) => o?.document ? `sheet:${ctor?.name}:${o.document.documentName}:${o.document.type}` : `app:${o?.id || ctor?.name}`;
 const fit = p => { const W = window.innerWidth, H = window.innerHeight; const o = { ...p };

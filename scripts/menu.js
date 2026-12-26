@@ -313,6 +313,6 @@ export function attachBack(win, onBack, label = "Précédent") {
 Hooks.on("manhwaSeason", () => { for (const app of foundry.applications.instances.values()) if (app instanceof MenuApp && app.rendered) app.render(); });
 
 Hooks.once("init", () => {
-  game.settings.register(SYS, "menuFullscreen", { name: "Menu en plein écran", hint: "Le Menu s'ouvre en plein écran (réductible en barre). Décoché : fenêtre classique.", scope: "client", config: true, type: Boolean, default: true,
+  game.settings.register(SYS, "menuFullscreen", { name: "Menu en plein écran", hint: "Le Menu s'ouvre en plein écran (réductible en barre). Décoché : fenêtre classique.", scope: "user", config: true, type: Boolean, default: true,
     onChange: () => { for (const app of [...foundry.applications.instances.values()]) if (app instanceof MenuApp) app.close({ animate: false }); } });
 });

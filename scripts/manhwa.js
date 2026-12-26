@@ -1,6 +1,7 @@
 /* Manhwa Sheet — system entry point */
 import { SYS, THEMES, DEFAULT_CONFIG, STAGE_LABELS, STAGE_PRESETS, gaugeStages, getConfig, applyTheme, costOfStep, costBetween, flattenTree, pathOf, fieldsOf, gaugeMax, xpNeeded, evalFormula, effectiveStats, rollData, featureOn, gaugeFormula, xpFormula, gaugeState, itemBonuses, imgDefaults } from "./config.js";
 import { migrateConfig } from "./migrate.js";
+import { registerSafeguard, safeguardApi } from "./safeguard.js";
 /* polices chargées dès le démarrage (pendant l'écran de chargement) : sinon le navigateur ne les télécharge qu'au premier texte qui les utilise
    — ouverture des onglets Acteurs / Objets / Journal — et le texte « saute » d'une police de secours à la bonne (sur la Forge chaque fichier passe par une redirection) */
 (() => { try {
@@ -15,8 +16,10 @@ import { rollStat, rollItem } from "./dice.js";
 import { CharacterData, NpcData, ItemData, CreatureData } from "./data-models.js";
 import { CreatureSheet, lootTool, rewardCreatures } from "./creature.js";
 import { CharacterSheet } from "./sheet-character.js";
+import { framingCss, cropDialog } from "./crop.js";
 import { ManhwaItemSheet } from "./sheet-item.js";
 import { SheetConfigApp, ProgressionApp } from "./app-config.js";
+import "./nohints.js";
 import "./notices.js";
 import "./asks.js";
 import { api as cosApi } from "./cosmetics.js";
@@ -31,17 +34,38 @@ import { tx as msTx, applyTx as msApplyTx } from "./tx.js";
 import { MenuApp, openMenuFor, menuMacro, registerTabImpl, attachBack } from "./menu.js";
 import { openPhone, PhoneApp, unlockCosmetic, COSMETICS, unlocked } from "./phone.js";
 import { rcptField, bindRecipients, recipientPicker } from "./pickers.js";
-import { SEASONS, SEASON_EVENTS, currentSeason, setSeason, seasonChip, eventByName, seasonEventsEditor, editSeasonEvents } from "./season.js";
+import { SEASONS, SEASON_EVENTS, currentSeason, setSeason, seasonChip, eventByName, seasonEventsEditor, editSeasonEvents, forcedSeason } from "./season.js";
 import { registerMenuTab, setMenuTabImage, parties, withLock, actorLock, updateActorLocked } from "./world.js";
 import { distribute, rewardDialog } from "./party.js";
 import { gmGroupsApi } from "./gmgroups.js";
 import { classesApi } from "./classes.js";
+import { placesApi } from "./places.js";
 
 /* public API for companion modules (Manhwa Scenarios, Catalogue, NPCs, Notices…) */
+const escHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const sameName = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
 const api = {
+  /** 1.68 : numéro de version de cette boîte à outils (les modules vérifient `MANHWA.apiVersion >= n` avant d'utiliser une nouveauté).
+   *  2 = worlds / epochs / worldColor / epochColor, safeguard, esc, hook « manhwaWorlds »
+   *  3 = places (lieux d'origine : galaxie › système › planète › lune), hook « manhwaPlaces »
+   *  4 = seasonForced() (saison choisie par le MJ, ou null) : Horlogia la suit */
+  apiVersion: 4,
+  /** LIEUX D'ORIGINE : places.pick({ value }) ouvre le sélecteur ; places.info(v), .label(v), .within(v, filtre), .fromName(nom), .tree(), .load() (voir places.js) */
+  places: placesApi,
+  /** MONDES (Origines) et ÉPOQUES — listes uniques de la suite, modifiables dans Configuration › Éveil & origines ; hook « manhwaWorlds » quand elles changent */
+  worlds: () => (getConfig().origins || []).map(o => ({ key: o.key, name: o.name, color: o.color || "#7cc4ff" })),
+  epochs: () => (getConfig().epochs || []).map(o => ({ key: o.key, name: o.name, color: o.color || "#9aa0b0" })),
+  worldColor: n => (getConfig().origins || []).find(o => o.key === n || sameName(o.name, n))?.color || null,
+  epochColor: n => (getConfig().epochs || []).find(o => o.key === n || sameName(o.name, n))?.color || null,
+  /** filet de sécurité de la suite : safeguard.snapshot(raison), .restoreDialog(), .list() (voir safeguard.js) */
+  safeguard: safeguardApi,
+  /** échappement HTML commun */
+  esc: escHtml,
   lootTool, rewardCreatures,
   /** GROUPES MJ — liste unique de la suite (Boutique, Horlogia, Portraits, Scénarios…) ; hook « manhwaGmGroups » */
   gmGroups: gmGroupsApi,
+  /** 1.68 : vrai quand la liste unique des Groupes MJ est en place (les modules n'ont plus à lire le réglage eux-mêmes) */
+  gmGroupsReady: () => { try { return !!game.settings.get(SYS, "gmGroupsMig"); } catch (e) { return false; } },
   /** classes et sous-classes (identité) ; hook « manhwaClasses » */
   classes: classesApi,
   config: () => getConfig(true), costOfStep, costBetween, gaugeMax, xpNeeded, evalFormula, effectiveStats, rollData, featureOn, rollStat, rollItem, gaugeFormula, xpFormula, gaugeState, itemBonuses,
@@ -55,10 +79,11 @@ const api = {
   parties: () => parties(),
   pickers: { field: o => rcptField(o), bind: root => bindRecipients(root), pick: o => recipientPicker(o) },
   /* saison du monde (source unique pour Catalogue et Appel des Étoiles ; hook « manhwaSeason ») */
-  season: () => currentSeason(), seasons: SEASONS, seasonEvents: SEASON_EVENTS, seasonEventsEditor, editSeasonEvents, setSeason: patch => setSeason(patch), seasonChip: () => seasonChip(), eventByName: n => eventByName(n),
+  season: () => currentSeason(), seasonForced: () => forcedSeason(), seasons: SEASONS, seasonEvents: SEASON_EVENTS, seasonEventsEditor, editSeasonEvents, setSeason: patch => setSeason(patch), seasonChip: () => seasonChip(), eventByName: n => eventByName(n),
   cosmetics: cosApi, openPhone: (actor, conv) => openPhone(actor, conv), phone: { COSMETICS, unlock: (userId, id, on = true) => unlockCosmetic(userId, id, on), isUnlocked: (user, id) => unlocked(user, id), open: a => PhoneApp.open(a) },
   /** cadrage choisi pour l'image d'un document (portrait d'acteur, image d'objet, défaut de la catégorie) : clé de POS */
-  framing: doc => { try { if (doc?.documentName === "Actor") return doc.system?.portrait || "center"; if (doc?.documentName === "Item") return doc.system?.imgPos || imgDefaults(getConfig(), doc.system?.category)?.pos || "center"; } catch (e) {} return "center"; }, openMenuFor, menuMacro, distribute, rewardDialog, sharedNotes, STAGE_LABELS, STAGE_PRESETS, gaugeStages,
+  framingCss: pos => framingCss(pos), cropDialog: o => cropDialog(o),
+  framing: doc => { try { if (doc?.documentName === "Actor") return doc.system?.portrait || "center"; if (doc?.documentName === "Item") return doc.system?.imgPos || imgDefaults(getConfig(), doc.system?.category)?.pos || "center"; } catch (e) { console.debug("manhwa-sheet", e); } return "center"; }, openMenuFor, menuMacro, distribute, rewardDialog, sharedNotes, STAGE_LABELS, STAGE_PRESETS, gaugeStages,
   gauge: (actor, key) => actor.system.gauges?.[key] || { value: 0, max: 0 },
   setGauge: async (actor, key, value) => { const g = actor.system.gauges?.[key]; return actor.update({ [`system.gauges.${key}.value`]: Math.max(0, Math.min(Number(g?.max) || Infinity, Number(value) || 0)) }); },
   addGauge: async (actor, key, delta) => msTx(actor, { add: { [`system.gauges.${key}.value`]: Number(delta) }, min: { [`system.gauges.${key}.value`]: 0 }, max: { [`system.gauges.${key}.value`]: Number(actor.system.gauges?.[key]?.max) || null } }),
@@ -92,9 +117,10 @@ Hooks.once("init", () => {
 
   game.settings.register(SYS, "config", { scope: "world", config: false, type: Object, default: {} });
   game.settings.register(SYS, "configBackups", { scope: "world", config: false, type: Array, default: [] });
+  registerSafeguard();
   /* token bars : every configured gauge, plus level / xp as values */
   const gk = (getConfig().gauges || []).map(g => `gauges.${g.key}`);
-  CONFIG.Actor.trackableAttributes = { character: { bar: gk, value: ["level", "xp"] }, npc: { bar: gk, value: ["level", "xp"] }, creature: { bar: gk, value: ["level", "xpReward", "goldReward"] } };
+  CONFIG.Actor.trackableAttributes = { character: { bar: gk, value: ["level", "xp"] }, npc: { bar: gk, value: ["level", "xp"] }, creature: { bar: gk, value: ["level"] } };
   game.settings.registerMenu(SYS, "configMenu", { name: "MANHWA.Settings.Config", label: "MANHWA.Settings.ConfigLabel", hint: "MANHWA.Settings.ConfigHint", icon: "fa-solid fa-sliders", type: SheetConfigApp, restricted: true });
   game.settings.registerMenu(SYS, "progressionMenu", { name: "MANHWA.Settings.Progression", label: "MANHWA.Settings.ProgressionLabel", hint: "MANHWA.Settings.ProgressionHint", icon: "fa-solid fa-arrow-trend-up", type: ProgressionApp, restricted: true });
   game.settings.register(SYS, "theme", { name: "MANHWA.Settings.Theme", hint: "MANHWA.Settings.ThemeHint", scope: "world", config: true, type: String, choices: THEMES, default: "solo-neon", onChange: () => { applyTheme(); rerenderAll(); } });
@@ -104,9 +130,22 @@ Hooks.once("init", () => {
 });
 
 function rerenderAll() { for (const app of foundry.applications.instances.values()) if (app.actor || app.item) app.render(); }
+/* 1.79 : une feuille de style ajoutée par une mise à jour n'est lue par Foundry qu'au redémarrage du monde ; en attendant, on la charge nous-mêmes */
+function lateStyles() { try { const have = [...(game.system.styles ?? [])].map(s => String(s?.src ?? s)); for (const f of ["multivers.css"]) { if (have.some(s => s.split("?")[0].endsWith(`/${f}`)) || document.getElementById(`ms-late-${f}`)) continue;
+  const st = document.createElement("style"); st.id = `ms-late-${f}`; st.textContent = `@import url("${new URL(`../styles/${f}`, import.meta.url).href}") layer(system);`; document.head.append(st); } } catch (e) { console.warn(SYS, e); } }
+Hooks.once("setup", lateStyles);
 Hooks.once("ready", async () => { applyTheme(); await migrateConfig(); Hooks.callAll("manhwaSheetReady", api); });
-Hooks.on("updateSetting", s => { if (s.key === `${SYS}.config`) { for (const a of game.actors) a.reset(); rerenderAll(); } });
+let _weSig = null; const weSig = () => { try { const c = getConfig(); return JSON.stringify([c.origins, c.epochs]); } catch (e) { return ""; } };
+Hooks.once("ready", () => { _weSig = weSig(); });
+Hooks.on("updateSetting", s => { if (s.key === `${SYS}.config`) { for (const a of game.actors) a.reset(); rerenderAll(); setTimeout(() => { const g = weSig(); if (g !== _weSig) { _weSig = g; Hooks.callAll("manhwaWorlds", { worlds: api.worlds(), epochs: api.epochs() }); } }, 50); } });
 
 /* boîtes de confirmation du système : « Oui / Non » même quand Foundry est en anglais (1.28.2) */
 Hooks.on("renderDialogV2", (app, el) => { const root = el instanceof HTMLElement ? el : app.element; if (!root?.classList?.contains("ms-dialog")) return;
   for (const [act, fr] of [["yes", "Oui"], ["no", "Non"]]) { const b = root.querySelector(`button[data-action="${act}"]`); if (!b) continue; const sp = b.querySelector("span") || b; if (/^(yes|no)$/i.test(sp.textContent.trim())) sp.textContent = fr; } });
+
+/* 1.70 — préférences de choix rangées dans la partie (réglages « utilisateur », attachés au compte) et non plus dans le navigateur.
+ * Reprise : une valeur encore présente dans le navigateur est recopiée une fois ; une valeur déjà dans la partie n'est jamais écrasée. */
+Hooks.once("ready", async () => { try { const st = game.settings.storage.get("user"); if (!st?.getSetting) return; let n = 0;
+  for (const k of ["menuFullscreen", "toolIcons"]) { const full = `manhwa-sheet.${k}`; if (st.getSetting(full, game.user.id)) continue; const raw = localStorage.getItem(full); if (raw === null) continue;
+    let v; try { v = JSON.parse(raw); } catch (e) { continue; } if (JSON.stringify(game.settings.get("manhwa-sheet", k)) === JSON.stringify(v)) continue; await game.settings.set("manhwa-sheet", k, v); n++; }
+  if (n) console.info(`manhwa-sheet | ${n} préférence(s) reprise(s) du navigateur et enregistrée(s) dans la partie.`); } catch (e) { console.warn("manhwa-sheet", "reprise des préférences", e); } });

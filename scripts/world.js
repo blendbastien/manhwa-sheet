@@ -62,6 +62,8 @@ export function menuCfg() {
   for (const t of c.tabs) t.color ||= MENU_TABS.find(m => m.key === t.key)?.color || "#8ea0c8";
   /* 1.37 : l'onglet « Messagerie » s'appelle « Téléphone » (sauf s'il a été renommé par le MJ) */
   for (const t of c.tabs) if (t.key === "mail" && (!t.name || t.name === "Messagerie")) { t.name = "Téléphone"; if (!t.icon || t.icon === "fa-comments") t.icon = "fa-mobile-screen"; }
+  /* 1.71 : le téléphone n'est plus un onglet du Menu — c'est une fenêtre à part (touche P, bouton flottant, cadre de groupe) */
+  c.tabs = c.tabs.filter(t => t.key !== "mail");
   if (!Array.isArray(c.questTypes) || !c.questTypes.length) c.questTypes = QUEST_TYPES;
   return c;
 }

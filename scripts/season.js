@@ -55,7 +55,7 @@ export async function seasonEventsEditor() {
 const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 export const eventByName = n => { const k = norm(n); return Object.values(SEASON_EVENTS).find(e => norm(e.name) === k || norm(e.key) === k) || null; };
 /* fête du calendrier (Calendaria) reconnue parmi les événements */
-function festival() { try { const H = globalThis.HORLOGIA; if (H && game.modules.get("horlogia-manhwa")?.active) { for (const e of H.eventsToday() || []) { const ev = eventByName(e.name); if (ev) return ev; } return null; } } catch (e) {} try { const f = globalThis.CALENDARIA?.api?.getCurrentFestival?.(); const n = f?.name || f; return n ? eventByName(game.i18n.localize(String(n))) : null; } catch (e) { return null; } }
+function festival() { try { const H = globalThis.HORLOGIA; if (H && game.modules.get("horlogia-manhwa")?.active) { for (const e of H.eventsToday() || []) { const ev = eventByName(e.name); if (ev) return ev; } return null; } } catch (e) { console.debug("manhwa-sheet", e); } try { const f = globalThis.CALENDARIA?.api?.getCurrentFestival?.(); const n = f?.name || f; return n ? eventByName(game.i18n.localize(String(n))) : null; } catch (e) { return null; } }
 const DEF = { mode: "auto", fixed: "spring", event: "" };   /* event : "" (aucun), "auto" (fête du calendrier), ou une clé */
 export const seasonCfg = () => { try { return { ...DEF, ...(game.settings.get(SYS, "season") || {}) }; } catch (e) { return { ...DEF }; } };
 
@@ -71,7 +71,7 @@ function keyOf(s) {
 /** saison donnée par le calendrier du monde, ou null */
 function fromCalendar() {
   /* Horlogia (temps du monde de la suite) : saison du groupe de référence */
-  try { const H = globalThis.HORLOGIA; if (H && game.modules.get("horlogia-manhwa")?.active) { const s = H.season(); const k = keyOf(s?.type) || keyOf(s?.name); if (k) return { key: k, src: "Horlogia", label: s.name }; } } catch (e) {}
+  try { const H = globalThis.HORLOGIA; if (H && game.modules.get("horlogia-manhwa")?.active) { const s = H.season(); const k = keyOf(s?.type) || keyOf(s?.name); if (k) return { key: k, src: "Horlogia", label: s.name }; } } catch (e) { console.debug("manhwa-sheet", e); }
   /* Calendaria : on calcule nous-mêmes à partir de la date (saisons en mois/jour 0-based, date en 1-based) ; getCurrentSeason() se trompe sur certains calendriers */
   try { const A = globalThis.CALENDARIA?.api; if (A) { const cal = A.getActiveCalendar?.(); const raw = cal?.seasons?.values ?? cal?.seasons ?? {}; const vals = Array.isArray(raw) ? raw : Object.values(raw); const dt = A.getCurrentDateTime?.();
     if (vals.length && dt && Number.isFinite(Number(dt.month))) {
@@ -81,15 +81,18 @@ function fromCalendar() {
       else { const months = Object.values(cal?.months?.values ?? cal?.months ?? {}); let doy = Number(dt.day ?? 1) - 1; for (let i = 0; i < Number(dt.month) - 1 && i < months.length; i++) doy += Number(months[i]?.days) || 0; now = doy; list = vals.map(s => ({ s, k: Number(s.dayStart) })); }
       list = list.filter(x => Number.isFinite(x.k)).sort((a, b) => a.k - b.k);
       const pick = list.filter(x => x.k <= now).pop() || list[list.length - 1];
-      if (pick) { const nm = game.i18n.localize(String(pick.s.name || "")); const k = keyOf(pick.s.seasonalType) || keyOf(pick.s.name) || keyOf(nm); if (k) return { key: k, src: "Calendaria", label: nm }; } } } } catch (e) {}
-  try { const c = globalThis.CALENDARIA?.api?.getCurrentSeason?.(); const k = keyOf(c?.seasonalType) || keyOf(c?.name); if (k) return { key: k, src: "Calendaria", label: c?.name }; } catch (e) {}
+      if (pick) { const nm = game.i18n.localize(String(pick.s.name || "")); const k = keyOf(pick.s.seasonalType) || keyOf(pick.s.name) || keyOf(nm); if (k) return { key: k, src: "Calendaria", label: nm }; } } } } catch (e) { console.debug("manhwa-sheet", e); }
+  try { const c = globalThis.CALENDARIA?.api?.getCurrentSeason?.(); const k = keyOf(c?.seasonalType) || keyOf(c?.name); if (k) return { key: k, src: "Calendaria", label: c?.name }; } catch (e) { console.debug("manhwa-sheet", e); }
   try { const cal = game.time?.calendar; const comp = game.time?.components; const vals = cal?.seasons?.values || []; const i = comp?.season;
-    if (Number.isInteger(i) && vals[i]) { const nm = game.i18n.localize(vals[i].name || ""); const k = keyOf(vals[i].name) || keyOf(nm) || ["spring", "summer", "autumn", "winter"][i % 4]; return { key: k, src: "calendrier", label: nm }; } } catch (e) {}
+    if (Number.isInteger(i) && vals[i]) { const nm = game.i18n.localize(vals[i].name || ""); const k = keyOf(vals[i].name) || keyOf(nm) || ["spring", "summer", "autumn", "winter"][i % 4]; return { key: k, src: "calendrier", label: nm }; } } catch (e) { console.debug("manhwa-sheet", e); }
   return null;
 }
 function fromRealDate() { const d = new Date(); const md = (d.getMonth() + 1) * 100 + d.getDate(); return { key: md >= 321 && md < 621 ? "spring" : md >= 621 && md < 923 ? "summer" : md >= 923 && md < 1221 ? "autumn" : "winter", src: "date réelle" }; }
 
 /** saison actuelle : { key, name, icon, color, accent, event, eventInfo, mode, src } */
+/** 1.70 — saison CHOISIE par le MJ (mode « fixed »), ou null en automatique. Ne consulte jamais le calendrier :
+ * Horlogia s'en sert pour suivre la Fiche sans boucle (en automatique c'est la Fiche qui lit Horlogia). */
+export const forcedSeason = () => { const c = seasonCfg(); return c.mode === "fixed" ? { ...SEASONS[SEASONS[c.fixed] ? c.fixed : "spring"] } : null; };
 export function currentSeason() {
   const c = seasonCfg(); const r = c.mode === "fixed" ? { key: SEASONS[c.fixed] ? c.fixed : "spring", src: "choisie par le MJ" } : (fromCalendar() || fromRealDate());
   const ev = c.event === "auto" ? festival() : SEASON_EVENTS[c.event] || null;

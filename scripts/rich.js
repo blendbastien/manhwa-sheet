@@ -49,7 +49,7 @@ export function descCell(html, opts = { collapse: true, minLength: 90 }) {
   return `<div class="ms-desc-sum${+opts.lines === 2 ? " l2" : ""}" data-ms-tip="1" data-tw="${o.w}" data-th="${o.h}" data-tf="${o.f}" data-ta="${o.a}"${+opts.colW ? ` style="max-width:min(${+opts.colW}px, 100%)"` : ""}><span class="ms-desc-txt">${esc(summary.slice(0, 120))}</span><i class="ms-badge"><i class="fa-solid fa-eye"></i><b>${n > 1 ? `${n} blocs` : "lire"}</b></i><div class="ms-desc-full" hidden>${full}</div></div>`;
 }
 
-/* infobulle globale : survol = afficher, clic = épingler, Échap / clic ailleurs = libérer */
+/* bulle de description : clic = ouvrir, clic encore, ailleurs ou Échap = fermer (1.76 : plus rien au survol) */
 let tipEl = null, pinned = null;
 function tip() { if (!tipEl) { tipEl = document.createElement("div"); tipEl.className = "ms-tip"; document.body.appendChild(tipEl); } return tipEl; }
 function place(anchor) { const t = tip(); const r = anchor.getBoundingClientRect(); t.style.left = Math.min(window.innerWidth - t.offsetWidth - 12, Math.max(12, r.left)) + "px"; const below = r.bottom + 8 + t.offsetHeight < window.innerHeight; t.style.top = (below ? r.bottom + 8 : Math.max(8, r.top - t.offsetHeight - 8)) + "px"; }
@@ -92,7 +92,7 @@ function paginate(t, H0) {
   if (pages.length < 2) { box.innerHTML = all; return; }
   t._pages = pages.map(build); let mh = 0; for (const pg of t._pages) { box.innerHTML = pg; mh = Math.max(mh, box.offsetHeight); }
   box.style.height = `${mh}px`; box.innerHTML = t._pages[0];
-  const nav = document.createElement("div"); nav.className = "ms-tip-nav" + (pinned === t._a ? " pin" : ""); nav.innerHTML = `<a data-tp="-1"><i class="fa-solid fa-chevron-left"></i></a><span><b>1</b> / ${pages.length}</span><a data-tp="1"><i class="fa-solid fa-chevron-right"></i></a><em>Molette pour tourner · clic pour épingler</em>`; t.appendChild(nav); turn(t, 0, 0);
+  const nav = document.createElement("div"); nav.className = "ms-tip-nav" + (pinned === t._a ? " pin" : ""); nav.innerHTML = `<a data-tp="-1"><i class="fa-solid fa-chevron-left"></i></a><span><b>1</b> / ${pages.length}</span><a data-tp="1"><i class="fa-solid fa-chevron-right"></i></a><em>Molette pour tourner · clic ailleurs pour fermer</em>`; t.appendChild(nav); turn(t, 0, 0);
 }
 function turn(t, to, dir) { if (!t._pages) return; const n = t._pages.length; to = Math.max(0, Math.min(n - 1, to)); const box = t.querySelector(".ms-tip-pg"); if (!box) return;
   if (to !== t._pg) { t._pg = to; box.innerHTML = t._pages[to]; box.classList.remove("pg-n", "pg-p"); if (!t.classList.contains("noanim")) { void box.offsetWidth; box.classList.add(dir > 0 ? "pg-n" : "pg-p"); } }
@@ -100,7 +100,5 @@ function turn(t, to, dir) { if (!t._pages) return; const n = t._pages.length; to
 document.addEventListener("click", ev => { const a = ev.target.closest?.(".ms-tip [data-tp]"); if (!a) return; ev.preventDefault(); ev.stopPropagation(); const t = tip(); const d = +a.dataset.tp; turn(t, t._pg + d, d); }, true);
 document.addEventListener("keydown", ev => { const t = tipEl; if (!t?._pages || !t.classList.contains("on") || ev.target.closest?.("input, textarea, [contenteditable]")) return; if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") { ev.preventDefault(); const d = ev.key === "ArrowRight" ? 1 : -1; turn(t, t._pg + d, d); } });
 document.addEventListener("wheel", ev => { const t = tipEl; if (!t?._pages || !t.classList.contains("on") || !(ev.target.closest?.(".ms-tip") || ev.target.closest?.("[data-ms-tip]") === t._a)) return; const d = ev.deltaY > 0 ? 1 : -1; if ((d > 0 && t._pg < t._pages.length - 1) || (d < 0 && t._pg > 0)) { ev.preventDefault(); const k = Date.now(); if (k - (t._wh || 0) < 350) return; t._wh = k; turn(t, t._pg + d, d); } }, { passive: false });
-document.addEventListener("mouseover", ev => { const a = ev.target.closest?.("[data-ms-tip]"); if (!a || pinned) return; show(a); });
-document.addEventListener("mouseout", ev => { const a = ev.target.closest?.("[data-ms-tip]"); if (!a || pinned) return; if (a.contains(ev.relatedTarget)) return; tip().className = "ms-tip"; tip()._a = null; tip()._built = false; });
 document.addEventListener("click", ev => { const a = ev.target.closest?.("[data-ms-tip]"); if (a) { if (pinned === a) { pinned = null; tip().className = "ms-tip"; } else { pinned = a; show(a); } return; } if (pinned && !ev.target.closest(".ms-tip")) { pinned = null; tip().className = "ms-tip"; } });
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && pinned) { pinned = null; tip().className = "ms-tip"; } });

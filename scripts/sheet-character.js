@@ -1,11 +1,16 @@
 /* Manhwa Sheet — character sheet (AppV2, rendered from the world configuration) */
 import { rankBadge, resLook, bonusActive, goldResource, levelColor, fmtSlots, equippedTitles, equippedBags, slotsUsed, gaugeStages, isStageGauge, narrativeGaugesOn, stageOf, valueForStage, stageNum, rankPower, rarityPower, ammoOn, ammoTxt, THEMES } from "./config.js";
+import { button as originButton } from "./places.js";
+const originOn = () => !!game.modules.get("carte-stellaire-manhwa")?.active;
+import { applyTheme, setSheetTheme, themeEl } from "./config.js";
 import { SYS, esc, getConfig, costOfStep, rankOf, flattenTree, fieldsOf, rootOf, pathOf, isBagCategory, canEquip, catTags, iconOf, featureOn, lockedFor, effectiveStats, xpNeeded, imgDefaults, gaugeState, itemBonuses, ITEM_FIELDS } from "./config.js";
 import { rollStat, rollItem } from "./dice.js";
 import { actorLock, menuCfg } from "./world.js";
 import { pickCategory } from "./category-picker.js";
 import { richEditor, descCell } from "./rich.js";
-import { openWiki, levelName, cstCached, cstShown, revealed } from "./wiki.js";
+import { OutfitsApp, outfitsOf } from "./outfits.js";
+import { sheetFontCss, paintFonts, cleanFonts } from "./sheet-fonts.js";
+import { openWiki, wikiPop, levelName, cstCached, cstShown, revealed } from "./wiki.js";
 import { MenuApp, visibleTabs } from "./menu.js";
 import { unreadFor } from "./mail.js";
 import { unreadLetters } from "./letters.js";
@@ -16,10 +21,9 @@ import { unreadNews } from "./news.js";
 
 const { ActorSheetV2 } = foundry.applications.sheets;
 
-/* portrait framing presets (same as the former sheet: a bar under the portrait) */
-export const POS = [["center", "Centre"], ["top", "Haut"], ["bottom", "Bas"], ["left", "Gauche"], ["right", "Droite"], ["topleft", "Haut gauche"], ["topright", "Haut droite"], ["bottomleft", "Bas gauche"], ["bottomright", "Bas droite"], ["contain", "Image entière"], ["zoom", "Zoom ×1,5 centre"], ["zoomtop", "Zoom ×1,5 haut"], ["zoombottom", "Zoom ×1,5 bas"], ["zoom2", "Zoom ×2 centre"], ["zoom2top", "Zoom ×2 haut"], ["zoom3top", "Zoom ×3 haut (visage)"]];
-export const POS_CSS = { center: ["cover", "center center", 1], top: ["cover", "center top", 1], bottom: ["cover", "center bottom", 1], left: ["cover", "left center", 1], right: ["cover", "right center", 1], topleft: ["cover", "left top", 1], topright: ["cover", "right top", 1], bottomleft: ["cover", "left bottom", 1], bottomright: ["cover", "right bottom", 1], contain: ["contain", "center center", 1], zoom: ["cover", "center center", 1.5], zoomtop: ["cover", "center 15%", 1.5], zoombottom: ["cover", "center 85%", 1.5], zoom2: ["cover", "center center", 2], zoom2top: ["cover", "center 12%", 2], zoom3top: ["cover", "center 10%", 3] };
-export function portraitStyle(pos) { const c = POS_CSS[pos] || POS_CSS.center; return `object-fit:${c[0]};object-position:${c[1]};${c[2] !== 1 ? `transform:scale(${c[2]});transform-origin:${c[1]};` : ""}`; }
+/* 1.67 : cadrage des images (préréglages + recadrage libre) dans crop.js */
+import { POS, POS_CSS, portraitStyle, cropDialog, keepPics } from "./crop.js";
+export { POS, POS_CSS, portraitStyle };
 
 /* nuances d'une couleur de catégorie pour ses sous-catégories : teinte décalée autour de la couleur mère, icône dans une nuance voisine plus claire */
 function hexHsl(hex) { const m = String(hex || "").match(/^#?([0-9a-f]{6})$/i); if (!m) return null; const n = parseInt(m[1], 16); let r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0; const l = (mx + mn) / 2; if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s * 100, l * 100]; }
@@ -80,7 +84,7 @@ function bgMergeSecrets(html, old) { try { const P = new DOMParser(); const od =
     if (o) { sp.className = "msw-pop"; for (const k of ["pop", "popT", "popU", "popN", "popGm"]) { if (o.dataset[k] != null) sp.dataset[k] = o.dataset[k]; } }
     else if (sp.classList.contains("msw-pop-h")) sp.replaceWith(...sp.childNodes); else delete sp.dataset.popGm; });
   return root.innerHTML; } catch (e) { return old || ""; } }
-/* ═══ 1.66.0 : MOTS CLIQUABLES du background — bulle au survol, épinglée au clic, texte + lien vers une fiche ═══ */
+/* ═══ 1.66.0 : MOTS CLIQUABLES du background — bulle au clic, texte + lien vers une fiche ═══ */
 function popMd(x) { const lines = esc(String(x || "")).split(/\r?\n/); let out = "", ul = false;
   const inl = t => t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*(?!\s)(.+?)\*/g, "$1<i>$2</i>");
   for (const l of lines) { const m = /^\s*[-•]\s+(.*)$/.exec(l); if (m) { if (!ul) { out += "<ul>"; ul = true; } out += `<li>${inl(m[1])}</li>`; continue; } if (ul) { out += "</ul>"; ul = false; } out += l.trim() ? `<p>${inl(l)}</p>` : ""; }
@@ -145,7 +149,6 @@ async function popDialog(v, editing) {
   return r && typeof r === "object" ? r : null; }
 
 /* bulle : verre miroir, pas de titre, pas de barre de défilement ; si le texte est long, il est coupé en pages (‹ 1/3 ›) */
-const POP = { el: null, tHide: 0, tShow: 0, cur: null };
 const POP_W = 300, POP_H = 210;
 function popBuild(sp, pin) { const b = document.createElement("div"); b.className = `ms-bubble${pin ? " pin" : ""}`;
   const u = sp.dataset.popU; const html = popContent(sp.dataset.pop || "");
@@ -161,12 +164,9 @@ function popBuild(sp, pin) { const b = document.createElement("div"); b.classNam
 function popPage(b, p) { p = Math.max(0, Math.min(b._n - 1, p)); b._pg = p; const pg = b.querySelector(".pg"); pg.style.transform = `translateX(${-p * b._w}px)`;
   const ft = b.querySelector("footer"); if (!ft) return; ft.querySelector("span").textContent = `${p + 1} / ${b._n}`; ft.querySelector('[data-pp="-1"]').classList.toggle("off", p === 0); ft.querySelector('[data-pp="1"]').classList.toggle("off", p === b._n - 1); }
 function popPlace(b, sp) { const r = sp.getBoundingClientRect(); const w = b.offsetWidth, h = b.offsetHeight; let x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)); let y = r.bottom + 10; b.classList.remove("up"); if (y + h > innerHeight - 8) { y = Math.max(8, r.top - h - 10); b.classList.add("up"); } b.style.left = `${x}px`; b.style.top = `${y}px`; b.style.setProperty("--ax", `${Math.max(14, Math.min(w - 14, r.left + r.width / 2 - x))}px`); }
-function popHide() { clearTimeout(POP.tShow); if (POP.el) { POP.el.remove(); POP.el = null; POP.cur = null; } }
-function popShow(sp) { clearTimeout(POP.tHide); if (POP.cur === sp && POP.el) return; popHide(); const b = popBuild(sp, false); popPlace(b, sp); POP.el = b; POP.cur = sp;
-  b.addEventListener("pointerenter", () => clearTimeout(POP.tHide)); b.addEventListener("pointerleave", () => { POP.tHide = setTimeout(popHide, 250); });
-  /* tourner une page d'une bulle de survol l'épingle */
-  b.addEventListener("click", e => { if (e.target.closest("[data-pp]") && POP.el === b) { POP.el = null; POP.cur = null; popPinEl(b, sp); } }); }
-function popPin(sp) { const keepPg = POP.cur === sp && POP.el ? POP.el._pg : 0; popHide(); const b = popBuild(sp, true); popPlace(b, sp); if (keepPg) popPage(b, keepPg); popPinEl(b, sp); }
+function popHide() { document.querySelectorAll(".ms-bubble").forEach(b => b.remove()); }
+/* un clic ouvre la bulle, un autre clic sur le même mot la ferme */
+function popPin(sp) { const was = [...document.querySelectorAll(".ms-bubble")].find(b => b._sp === sp); if (was) return was.remove(); const b = popBuild(sp, true); b._sp = sp; popPlace(b, sp); popPinEl(b, sp); }
 function popPinEl(b, sp) { b.classList.add("pin");
   const app = foundry.applications.instances?.get(sp.closest(".application")?.id); const ed = !!sp.closest('[contenteditable="true"]') && app?._popEdit;
   b.insertAdjacentHTML("afterbegin", `<nav class="tools">${ed ? `<a data-pa="edit" data-tooltip="Modifier la bulle"><i class="fa-solid fa-pen"></i></a><a data-pa="del" data-tooltip="Retirer la bulle (le mot reste)"><i class="fa-solid fa-eraser"></i></a>` : ""}<a data-pa="x" data-tooltip="Fermer"><i class="fa-solid fa-xmark"></i></a></nav>`);
@@ -177,8 +177,6 @@ function popPinEl(b, sp) { b.classList.add("pin");
     b.addEventListener("pointermove", mv); b.addEventListener("pointerup", () => { b.removeEventListener("pointermove", mv); b.classList.remove("drag"); }, { once: true }); }); }
 if (!globalThis.__msPopBound) { globalThis.__msPopBound = true;
   const isPop = t => t?.closest?.(".bgx-flow .msw-pop");
-  document.addEventListener("pointerover", e => { const sp = isPop(e.target); if (!sp || e.pointerType === "touch") return; clearTimeout(POP.tShow); POP.tShow = setTimeout(() => popShow(sp), 180); });
-  document.addEventListener("pointerout", e => { const sp = isPop(e.target); if (!sp || sp.contains(e.relatedTarget)) return; clearTimeout(POP.tShow); POP.tHide = setTimeout(popHide, 250); });
   document.addEventListener("click", async e => { const lk = e.target.closest?.(".ms-bubble [data-popu]"); if (lk) { e.preventDefault(); const doc = await fromUuid(lk.dataset.popu);
       if (!doc) return ui.notifications.warn("Cette fiche n'existe plus."); if (doc.testUserPermission && !doc.testUserPermission(game.user, "LIMITED")) return ui.notifications.warn("Tu n'as pas accès à cette fiche.");
       if (doc.documentName === "JournalEntryPage") doc.parent.sheet.render(true, { pageId: doc.id }); else if (doc.documentName === "Scene") doc.view(); else doc.sheet?.render(true); return; }
@@ -198,11 +196,59 @@ function bookFonts() { if (document.getElementById("ms-bk-fonts")) return; const
 const THEME_FONTS = { sheet: ["", ""], night: ["Lora", "Cinzel"], neon: ["", ""], grimoire: ["EB Garamond", "IM Fell English"], ash: ["Spectral", ""], jade: ["Cormorant Garamond", "Cormorant Garamond"], parchment: ["EB Garamond", "IM Fell English"], ivory: ["Lora", "Playfair Display"], sepia: ["Courier Prime", "Special Elite"] };
 const bookVars = st => { const q = f => f ? `'${f}', serif` : ""; const tf = THEME_FONTS[st.theme] || ["", ""]; const body = st.body || tf[0], title = st.title || tf[1]; return `${body ? `--bk-font:${q(body)};` : ""}${title ? `--bk-tfont:${q(title)};` : ""}--bk-fs:${Math.min(22, Math.max(11, Number(st.size) || 14))}px;${st.acc ? `--bk-acc:${st.acc};` : ""}`; };
 export const bookStyleOf = a => bookStyle(a); export const bookVarsOf = st => bookVars(st); export const bookFontsLoad = () => bookFonts();   /* 1.60 : pour la fenêtre d'écriture */
+/* 1.71 — EN-TÊTE RECOMPOSÉ. Quand l'œil masque des cases, les cases restantes se rangent par lignes pleines :
+ * chaque case a une largeur de base (sur 12 colonnes), on remplit ligne par ligne sans trou, la dernière ligne se rééquilibre
+ * avec la précédente, puis la place libre d'une ligne est partagée entre ses cases. Le portrait suit la hauteur de l'en-tête. */
+/* 1.71 : onglet en premier pour toutes les fiches (chaque fiche peut le changer dans l'œil) */
+/* ── 1.72 : PARAMÈTRES D'UNE FICHE (roue crantée) ──
+ * Par fiche (drapeau « look », vu par tous ceux qui ouvrent la fiche) : ordre des onglets, police du nom, police des onglets,
+ * taille et forme du portrait ; le thème reste dans « sheetTheme ». Le MJ règle en plus un réglage par défaut pour TOUTES les fiches
+ * (réglage monde « sheetLook » : mêmes choix + éléments masqués partout). Une fiche suit le réglage par défaut tant qu'elle n'a pas le sien. */
+export const PORTRAIT_SIZES = { s: ["Petit", 110], m: ["Moyen", 150], l: ["Grand", 190], xl: ["Très grand", 240] };
+export const sheetLookDefault = () => { try { const v = game.settings.get(SYS, "sheetLook"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } };
+/** réglages effectifs d'une fiche : ceux de la fiche, sinon le réglage par défaut de toutes les fiches */
+export function sheetLook(actor) { const d = sheetLookDefault(), o = actor?.getFlag?.(SYS, "look") || {}; const pick = k => (o[k] !== undefined && o[k] !== "" && o[k] !== null ? o[k] : d[k]) || "";
+  return { tabs: Array.isArray(o.tabs) && o.tabs.length ? o.tabs : Array.isArray(d.tabs) ? d.tabs : [], nameFont: pick("nameFont"), tabFont: pick("tabFont"), pw: pick("pw"), shape: pick("shape"), bg: pick("bg"), bgDim: Number(o.bg ? o.bgDim : d.bgDim) || 0, fonts: { ...cleanFonts(d.fonts), ...cleanFonts(o.fonts) }, hidden: d.display && typeof d.display === "object" ? d.display : {} }; }
+Hooks.once("init", () => game.settings.register(SYS, "sheetLook", { scope: "world", config: false, type: Object, default: {}, onChange: () => { applyTheme(); for (const a of game.actors) if (a.sheet?.rendered) a.sheet.render(); } }));
+export const firstTabDefault = () => { try { return game.settings.get(SYS, "firstTabDefault") === "stats" ? "stats" : "background"; } catch (e) { return "background"; } };
+Hooks.once("init", () => game.settings.register(SYS, "firstTabDefault", { name: "Fiches : onglet en premier", hint: "Background ou Statistiques en premier, pour toutes les fiches de personnage. Chaque fiche peut garder son propre choix (œil › Onglets).", scope: "world", config: true, type: String, choices: { background: "Background en premier", stats: "Statistiques en premier" }, default: "background", onChange: () => { for (const a of game.actors) if (a.sheet?.rendered) a.sheet.render(); } }));
+const HEAD_W = { lv: 2, res: 3, aw: 4, sp: 4, or: 12, cl: 6, scl: 6, ti: 5, bag: 4, slots: 3 };
+const headKind = el => { const c = el.classList; return c.contains("ms-lvchip") ? "lv" : c.contains("ms-res") ? "res" : c.contains("aw") ? "aw" : c.contains("sp") ? "sp" : c.contains("or") ? "or" : c.contains("scl") ? "scl" : c.contains("cl") ? "cl" : c.contains("ti") ? "ti" : c.contains("ms-bag") ? "bag" : c.contains("slots") ? "slots" : null; };
+export function packHead(root) {
+  const wrap = root?.querySelector?.(".ms-wrap:is(.packed, .fitted)"); const rowsEl = wrap?.querySelector(".ms-head .ms-rows"); if (!rowsEl) return;
+  const cells = [...rowsEl.querySelectorAll(":scope > .ms-chip, :scope > .ms-resline > .ms-chip, :scope > .ms-tbs > .ms-chip")].filter(el => headKind(el) && getComputedStyle(el).display !== "none");
+  const cap = rowsEl.getBoundingClientRect().width >= 520 ? 12 : 6; const w = el => el.classList.contains("wide") ? cap : Math.min(cap, HEAD_W[headKind(el)] || 4);
+  const rows = []; let cur = []; let sum = 0;
+  for (const el of cells) { const k = w(el); if (cur.length && sum + k > cap) { rows.push(cur); cur = []; sum = 0; } cur.push(el); sum += k; }
+  if (cur.length) rows.push(cur);
+  const tot = r => r.reduce((n, el) => n + w(el), 0);
+  /* dernière ligne trop courte : elle reprend la dernière case de la ligne d'avant, tant que ça tient et que ça équilibre */
+  for (let g = 0; g < 3 && rows.length > 1; g++) { const last = rows.at(-1), prev = rows.at(-2); if (tot(last) * 2 >= cap || prev.length < 2) break; const mv = prev.at(-1); if (tot(last) + w(mv) > cap || tot(prev) - w(mv) < tot(last) + w(mv) - cap / 2) break; prev.pop(); last.unshift(mv); }
+  for (const r of rows) { const base = r.map(w); let free = cap - base.reduce((a, b) => a + b, 0); const span = base.map(b => b + Math.floor(free * b / (base.reduce((a, c) => a + c, 0) || 1))); let left = cap - span.reduce((a, b) => a + b, 0); for (let i = 0; left > 0; i = (i + 1) % span.length, left--) span[i]++; r.forEach((el, i) => el.style.setProperty("--sp", span[i])); }
+  rowsEl.style.setProperty("--cols", cap);
+  /* 1.71.4 : le portrait garde sa taille. Avant, il rétrécissait (jusqu'à 104 px) dès que l'en-tête devenait court :
+     masquer le Gold, les P.I, la classe… écrasait le portrait dans le coin gauche. 1.72 : sa taille se choisit dans les Paramètres de la fiche. */
+}
+/* 1.78 — NOMS LONGS EN ENTIER. On mesure chaque case : si son nom tient, elle ne change pas d'un pixel. Sinon la constellation prend
+ * toute la ligne (.wide ; les autres cases se rangent comme avec .packed), et un nom encore trop long passe à la ligne (.long),
+ * sous son libellé si la case est étroite (.stack). Appelé à chaque affichage et quand la largeur de la fiche change. */
+const cutOff = c => { const t = c.querySelector(":scope > b .mq") || c.querySelector(":scope > b"); return !!t && t.scrollWidth > t.clientWidth + 1; };
+export function fitHead(root) {
+  const wrap = root?.querySelector?.(".ms-wrap"), rows = wrap?.querySelector(".ms-head .ms-rows"); if (!rows) return;
+  const chips = [...rows.querySelectorAll(".ms-chip:is(.aw, .sp, .cl, .scl, .ti, .ms-bag)")]; wrap.classList.remove("fitted"); for (const c of chips) c.classList.remove("wide", "long", "stack");
+  packHead(root); const seen = chips.filter(c => c.getClientRects().length); const sp = seen.find(c => c.classList.contains("sp"));
+  const alone = c => { const r = c.getBoundingClientRect(); return ![...rows.querySelectorAll(".ms-chip, .ms-res")].some(o => { if (o === c || !o.getClientRects().length) return false; const q = o.getBoundingClientRect(); return Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 4; }); };
+  /* nom coupé, ou case seule sur sa rangée (trou à droite) : la constellation prend toute la ligne */
+  if (sp && (cutOff(sp) || alone(sp)) && sp.getBoundingClientRect().width < rows.getBoundingClientRect().width * .95) { sp.classList.add("wide"); wrap.classList.add("fitted"); packHead(root); }
+  const long = seen.filter(cutOff); for (const c of long) c.classList.add("long");
+  for (const c of long) { const b = c.querySelector(":scope > b"); if (b && b.clientWidth < 150) c.classList.add("stack"); }
+}
+
 export class CharacterSheet extends ActorSheetV2 {
   static DEFAULT_OPTIONS = {
     classes: ["ms-sheet", "ms-character"], position: { width: 980, height: 760 }, window: { resizable: true, icon: "fa-solid fa-id-card" },
     form: { submitOnChange: true, closeOnSubmit: false },
-    actions: { pickClass: CharacterSheet.#pickClass, pickSub: CharacterSheet.#pickSub, statPlus: CharacterSheet.#stat, statMinus: CharacterSheet.#stat, msTab: CharacterSheet.#tab, sub: CharacterSheet.#sub, eqGroup: CharacterSheet.#eqGroup, itemCreate: CharacterSheet.#itemCreate, reassignTo: CharacterSheet.#reassignTo, itemEdit: CharacterSheet.#itemEdit, itemDelete: CharacterSheet.#itemDelete, itemEquip: CharacterSheet.#itemEquip, itemQty: CharacterSheet.#itemQty, equipTitle: CharacterSheet.#equipTitle, titles: CharacterSheet.#titles, unlockStat: CharacterSheet.#unlockStat, tabAdd: CharacterSheet.#tabAdd, gauge: CharacterSheet.#gauge, gaugeSet: CharacterSheet.#gaugeSet, rollStat: CharacterSheet.#rollStat, rollItem: CharacterSheet.#rollItem, fav: CharacterSheet.#fav, levelUp: CharacterSheet.#levelUp, reassign: CharacterSheet.#reassign, carnet: CharacterSheet.#carnet, itemAmmo: CharacterSheet.#itemAmmo, sheetDisp: CharacterSheet.#sheetDisp, sheetHist: CharacterSheet.#sheetHist, bags: CharacterSheet.#bags, titlePick: CharacterSheet.#titlePick, qaUse: CharacterSheet.#qaUse, qaMode: CharacterSheet.#qaMode, qaCat: CharacterSheet.#qaCat, qaFold: CharacterSheet.#qaFold, bkTurn: CharacterSheet.#bkTurn, bkGo: CharacterSheet.#bkGo, bkEdit: CharacterSheet.#bkEdit, bkAdd: CharacterSheet.#bkAdd, bkMove: CharacterSheet.#bkMove, bkDel: CharacterSheet.#bkDel, bkSel: CharacterSheet.#bkSel, bkSpec: CharacterSheet.#bkSpec, bkQuick: CharacterSheet.#bkQuick, bkQuickClose: CharacterSheet.#bkQuickClose, bkStyle: CharacterSheet.#bkStyle, bkAccReset: CharacterSheet.#bkAccReset }
+    actions: { cropPic: CharacterSheet.#cropPic, outfits: CharacterSheet.#outfits, pickClass: CharacterSheet.#pickClass, pickSub: CharacterSheet.#pickSub, statPlus: CharacterSheet.#stat, statMinus: CharacterSheet.#stat, msTab: CharacterSheet.#tab, sub: CharacterSheet.#sub, eqGroup: CharacterSheet.#eqGroup, itemCreate: CharacterSheet.#itemCreate, reassignTo: CharacterSheet.#reassignTo, itemEdit: CharacterSheet.#itemEdit, itemDelete: CharacterSheet.#itemDelete, itemEquip: CharacterSheet.#itemEquip, itemQty: CharacterSheet.#itemQty, equipTitle: CharacterSheet.#equipTitle, titles: CharacterSheet.#titles, unlockStat: CharacterSheet.#unlockStat, tabAdd: CharacterSheet.#tabAdd, gauge: CharacterSheet.#gauge, gaugeSet: CharacterSheet.#gaugeSet, rollStat: CharacterSheet.#rollStat, rollItem: CharacterSheet.#rollItem, fav: CharacterSheet.#fav, levelUp: CharacterSheet.#levelUp, reassign: CharacterSheet.#reassign, carnet: CharacterSheet.#carnet, itemAmmo: CharacterSheet.#itemAmmo, sheetDisp: CharacterSheet.#sheetDisp, sheetHist: CharacterSheet.#sheetHist, bags: CharacterSheet.#bags, titlePick: CharacterSheet.#titlePick, qaUse: CharacterSheet.#qaUse, qaMode: CharacterSheet.#qaMode, qaCat: CharacterSheet.#qaCat, qaFold: CharacterSheet.#qaFold, bkTurn: CharacterSheet.#bkTurn, bkGo: CharacterSheet.#bkGo, bkEdit: CharacterSheet.#bkEdit, bkAdd: CharacterSheet.#bkAdd, bkMove: CharacterSheet.#bkMove, bkDel: CharacterSheet.#bkDel, bkSel: CharacterSheet.#bkSel, bkSpec: CharacterSheet.#bkSpec, bkQuick: CharacterSheet.#bkQuick, bkQuickClose: CharacterSheet.#bkQuickClose, bkStyle: CharacterSheet.#bkStyle, bkAccReset: CharacterSheet.#bkAccReset }
   };
   /* 1.59 : pas de rendu pendant qu'on écrit (mise à jour venue d'ailleurs) ; seul le champ modifié est envoyé */
   render(options, _options) { if (deferRender(this, options, _options)) return this; return super.render(options, _options); }
@@ -223,14 +269,15 @@ export class CharacterSheet extends ActorSheetV2 {
     return r;
   }
   get title() { return this.actor.name; }
-  async close(o) { try { await this.#bgSave(); } catch (e) { /* rien */ } try { this._bgRO?.disconnect(); } catch (e) { /* rien */ } this.bookEditing = false; this.bookQuick = null; clearTimeout(this._gpT); try { await this.#gCommit(); } catch (e) { /* rien */ } return super.close(o); }
+  async close(o) { try { await this.#bgSave(); } catch (e) { /* rien */ } try { this._bgRO?.disconnect(); this._fitRO?.disconnect(); this._fitRO = null; } catch (e) { /* rien */ } this.bookEditing = false; this.bookQuick = null; clearTimeout(this._gpT); try { await this.#gCommit(); } catch (e) { /* rien */ } return super.close(o); }
 
   /* ───────── render ───────── */
   async _renderHTML() {
     const a = this.actor, s = a.system, cfg = getConfig(), gm = game.user.isGM, editable = this.isEditable;
     const p = cfg.progression; const payRes = cfg.resources.find(r => r.key === p.payWith) || cfg.resources[0];
     const dis = key => (!editable || lockedFor(cfg, key)) ? "disabled" : ""; this._dis = dis;
-    const npc = a.type === "npc"; const compact = false; const disp = a.getFlag(SYS, "display") || {}; const show = k => disp[k] !== false;   /* affichage par fiche (réglé par le MJ) */
+    const npc = a.type === "npc"; const compact = false; const look = sheetLook(a); const disp = { ...(a.getFlag(SYS, "display") || {}) }; for (const [k, v] of Object.entries(look.hidden)) if (v === false) disp[k] = false;   /* masqué sur toutes les fiches (Paramètres › Toutes les fiches) */
+    const show = k => disp[k] !== false;   /* affichage par fiche (réglé par le MJ) */
     /* header */
     const resList = cfg.resources.filter(r => r.inHeader && show(`r:${r.key}`)); /* 1.58.6 : chaque monnaie se masque à part (œil) */
     const resources = resList.length ? `<div class="ms-resline full" style="--n:${resList.length}">${resList.map(r => `<label class="ms-chip ms-res anim look-${resLook(r)}" style="--c:${esc(r.color)}"><i class="fa-solid ${esc(r.icon)}"></i><span>${esc(r.name)}</span><input type="text" inputmode="decimal" class="ms-rel" data-dtype="Number" data-min="${r.min ?? 0}" name="system.resources.${r.key}" value="${Number(s.resources[r.key]) || 0}" title="Saisir +200 ou −200 pour ajouter ou retirer" ${dis("resources")}></label>`).join("")}</div>` : "";
@@ -255,16 +302,16 @@ export class CharacterSheet extends ActorSheetV2 {
     const bags = a.items.filter(i => isBagCategory(cfg, i.system.category)); const eqBags = equippedBags(a); const bag = eqBags[0] || null; const bagSlots = eqBags.reduce((n, b) => n + (Number(b.system.slots) || 0), 0);
     const rk = rankOf(cfg, s.rank); const aw = cfg.awakening.find(x => x.key === s.awakening) || cfg.awakening[0];
     const header = `<header class="ms-head">
-      <div class="ms-portrait"><div class="ms-pic"><img src="${esc(a.img)}" data-action="editImage" data-edit="img" style="${portraitStyle(s.portrait)}" title="Cliquer pour changer le portrait"></div>
+      <div class="ms-portrait"><div class="ms-pic"><img src="${esc(a.img)}" data-action="editImage" data-edit="img" style="${portraitStyle(s.portrait)}" title="Cliquer pour changer le portrait">${editable ? `<a class="ms-crop-btn" data-action="cropPic" data-tooltip="Recadrer le portrait"><i class="fa-solid fa-crop-simple"></i></a>` : ""}${editable || outfitsOf(a).list.length ? `<a class="ms-outfit-btn" data-action="outfits" data-tooltip="Tenues${outfitsOf(a).list.length ? ` (${outfitsOf(a).list.length})` : ""}"><i class="fa-solid fa-shirt"></i></a>` : ""}</div>
         <div class="ms-rankbox anim pick" style="--c:${esc(rk?.color || "#fff")}"><span>Rang</span><b class="rkv">${esc(rk?.name || "—")}</b></div>
-        ${compact ? "" : `<div class="ms-frame-bar"><i class="fa-solid fa-crop-simple"></i><select name="system.portrait" title="Cadrage du portrait">${POS.map(x => `<option value="${x[0]}"${x[0] === s.portrait ? " selected" : ""}>${x[1]}</option>`).join("")}</select></div>`}</div>
+        </div>
       <div class="ms-idblock">
-        <div class="ms-namerow"><input class="ms-name" type="text" name="name" value="${esc(a.name)}" placeholder="Nom" ${editable ? "" : "disabled"}>${gm ? `<a data-action="sheetDisp" class="ms-disp-btn" title="Affichage de cette fiche (MJ) : éléments visibles, style, icônes du Menu"><i class="fa-solid fa-eye"></i></a><a data-action="sheetHist" class="ms-disp-btn" title="Historique des modifications de cette fiche (session, MJ)"><i class="fa-solid fa-clock-rotate-left"></i></a>` : ""}${cfg.carnet?.enabled !== false && (game.user.isGM || visibleTabs(a).length) ? (() => { const un = unreadFor(a) + unreadLetters(a) + unreadNews(); const tr = menuBtnTier(a); return `<a data-action="carnet" class="ms-menu-btn mbt mb-t${tr}" title="Menu : groupe, quêtes, guilde, messagerie, échange, carnet"><i class="fa-solid fa-bars"></i><span>MENU</span>${tr >= 5 ? `<em class="sp"></em><em class="sp s2"></em><em class="sp s3"></em>` : ""}${un ? `<b>${un}</b>` : ""}</a>`; })() : ""}</div>
+        <div class="ms-namerow"><input class="ms-name" type="text" name="name" value="${esc(a.name)}" placeholder="Nom" ${editable ? "" : "disabled"}>${gm || a.isOwner ? `<a data-action="sheetDisp" class="ms-disp-btn"><i class="fa-solid fa-gear"></i></a>` : ""}${gm ? `<a data-action="sheetHist" class="ms-disp-btn" title="Historique des modifications de cette fiche (session, MJ)"><i class="fa-solid fa-clock-rotate-left"></i></a>` : ""}${cfg.carnet?.enabled !== false && (game.user.isGM || visibleTabs(a).length) ? (() => { const un = unreadFor(a) + unreadLetters(a) + unreadNews(); const tr = menuBtnTier(a); return `<a data-action="carnet" class="ms-menu-btn mbt mb-t${tr}" title="Menu : groupe, quêtes, guilde, messagerie, échange, carnet"><i class="fa-solid fa-bars"></i><span>MENU</span>${tr >= 5 ? `<em class="sp"></em><em class="sp s2"></em><em class="sp s3"></em>` : ""}${un ? `<b>${un}</b>` : ""}</a>`; })() : ""}</div>
         <div class="ms-rows">
           <label class="ms-chip ms-lvchip pick" title="Niveau ${s.level} — ${esc(levelName(s.level))}"><i class="fa-solid fa-angles-up"></i><span>Niv</span><b class="lvv">${Number(s.level) || 0}</b></label>
           <div class="ms-chip aw anim full pick aw-${esc(aw?.anim || "none")}" style="--c:${esc(aw?.color || "#7ad7ff")}"><i class="fa-solid fa-sun"></i><span>Éveil</span><b>${esc(aw?.name || "—")}</b></div>
           ${compact ? "" : `<div class="ms-chip sp anim full pick"><i class="fa-solid fa-star"></i><span>Constellation</span><b>${s.sponsor ? esc((() => { const id = a.getFlag(SYS, "cst"); const d = id && cstCached()?.list.find(x => x.id === id); return d && !revealed("cst", d.id) ? cstShown(d).name : s.sponsor; })()) : "<em>aucune</em>"}</b></div>`}
-          ${cfg.origins.length && !compact ? `<div class="ms-chip or full"><i class="fa-solid fa-earth-asia"></i><span>Origine</span>${sel("system.origin", [{ key: "", name: "—" }, ...cfg.origins], s.origin, dis("origin"))}</div>` : ""}
+          ${(cfg.origins.length || originOn()) && !compact ? `<div class="ms-chip or full"><i class="fa-solid fa-earth-asia"></i><span>Origine</span>${originButton({ value: s.origin, uuid: a.uuid, path: "system.origin", disabled: !!dis("origin") })}</div>` : ""}
           ${cfg.classesOn !== false && !compact ? classChips(a, game.user.isGM || a.isOwner) : ""}
           ${resources}
           <div class="ms-tbs"><div class="ms-chip ti anim${titles.length > 1 ? " many" : ""}" ${editable ? 'data-action="titlePick" title="Choisir les titres équipés"' : titles.length > 1 ? 'data-action="titles" title="Voir les titres équipés"' : `title="Équiper un titre : onglet Titres, bouton couronne sur la ligne du titre. Plusieurs titres en même temps : Paramètres du système › Configuration › page Fiche › « Titres équipables en même temps » (actuellement ${Number(cfg.equipment.titles) || 1}). Créer un titre : onglet Titres, bouton +."`}><i class="fa-solid fa-crown"></i><span>Titre${titles.length > 1 ? "s" : ""}</span><b>${title ? `<span class="mq"><span class="mq-in">${esc(title.name)}</span></span>` : "<em>aucun titre équipé</em>"}</b>${moreChip(titles.slice(1).filter(Boolean).map(t => ({ n: t.name, img: t.img, c: rankOf(cfg, t.system.rank)?.color, s: rankOf(cfg, t.system.rank)?.name ? `Rang ${rankOf(cfg, t.system.rank).name}` : "" })), "Autres titres équipés")}</div>
@@ -282,12 +329,18 @@ export class CharacterSheet extends ActorSheetV2 {
     const eqTab = cfg.equipment.enabled && show("equipped") ? `<a data-action="msTab" data-tab="equipped" class="ms-tab-eq ${this.tab === "equipped" ? "on" : ""}"><i class="fa-solid fa-user-shield"></i>Équipé<b>${a.items.filter(i => i.system.equipped).length}</b></a>` : "";
     const rootCount = id => a.items.filter(i => rootOf(cfg, i.system.category)?.id === id).length;
     const tabA = t => { const n = cfg.items.some(r => r.id === t[0]) ? rootCount(t[0]) : 0; return `<a data-action="msTab" data-tab="${t[0]}" class="${this.tab === t[0] ? "on" : ""}" style="--tc:${t[3]}"><i class="fa-solid ${t[2]}"></i>${esc(t[1])}${n ? `<b class="ms-tcnt" title="${n} objet${n > 1 ? "s" : ""}">${n}</b>` : ""}</a>`; };
-    const firstK = disp.firstTab === "stats" ? ["stats", "background", "identity"] : ["background", "stats", "identity"]; /* 1.58.3 : œil › Onglets › onglet en premier */
+    const firstK = (["stats", "background"].includes(disp.firstTab) ? disp.firstTab : firstTabDefault()) === "stats" ? ["stats", "background", "identity"] : ["background", "stats", "identity"]; /* 1.58.3 : œil › Onglets › onglet en premier */
     const first = firstK.map(k => tabs.find(t => t[0] === k)).filter(Boolean), rest = tabs.filter(t => !firstK.includes(t[0]));
     if (!this._tabInit) { this._tabInit = true; if (first[0] && this.tab === "stats") this.tab = first[0][0]; }
     const cnt = t => { let n = 0; const w = l => { for (const x of l || []) { if (x.folder) w(x.children); else n++; } }; w(t); return n; }; const nf = cnt(s.carnet?.friends) + cnt(s.carnet?.places) + cnt(s.carnet?.notes);
     const carnet = "";
-    const nav = `<nav class="ms-tabs">${first.map(tabA).join("")}${eqTab}<span class="ms-tabsep"></span>${rest.map(tabA).join("")}${addTab}${carnet}</nav>`;
+    /* 1.72 : ordre des onglets choisi dans les Paramètres de la fiche (sinon : l'ordre habituel, avec son séparateur) */
+    let nav; const firstDraw = !this._tabInit2; this._tabInit2 = true;   /* l'onglet d'ouverture ne se choisit qu'au premier affichage (pas quand on change l'ordre fiche ouverte) */
+    if (look.tabs.length) { const all = [...first.map(t => [t[0], tabA(t)]), ...(eqTab ? [["equipped", eqTab]] : []), ...rest.map(t => [t[0], tabA(t)])]; const rank = k => { const i = look.tabs.indexOf(k); return i < 0 ? 1e6 : i; };
+      const sorted = all.map((x, i) => [x, rank(x[0]), i]).sort((x, y) => x[1] - y[1] || x[2] - y[2]).map(x => x[0]);
+      if (firstDraw) { const f = sorted[0]?.[0]; if (f && f !== "equipped" && this.tab !== f) { this.tab = f; return this._renderHTML(...arguments); } }
+      nav = `<nav class="ms-tabs">${sorted.map(x => x[1]).join("")}${addTab}${carnet}</nav>`; }
+    else nav = `<nav class="ms-tabs">${first.map(tabA).join("")}${eqTab}<span class="ms-tabsep"></span>${rest.map(tabA).join("")}${addTab}${carnet}</nav>`;
     /* items whose category no longer exists in the tree are never lost : they are listed here until reassigned */
     const all = flattenTree(cfg.items); const orphans = a.items.filter(i => !all.some(n => n.id === i.system.category));
     const orphanBox = orphans.length ? `<div class="ms-orphans"><div class="ttl"><i class="fa-solid fa-triangle-exclamation"></i> ${orphans.length} objet${orphans.length > 1 ? "s" : ""} pointe${orphans.length > 1 ? "nt" : ""} vers une catégorie retirée de la configuration — rien n'a été supprimé, choisis une nouvelle catégorie pour chacun.</div>${orphans.map(i => `<div class="row" data-item="${i.id}"><img src="${esc(i.img)}"><b>${esc(i.name)}</b><small>était : <code>${esc(i.system.category || "—")}</code></small><a data-action="itemEdit" class="ms-btn small"><i class="fa-solid fa-pen"></i> Ouvrir</a>${editable && guessCat(i.system.category, all) ? `<a data-action="reassignTo" data-cat="${esc(guessCat(i.system.category, all).id)}" class="ms-btn small ok"><i class="fa-solid fa-wand-magic-sparkles"></i> Ranger dans « ${esc(guessCat(i.system.category, all).name)} »</a>` : ""}${editable ? `<a data-action="reassign" class="ms-btn small"><i class="fa-solid fa-sitemap"></i> Choisir une catégorie</a>` : ""}</div>`).join("")}</div>` : "";
@@ -296,27 +349,30 @@ export class CharacterSheet extends ActorSheetV2 {
     else if (this.tab === "identity") body = this.#identityHTML(cfg, s, editable);
     else if (this.tab === "background") body = this.#bgHTML(editable);
     else if (this.tab === "equipped") body = this.#equippedHTML(cfg, editable);
-    else if (this.tab === "gmnotes") body = gm ? `<div class="ms-band" style="--tc:var(--ms-warm)"><i class="fa-solid fa-user-secret"></i><span class="t">Notes MJ</span><span class="sys">SYS::CACHÉ · MJ SEULEMENT</span></div><div class="ms-card">${richEditor("system.gmNotes", s.gmNotes, editable)}</div>` : "";
+    else if (this.tab === "gmnotes") body = gm ? `<div class="ms-band" style="--tc:var(--ms-warm)"><i class="fa-solid fa-user-secret"></i><span class="t">Notes MJ</span></div><div class="ms-card">${richEditor("system.gmNotes", s.gmNotes, editable)}</div>` : "";
     else body = this.#itemsHTML(cfg, this.tab, editable);
     const hs = cfg.headerSizes || {}, win = cfg.window || {}; const px = (v, d) => `${Math.max(16, Number(v) || d)}px`;
-    const vars = `--rk:${esc(rk?.color || "#38a8ff")};--isz:${Number(cfg.itemIconSize) || 40}px;--hs-res:${px(hs.res, 38)};--hs-ti:${px(hs.title, 34)};--hs-bg:${px(hs.bag, 34)};--hs-aw:${px(hs.awakening, 32)};--hs-f:${(Number(hs.font) || 100) / 100};--ms-zoom:${Math.min(1.6, Math.max(0.6, (Number(win.zoom) || 100) / 100))};--pw:${Math.min(320, Math.max(80, Number(win.portrait) || 150))}px`;
+    const vars = `--rk:${esc(rk?.color || "#38a8ff")};--rk0:${esc(rk?.color || "#38a8ff")};--isz:${Number(cfg.itemIconSize) || 40}px;--hs-res:${px(hs.res, 38)};--hs-ti:${px(hs.title, 34)};--hs-bg:${px(hs.bag, 34)};--hs-aw:${px(hs.awakening, 32)};--hs-f:${(Number(hs.font) || 100) / 100};--ms-zoom:${Math.min(1.6, Math.max(0.6, (Number(win.zoom) || 100) / 100))};--pw:${Math.min(320, Math.max(80, Number(win.portrait) || 150))}px`;
     /* palier de rang (0 = bas de l'échelle … 4 = sommet) et palier de niveau (tous les 10 niveaux, 0 … 6) : la fiche change d'habit avec eux */
     const ri = Math.max(0, cfg.ranks.findIndex(r => r.key === s.rank)); const rTier = cfg.ranks.length > 1 ? Math.round(ri / (cfg.ranks.length - 1) * 4) : 0;
     const lTier = Math.min(6, Math.floor((Number(s.level) || 0) / 10));
     const rPow = rankPower(cfg, s.rank);
     const qa = show("qa") && featureOn(cfg, "favorites") && this.tab !== "background" ? this.#qaHTML(cfg) : { top: "", side: "" };
-    const hideCls = ["lv", "aw", "sp", "or", "cl", "res", "ti", "bag", "slots", "menu"].filter(k => !show(k)).map(k => ` hide-${k}`).join("");
-    return `<div class="ms-wrap${hideCls}${this.tab === "background" ? " bgm" : ""} portrait-${cfg.portraitShape || "rect"}${cfg.rankTintsSheet !== false ? " rank-tint" : ""}${npc ? " npc" : ""} rk-t${rTier} lv-t${lTier} rk-pow${rPow} sz-${esc(cfg.uiSize || "m")}" data-rank="${esc(s.rank)}" style="${vars}">${header}${nav}${qa.top}<div class="ms-mid${qa.side ? " qa-side-on" : ""}"><section class="ms-body">${orphanBox}${body}</section>${qa.side}</div></div>`;
+    const hideCls = ["lv", "aw", "sp", "or", "cl", "res", "ti", "bag", "slots", "menu"].filter(k => !show(k)).map(k => ` hide-${k}`).join("") + (["lv", "aw", "sp", "or", "cl", "res", "ti", "bag", "slots"].some(k => !show(k)) || cfg.resources.some(r => r.inHeader && !show(`r:${r.key}`)) ? " packed" : "");   /* 1.71 : en-tête recomposé dès que l'œil masque une case */
+    return `<div class="ms-wrap${hideCls}${this.tab === "background" ? " bgm" : ""} portrait-${["rect", "square"].includes(look.shape) ? look.shape : (cfg.portraitShape || "rect")}${look.nameFont ? " nf" : ""}${look.tabFont ? " tf" : ""}${look.bg ? " bgimg" : ""}${cfg.rankTintsSheet !== false ? " rank-tint" : ""}${npc ? " npc" : ""} rk-t${rTier} lv-t${lTier} rk-pow${rPow} sz-${esc(cfg.uiSize || "m")}" data-rank="${esc(s.rank)}" style="${vars}${PORTRAIT_SIZES[look.pw] ? `;--pw:${PORTRAIT_SIZES[look.pw][1]}px` : ""}${look.nameFont ? `;--ms-name-font:${sheetFontCss(look.nameFont)}` : ""}${look.tabFont ? `;--ms-tab-font:${sheetFontCss(look.tabFont)}` : ""}${look.bg ? `;--ms-bgimg:url('${String(look.bg).replace(/['\\()]/g, encodeURIComponent)}');--ms-bgdim:${Math.max(0, Math.min(95, look.bgDim || 55)) / 100}` : ""}">${header}${nav}${qa.top}<div class="ms-mid${qa.side ? " qa-side-on" : ""}"><section class="ms-body">${orphanBox}${body}</section>${qa.side}</div></div>`;
   }
   _replaceHTML(result, content) {
     /* 1.53 : on garde la position de défilement de chaque zone (boutons + / − des quantités, cases…) */
     const keep = []; const pathOf = e => { const p = []; while (e && e !== content) { p.unshift(Array.prototype.indexOf.call(e.parentElement.children, e)); e = e.parentElement; } return p; };
     for (const e of content.querySelectorAll("*")) if (e.scrollTop > 0 || e.scrollLeft > 0) keep.push([pathOf(e), e.scrollTop, e.scrollLeft]);
     const top0 = content.scrollTop;
-    content.innerHTML = result;
+    keepPics(content, result);   /* 1.67 : le portrait reste affiché (pas rechargé) */
     for (const [p, t, l] of keep) { let e = content; for (const i of p) { e = e?.children?.[i]; if (!e) break; } if (e) { e.scrollTop = t; e.scrollLeft = l; } }
     if (top0) content.scrollTop = top0;
-    { const th = this.actor.getFlag(SYS, "sheetTheme"); if (th && THEMES[th]) this.element.dataset.msTheme = th; else delete this.element.dataset.msTheme; }
+    /* 1.72.1 : en changeant d'onglet depuis le bas d'une liste, le nouvel onglet commence à son début (les onglets restent collés en haut) ;
+       l'onglet Background ne défile pas : sans ça l'en-tête gardait un grand vide et les onglets passaient sur le nom */
+    { const w = content.querySelector(".ms-wrap"); if (w) { if (w.classList.contains("bgm")) w.scrollTop = 0; else if (this._tabJump) { const h = w.querySelector(":scope > .ms-head"); const lim = h ? h.offsetTop + h.offsetHeight : 0; if (w.scrollTop > lim) w.scrollTop = lim; } } this._tabJump = false; }
+    setSheetTheme(this.element, this.actor);
     /* 1.58 : livre (flèches du clavier), accès rapide (clic droit = ouvrir, molette = défiler la ligne) */
     if (!this.element.dataset.bkb) { this.element.dataset.bkb = "1";
       /* 1.58.8 : la disquette de l'éditeur rapide enregistre ET ramène au livre (un seul clic) */
@@ -336,8 +392,8 @@ export class CharacterSheet extends ActorSheetV2 {
     if (!this.element.dataset.wkb) { this.element.dataset.wkb = "1"; const zone = t => t.closest?.(".ms-head .ms-rankbox, .ms-head .ms-chip.aw, .ms-head .ms-lvchip, .ms-head .ms-chip.sp");
       const kindOf = z => z.classList.contains("ms-rankbox") ? "rk" : z.classList.contains("aw") ? "aw" : z.classList.contains("ms-lvchip") ? "lv" : "cst";
       this.element.addEventListener("mousedown", ev => { if (ev.button === 0 && zone(ev.target)) ev.preventDefault(); }, true);
-      this.element.addEventListener("click", ev => { const z = zone(ev.target); if (!z) return; ev.preventDefault(); ev.stopPropagation(); openWiki(this.actor, kindOf(z)); }, true);
-      this.element.addEventListener("keydown", ev => { const z = zone(ev.target); if (!z || !["Enter", " ", "ArrowDown", "ArrowUp"].includes(ev.key)) return; ev.preventDefault(); openWiki(this.actor, kindOf(z)); }, true); }
+      this.element.addEventListener("click", ev => { const z = zone(ev.target); if (!z) return; ev.preventDefault(); ev.stopPropagation(); wikiPop(this.actor, z, kindOf(z)); }, true);
+      this.element.addEventListener("keydown", ev => { const z = zone(ev.target); if (!z || !["Enter", " ", "ArrowDown", "ArrowUp"].includes(ev.key)) return; ev.preventDefault(); wikiPop(this.actor, z, kindOf(z)); }, true); }
     { const w = content.querySelector(".ms-wrap"); const el = this.element; if (w && el) { for (let k = 0; k <= 5; k++) el.classList.toggle(`rk-pow${k}`, w.classList.contains(`rk-pow${k}`)); el.style.setProperty("--rk", w.style.getPropertyValue("--rk")); } }
     content.querySelectorAll("[data-search]").forEach(inp => { let t; inp.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => { this.search[inp.dataset.search] = inp.value; this._focusSearch = inp.dataset.search; this.render(); }, 250); }); });
     content.querySelectorAll("[data-sort]").forEach(sel => sel.addEventListener("change", () => { this.sort[sel.dataset.sort] = sel.value; this.render(); }));
@@ -356,7 +412,7 @@ export class CharacterSheet extends ActorSheetV2 {
       const tier = p.tierEvery ? p.tierNames[Math.min(p.tierNames.length - 1, Math.floor((v - 1) / p.tierEvery))] : "";
       return `<div class="ms-stat mode-${cfg.statColorMode}${locked ? " locked" : ""}${capped ? " capped" : ""}" style="--sc:${esc(st.color)}" data-stat="${st.key}">
         <div class="ms-stat-h">${dice ? `<a data-action="rollStat" class="roll" title="Lancer ${esc(st.name)}"><i class="fa-solid ${esc(st.icon)}"></i></a>` : `<i class="fa-solid ${esc(st.icon)}"></i>`}<span>${esc(st.name)}</span><small>${esc(st.abbr)}</small>${tier ? `<em class="tier">${esc(tier)}</em>` : ""}${bn ? `<b class="bonus${bn < 0 ? " neg" : ""}" title="Bonus des objets">${bn > 0 ? "+" : ""}${num(bn)}</b>` : ""}</div>
-        <i class="ms-stat-wm fa-solid ${esc(st.icon)}"></i>
+
         <div class="ms-stat-v">
           <button type="button" class="ms-pm" data-action="statMinus" ${!editable || lockAll || locked || v <= (st.min ?? 0) || (!gm && !game.settings.get(SYS, "playersCanLower")) ? "disabled" : ""} title="${paid && p.refundOnLower ? `Rembourse ${fmt(costOfStep(cfg, v - 1, st))} ${esc(payRes?.name || "")}` : "Baisser"}"><i class="fa-solid fa-minus"></i></button>
           <input type="number" name="system.stats.${st.key}" value="${v}" ${gm && editable ? "" : "readonly"}>
@@ -366,7 +422,7 @@ export class CharacterSheet extends ActorSheetV2 {
         ${locked ? `<div class="ms-stat-lock"><i class="fa-solid fa-lock"></i> SCELLÉ${gm ? ` <a data-action="unlockStat" title="Desceller pour ce personnage">desceller</a>` : ""}</div>` : ""}
       </div>`;
     }).join("");
-    const sband = `<div class="ms-band" style="--tc:var(--ms-acc)"><i class="fa-solid fa-chart-simple"></i><span class="t">Statistiques</span><span class="n">${cfg.stats.length}</span><span class="sys">SYS::STATUT · ATTRIBUTS</span></div>`;
+    const sband = `<div class="ms-band" style="--tc:var(--ms-acc)"><i class="fa-solid fa-chart-simple"></i><span class="t">Statistiques</span><span class="n">${cfg.stats.length}</span></div>`;
     const bar = cfg.statsTotalBar || "center"; const scols = Number(cfg.statsCols) || 0; const scls = scols ? ` cols cols-${scols}" style="--cols:${scols}` : ""; if (bar === "hidden") return `${sband}<div class="ms-stats${scls}">${cards}</div>`;
     const pctTot = p.capTotal ? Math.min(100, Math.round(total / p.capTotal * 100)) : 0; const avg = cfg.stats.length ? Math.round(total / cfg.stats.length * 10) / 10 : 0;
     return `${sband}<div class="ms-stats${scls}">${cards}</div><div class="ms-stats-foot pos-${bar}" style="--p:${pctTot}%">
@@ -384,7 +440,7 @@ export class CharacterSheet extends ActorSheetV2 {
       if (f.kind === "number") return `<label class="ms-f"><span>${esc(f.label)}</span><input type="number" name="${n}" value="${esc(v)}"></label>`;
       if (f.kind === "select") return `<label class="ms-f"><span>${esc(f.label)}</span><select name="${n}"><option value="">—</option>${(f.options || []).map(o => `<option${o === v ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`;
       return `<label class="ms-f"><span>${esc(f.label)}</span><input type="text" name="${n}" value="${esc(v)}" placeholder="${esc(f.label)}…"></label>`; }).join("");
-    return `<div class="ms-band" style="--tc:var(--ms-acc2)"><i class="fa-solid fa-id-card"></i><span class="t">Identité</span><span class="n">${cfg.identity.length}</span><span class="sys">SYS::PROFIL · ${esc(sec.name.toUpperCase())}</span></div>${nav}<div class="ms-card"><div class="ms-grid2">${fields}</div></div>`;
+    return `<div class="ms-band" style="--tc:var(--ms-acc2)"><i class="fa-solid fa-id-card"></i><span class="t">Identité</span><span class="n">${cfg.identity.length}</span></div>${nav}<div class="ms-card"><div class="ms-grid2">${fields}</div></div>`;
   }
   #itemsHTML(cfg, rootId, editable) {
     const root = cfg.items.find(r => r.id === rootId); if (!root) return "";
@@ -422,7 +478,7 @@ export class CharacterSheet extends ActorSheetV2 {
     const creates = `<div class="ms-create"><a data-action="itemCreate" data-root="${root.id}" data-sub="${curSub}" class="ms-btn new" style="--tc:${esc(root.color || "var(--ms-acc)")}"><i class="fa-solid fa-plus"></i> Nouveau · ${esc(curSub ? root.children.find(c => c.id === curSub)?.name || root.name : root.name)}</a><span class="hint">choisis la catégorie, les champs suivent</span></div>`;
     const sortOpts = [["name", "Nom"], ["rank", "Rang"], ["rarity", "Rareté"], ["value", "Valeur"], ...(fields.includes("level") ? [["level", "Niveau"]] : [])];
     const tools = `<div class="ms-tools"><label class="ms-search"><i class="fa-solid fa-magnifying-glass"></i><input type="text" data-search="${root.id}" value="${esc(this.search[root.id] || "")}" placeholder="Rechercher…"></label><label class="ms-sort"><span>Trier</span><select data-sort="${root.id}">${sortOpts.map(o => `<option value="${o[0]}"${o[0] === sortBy ? " selected" : ""}>${o[1]}</option>`).join("")}</select></label><span class="ms-count">${shown.length} / ${items.length}</span></div>`;
-    const band = `<div class="ms-band" style="--tc:${esc(root.color || "var(--ms-acc)")}"><i class="fa-solid ${esc(root.icon)}"></i><span class="t">${esc(root.name)}</span><span class="n">${items.length}</span><span class="sys">SYS::INVENTAIRE · ${esc(root.name.toUpperCase())}</span></div>`;
+    const band = `<div class="ms-band" style="--tc:${esc(root.color || "var(--ms-acc)")}"><i class="fa-solid ${esc(root.icon)}"></i><span class="t">${esc(root.name)}</span><span class="n">${items.length}</span></div>`;
     const favList = favs ? items.filter(i => favIds.includes(i.id)) : [];
     const favStrip = favList.length ? `<div class="ms-favs" style="--tc:${esc(root.color || "var(--ms-acc)")}"><span class="lb"><i class="fa-solid fa-star"></i> Accès rapide</span>${favList.map(i => { const r = rankOf(cfg, i.system.rank); return `<div class="ms-favchip" data-item="${i.id}" style="--rc:${esc(r?.color || "#fff")}"><img src="${esc(i.img)}" data-action="itemEdit"><a data-action="itemEdit" class="nm"><b>${esc(i.name)}</b><small>${esc(r?.name || "")}${i.system.quantity > 1 ? ` · ×${i.system.quantity}` : ""}</small></a>${dice && i.system.formula ? `<a data-action="rollItem" class="rl" title="Lancer"><i class="fa-solid fa-dice"></i></a>` : ""}${cfg.equipment.enabled && canEquip(cfg, i.system.category) ? `<a data-action="itemEquip" class="eq${i.system.equipped ? " on" : ""}" title="Équiper / déséquiper"><i class="fa-solid fa-user-shield"></i></a>` : ""}<a data-action="fav" class="fv on" title="Retirer"><i class="fa-solid fa-xmark"></i></a></div>`; }).join("")}</div>` : "";
     return `${band}${subs}${tools}<div class="ms-card ms-table" style="--tc:${esc(root.color || "var(--ms-acc)")}"><table><thead><tr><th class="c-name">Nom</th>${cols}<th class="c-act"></th></tr></thead><tbody>${rows || `<tr><td colspan="${fields.length + 2}" class="ms-empty">Rien ici pour l'instant.</td></tr>`}</tbody></table>${editable ? creates : ""}</div>`;
@@ -496,12 +552,12 @@ export class CharacterSheet extends ActorSheetV2 {
       <label class="bgx-col neon" data-tooltip="Néon : le texte choisi brille de cette couleur"><i class="fa-solid fa-lightbulb"></i><input type="color" data-bgset="neon" value="#3ccbff"></label>
       <a data-bgcmd="gradmenu" class="grad" data-tooltip="Dégradé"><i class="fa-solid fa-droplet"></i></a>${SEP}
       ${B("justifyLeft", "fa-align-left", "Aligner à gauche")}${B("justifyCenter", "fa-align-center", "Centrer")}${B("justifyRight", "fa-align-right", "Aligner à droite")}${B("justifyFull", "fa-align-justify", "Justifier")}${SEP}
-      ${B("ul", "fa-list-ul", "Liste à puces")}${B("ol", "fa-list-ol", "Liste numérotée")}${B("hr", "fa-minus", "Séparateur")}${SEP}${B("pop", "fa-comment-dots", "Mot cliquable : une bulle s'ouvre au survol, reste ouverte au clic (texte et lien vers une fiche)")}${SEP}${B("clear", "fa-text-slash", "Texte normal (enlève la mise en forme)")}</div>` : "";
+      ${B("ul", "fa-list-ul", "Liste à puces")}${B("ol", "fa-list-ol", "Liste numérotée")}${B("hr", "fa-minus", "Séparateur")}${SEP}${B("pop", "fa-comment-dots", "Mot cliquable : une bulle s'ouvre au clic (texte et lien vers une fiche)")}${SEP}${B("clear", "fa-text-slash", "Texte normal (enlève la mise en forme)")}</div>` : "";
     return `<div class="bgx${editable ? " ed" : ""}${game.user.isGM ? " gm" : ""}"><div class="bgx-top"><b><i class="fa-solid fa-book-open"></i> Background</b>${editable ? `<a class="bgx-tg${tOn ? " on" : ""}" data-bgcmd="tools" data-tooltip="Afficher / cacher la mise en forme"><i class="fa-solid fa-pen-nib"></i> Mise en forme</a>` : ""}<span class="bgx-st" data-bgst>${editable ? "✓ Enregistré" : "Lecture"}</span></div>${tools}
       <div class="bgx-page" data-bgpage><div class="bgx-flow" data-bgflow${editable ? ' contenteditable="true" spellcheck="true"' : ""} data-ph="${editable ? "Écris ici l'histoire de ton personnage… (enregistré tout seul)" : "Aucun background pour l'instant."}">${bgForViewer(src)}</div></div>
       <footer class="bgx-foot"><a data-bgpg="-1" data-tooltip="Page précédente (molette)"><i class="fa-solid fa-chevron-left"></i></a><a class="bgx-n" data-bgcmd="toc" data-tooltip="Sommaire : titres et pages"><i class="fa-solid fa-list-ul"></i><span data-bgn>Page 1 / 1</span><i class="fa-solid fa-caret-up"></i></a><a data-bgpg="1" data-tooltip="Page suivante (molette)"><i class="fa-solid fa-chevron-right"></i></a></footer></div>`; }
   /* l'onglet monte jusque sous le portrait : les onglets se placent sous le nom, à droite du portrait */
-  #bgHead() { const w = this.element?.querySelector(".ms-wrap.bgm"); if (!w) return; const head = w.querySelector(".ms-head"), id = w.querySelector(".ms-idblock"), nr = w.querySelector(".ms-namerow"), nav = w.querySelector(":scope > .ms-tabs"); if (!head || !id || !nr || !nav) return;
+  #bgHead() { const w = this.element?.querySelector(".ms-wrap.bgm"); if (!w) return; const head = w.querySelector(".ms-head"), id = w.querySelector(".ms-idblock"), nr = w.querySelector(".ms-namerow"), nav = w.querySelector(":scope > .ms-tabs"); if (!head || !id || !nr || !nav) return; if (w.scrollTop) w.scrollTop = 0;
     const wr = w.getBoundingClientRect(); const z = wr.width / (w.offsetWidth || 1) || 1; const ir = id.getBoundingClientRect(), nb = nr.getBoundingClientRect(); const top = (nb.bottom - wr.top) / z + w.scrollTop + 6;
     w.style.setProperty("--bgx", `${(ir.left - wr.left) / z}px`); w.style.setProperty("--bgy", `${top}px`); w.style.setProperty("--bgw", `${ir.width / z}px`);
     head.style.minHeight = ""; const need = top + nav.offsetHeight + 6 - ((head.getBoundingClientRect().top - wr.top) / z); if (need > head.offsetHeight) head.style.minHeight = `${need}px`; }
@@ -677,7 +733,7 @@ export class CharacterSheet extends ActorSheetV2 {
       ${editable && this.bkStyleOpen ? stylePanel() : ""}<div class="bk-main${specs ? " has-specs" : ""}">${specs}<div class="bk-book"><div class="bk-page l"><span class="bk-num" data-pn="l"></span></div><div class="bk-page r"><span class="bk-num" data-pn="r"></span></div><i class="bk-spine"></i>
         <div class="bk-flow"><div class="bk-in">${toc}${chs}</div></div><div class="bk-leaf"></div><a class="bk-hot prev" data-action="bkTurn" data-d="-1"></a><a class="bk-hot next" data-action="bkTurn" data-d="1"></a></div></div></div>`;
   }
-  #bookBand(L) { const ed = this.isEditable; return `<div class="ms-band bk-band" style="--tc:var(--ms-warm, #ffd070)"><i class="fa-solid fa-book-open"></i><span class="t">Background</span><span class="n">${L.length}</span><span class="sys">SYS::ARCHIVES · ${L.length} CHAPITRE${L.length > 1 ? "S" : ""}</span>${ed ? `<a data-action="bkEdit" data-tooltip="Réordonner, supprimer, gérer les repères" class="ms-btn small bk-mode${this.bookEditing ? " on" : ""}">${this.bookEditing ? `<i class="fa-solid fa-book-open-reader"></i> Lire le livre` : `<i class="fa-solid fa-list-check"></i> Organiser`}</a>` : ""}</div>`; }
+  #bookBand(L) { const ed = this.isEditable; return `<div class="ms-band bk-band" style="--tc:var(--ms-warm, #ffd070)"><i class="fa-solid fa-book-open"></i><span class="t">Background</span><span class="n">${L.length}</span>${ed ? `<a data-action="bkEdit" data-tooltip="Réordonner, supprimer, gérer les repères" class="ms-btn small bk-mode${this.bookEditing ? " on" : ""}">${this.bookEditing ? `<i class="fa-solid fa-book-open-reader"></i> Lire le livre` : `<i class="fa-solid fa-list-check"></i> Organiser`}</a>` : ""}</div>`; }
   /* mise en page : colonnes CSS = pages ; une double page si la place le permet */
   #bookLayout() {
     const el = this.element?.querySelector(".bk[tabindex]"); if (!el || !el.isConnected) return; const book = el.querySelector(".bk-book"), flow = el.querySelector(".bk-flow"), inn = el.querySelector(".bk-in"); const body = this.element.querySelector(".ms-body");
@@ -709,7 +765,10 @@ export class CharacterSheet extends ActorSheetV2 {
     leaf.className = `bk-leaf ${fwd ? "fwd" : "back"}${el.classList.contains("single") ? " one" : ""} go`;
     setTimeout(() => { this.bookPg = to; this.#bookShow(); }, 230);
     setTimeout(() => { leaf.className = "bk-leaf"; this._bkBusy = false; }, 520); }
-  _onRender(ctx, opts) { super._onRender?.(ctx, opts); try { snapFlash(this, this.actor); } catch (e) { /* rien */ } if (this.tab !== "background") { try { this._bgRO?.disconnect(); } catch (e) { /* rien */ } return; } this.#bgHead(); this.#bgInit(); }
+  /* la largeur change (fenêtre redimensionnée) ou les polices finissent de charger : on remesure les noms */
+  #fitWatch() { if (this._fitRO) return; let w = 0, t = 0; const go = () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { if (this.rendered) try { fitHead(this.element); } catch (e) { console.debug(SYS, e); } }); };
+    this._fitRO = new ResizeObserver(es => { const n = Math.round(es[0].contentRect.width); if (n && n !== w) { const first = !w; w = n; if (!first) go(); } }); this._fitRO.observe(this.element); document.fonts?.ready?.then(go); }
+  _onRender(ctx, opts) { super._onRender?.(ctx, opts); try { snapFlash(this, this.actor); } catch (e) { /* rien */ } try { const F = paintFonts(this.element, sheetLook(this.actor).fonts, this.tab, getConfig()); if (F.length) Promise.allSettled(F.map(f => document.fonts.load(`600 1em ${f.split(",")[0]}`, "AaÉé09"))).then(() => { if (this.rendered) fitHead(this.element); }); } catch (e) { console.debug(SYS, e); } try { fitHead(this.element); this.#fitWatch(); } catch (e) { console.debug(SYS, e); } if (this.tab !== "background") { try { this._bgRO?.disconnect(); } catch (e) { /* rien */ } return; } this.#bgHead(); this.#bgInit(); }
   static #bkTurn(ev, t) { this.#bookTurn((this.bookPg || 0) + Number(t.dataset.d)); }
   static #bkGo(ev, t) { const id = t.dataset.ch; if (!this._bk) return; const p = id ? this._bkCh?.[id] ?? 0 : 0; this.#bookTurn(Math.floor(p / this._bk.per)); }
   static async #bkEdit() { if (!this.isEditable) return; await this.#bkCommit(); this.bookEditing = !this.bookEditing;
@@ -733,19 +792,22 @@ export class CharacterSheet extends ActorSheetV2 {
     if (ev.shiftKey && (this.actor.system.favorites || []).includes(it.id)) { await this.actor.update({ "system.favorites": this.actor.system.favorites.filter(x => x !== it.id) }); return; }
     qaTouch(this.actor, it.id); const cfg = getConfig();
     if (featureOn(cfg, "dice") && it.system.formula) { await rollItem(this.actor, it); if (qaMode() === "smart") this.render(); } else it.sheet.render(true); }
+  /* 1.67 : recadrage du portrait (fenêtre à part, un seul enregistrement) */
+  static #outfits(ev, t) { ev.stopPropagation(); OutfitsApp.open(this.actor, t.closest(".ms-pic")); }
+  static async #cropPic(ev, t) { ev.stopPropagation(); const v = await cropDialog({ src: this.actor.img, value: this.actor.system.portrait, frame: t.closest(".ms-pic"), title: `Recadrer — ${this.actor.name}` }); if (v && v !== this.actor.system.portrait) await this.actor.update({ "system.portrait": v }); }
   static #qaMode(ev, t) { try { localStorage.setItem("ms-qa-mode", t.dataset.m); } catch (e) { /* rien */ } this.render(); }
   static #qaCat(ev, t) { this.qaCat = this.qaCat === t.dataset.c ? null : t.dataset.c; this.render(); }
   static #qaFold() { try { localStorage.setItem("ms-qa-fold", qaFolded() ? "0" : "1"); } catch (e) { /* rien */ } this.render(); }
 
   /* ───────── actions ───────── */
-  static async #tab(ev, t) { if (this.tab === "background" && t.dataset.tab !== "background") { try { await this.#bgSave(); } catch (e) { /* rien */ } } this.tab = t.dataset.tab; if (this.tab === "background") { this.bookEditing = false; this.bookQuick = null; } this.render(); }
+  static async #tab(ev, t) { if (this.tab === "background" && t.dataset.tab !== "background") { try { await this.#bgSave(); } catch (e) { /* rien */ } } this.tab = t.dataset.tab; this._tabJump = true; if (this.tab === "background") { this.bookEditing = false; this.bookQuick = null; } this.render(); }
   /* "+" tab : pick a hidden category, open its tab (it stays open until the sheet is closed, or forever once it holds an item) */
   static async #tabAdd(ev, t) {
     const cfg = getConfig(); const a = this.actor; const hidden = cfg.items.filter(r => !a.items.some(i => rootOf(cfg, i.system.category)?.id === r.id) && !this.shownRoots?.has(r.id));
     if (!hidden.length) return;
     const content = `<div class="ms-tabpick">${hidden.map(r => `<label class="opt" style="--tc:${esc(r.color || "var(--ms-acc)")}"><input type="radio" name="root" value="${r.id}"><i class="fa-solid ${esc(r.icon || "fa-cube")}"></i><span>${esc(r.name)}</span></label>`).join("")}</div>`;
     const id = await foundry.applications.api.DialogV2.prompt({ window: { title: "Ouvrir un onglet de catégorie", icon: "fa-solid fa-plus" }, classes: ["ms-dialog"], content, ok: { label: "Ouvrir", callback: (ev, btn) => btn.form.elements.root?.value || null } });
-    if (!id) return; (this.shownRoots ??= new Set()).add(id); this.tab = id; this.render();
+    if (!id) return; (this.shownRoots ??= new Set()).add(id); this.tab = id; this._tabJump = true; this.render();
   }
   static async #eqGroup() { this.eqGroup = this.eqGroup === false; this.render(); }
   static async #sub(ev, t) { this.sub[t.dataset.group] = t.dataset.sub; this.render(); }
@@ -806,14 +868,14 @@ export class CharacterSheet extends ActorSheetV2 {
   /* 1.38 : plusieurs sacs équipés, leurs places s'additionnent */
   static async #bags() { const a = this.actor; const cfg = getConfig(); if (!this.isEditable || lockedFor(cfg, "bag")) return; const bags = a.items.filter(i => isBagCategory(cfg, i.system.category)); if (!bags.length) return ui.notifications.info("Aucun sac : ajoute-en un dans l'onglet Sacs.");
     const base = Number(cfg.equipment.slots) || 0; const used = slotsUsed(a);
-    const ids = await equipPicker({ title: "Sacs équipés", icon: "fa-sack-dollar", color: "#c9a06a", items: bags, on: equippedBags(a).map(b => b.id), fav: true, favLabel: "Sac favori",
+    const ids = await equipPicker({ title: "Sacs équipés", icon: "fa-sack-dollar", color: "#c9a06a", items: bags, on: equippedBags(a).map(b => b.id), fav: true, favLabel: "Sac favori", actor: a,
       pill: b => { const n = Number(b.system.slots) || 0; return n ? { t: `<i class="fa-solid fa-plus"></i> ${n} place${n > 1 ? "s" : ""}`, c: "#3ddc84" } : { t: "aucune place", c: "#8ea0c8" }; },
       free: sel => base ? base + sel.reduce((n, id) => n + (Number(a.items.get(id)?.system.slots) || 0), 0) - used : null });
     if (!Array.isArray(ids)) return; await a.update({ "system.equippedBags": ids, "system.equippedBag": ids[0] || "" }); }
   /* 1.39 : choix des titres équipés (même fenêtre que les sacs), limite = « Titres équipables en même temps » */
   static async #titlePick() { const a = this.actor; const cfg = getConfig(); if (!this.isEditable) return; const list = a.items.filter(i => rootOf(cfg, i.system.category)?.id === "title"); if (!list.length) return ui.notifications.info("Aucun titre : ajoute-en un dans l'onglet Titres.");
     const max = Math.max(1, Number(cfg.equipment.titles) || 1);
-    const ids = await equipPicker({ title: "Titres équipés", icon: "fa-crown", color: "#f5c518", items: list, on: equippedTitles(a), max, fav: true, favLabel: "Titre favori" });
+    const ids = await equipPicker({ title: "Titres équipés", icon: "fa-crown", color: "#f5c518", items: list, on: equippedTitles(a), max, fav: true, favLabel: "Titre favori", actor: a });
     if (!Array.isArray(ids)) return; await a.update({ "system.equippedTitles": ids, "system.equippedTitle": ids[0] || "" }); }
   static async #itemEquip(ev, t) { const it = this.actor.items.get(t.closest("[data-item]").dataset.item); if (!it) return; const cfg = getConfig(); const max = this.slotMax(cfg); const cost = Number.isFinite(Number(it.system.slotCost)) ? Number(it.system.slotCost) : 1; if (!it.system.equipped && max && slotsUsed(this.actor) + cost > max + 1e-9) return ui.notifications.warn(`Plus de place : ${fmtSlots(slotsUsed(this.actor))} / ${fmtSlots(max)} places occupées, cet objet en prend ${fmtSlots(cost)}.`); await it.update({ "system.equipped": !it.system.equipped }); }
   static async #itemAmmo(ev, t) { const id = t.closest("[data-item]").dataset.item; await actorLock(this.actor, async () => { const it = this.actor.items.get(id); if (!it) return; const a = it.system.ammo || {}; const max = Number(a.max) || 0, cur = Number(a.value) || 0; const v = ev.shiftKey && Number(t.dataset.d) > 0 ? max : Math.max(0, Math.min(max || Infinity, cur + Number(t.dataset.d))); if (v !== cur) await it.update({ "system.ammo.value": v }); }); }
@@ -823,7 +885,7 @@ export class CharacterSheet extends ActorSheetV2 {
     const val = v => v === undefined ? "…" : typeof v === "object" ? "(…)" : esc(String(v).replace(/<[^>]+>/g, "").slice(0, 40));
     const html = L.length ? L.map(e => `<div class="ms-hrow"><header><b>${esc(e.u)}</b>${e.tx ? `<em title="Passé par la file du MJ">file MJ</em>` : ""}<small>${new Date(e.t).toLocaleTimeString("fr-FR")}</small></header>${e.rows.slice(0, 8).map(r => `<div><span>${esc(lab(r.k))}</span><i>${val(r.from)}</i><i class="fa-solid fa-arrow-right"></i><b>${val(r.to)}</b></div>`).join("")}${e.rows.length > 8 ? `<small>+${e.rows.length - 8} autres champs</small>` : ""}</div>`).join("") : `<p class="ms-mhint">Rien depuis l'ouverture de Foundry.</p>`;
     await foundry.applications.api.DialogV2.wait({ window: { title: `Historique — ${this.actor.name}`, icon: "fa-solid fa-clock-rotate-left" }, classes: ["ms-dialog", "ms-histdlg"], position: { width: 520 }, content: `<p class="ms-mhint">Modifications de cette fiche depuis l'ouverture de Foundry (60 dernières), avec leur auteur.</p><div class="ms-hist">${html}</div>`, buttons: [{ action: "ok", label: "Fermer", icon: "fa-solid fa-check", default: true }], rejectClose: false }); }
-  static async #sheetDisp() { if (!game.user.isGM) return; await sheetDisplayDialog(this.actor); }
+  static async #sheetDisp() { if (!game.user.isGM && !this.actor.isOwner) return; await sheetDisplayDialog(this.actor); }
   static async #itemQty(ev, t) { const id = t.closest("[data-item]").dataset.item; await actorLock(this.actor, async () => { const it = this.actor.items.get(id); if (!it) return; await it.update({ "system.quantity": Math.max(0, (Number(it.system.quantity) || 0) + Number(t.dataset.d)) }); }); }
   static async #equipTitle(ev, t) { const id = t.closest("[data-item]").dataset.item; const cfg = getConfig(); const max = Math.max(1, Number(cfg.equipment.titles) || 1); let list = equippedTitles(this.actor);
     if (list.includes(id)) list = list.filter(x => x !== id); else if (max === 1) list = [id]; else if (list.length >= max) return ui.notifications.warn(`Déjà ${max} titre${max > 1 ? "s" : ""} équipé${max > 1 ? "s" : ""} (réglable dans Configuration de la fiche › Fiche).`); else list = [...list, id];
@@ -834,7 +896,7 @@ export class CharacterSheet extends ActorSheetV2 {
   static #pickSub() { pickSub(this.actor); }
   static async #titles() { const cfg = getConfig(); const list = equippedTitles(this.actor).map(id => this.actor.items.get(id)).filter(Boolean); if (list.length < 2) return;
     const rows = list.map(i => { const r = rankOf(cfg, i.system.rank); const rar = cfg.rarities.find(x => x.key === i.system.rarity); return `<div class="row" data-item="${i.id}" style="--rc:${esc(r?.color || "#fff")}"><img src="${esc(i.img)}"><div class="t"><b>${esc(i.name)}</b><small><span class="ms-rank">${esc(r?.name || "")}</span>${rar ? ` <span class="ms-rar" style="--rc:${esc(rar.color)}">${esc(rar.name)}</span>` : ""}</small>${i.system.description ? `<div class="d">${i.system.description}</div>` : ""}</div></div>`; }).join("");
-    await foundry.applications.api.DialogV2.wait({ window: { title: `Titres équipés (${list.length})`, icon: "fa-solid fa-crown" }, classes: ["ms-dialog", "ms-titles-dlg"], position: { width: 520 }, content: `<div class="ms-titles">${rows}</div>`, buttons: [{ action: "ok", label: "Fermer", icon: "fa-solid fa-check", default: true }], rejectClose: false }); }
+    await foundry.applications.api.DialogV2.wait({ window: { title: `Titres équipés (${list.length})`, icon: "fa-solid fa-crown" }, classes: ["ms-dialog", "ms-titles-dlg"], position: { width: 520 }, content: `<div class="ms-titles">${rows}</div>`, buttons: [{ action: "ok", label: "Fermer", icon: "fa-solid fa-check", default: true }], rejectClose: false, render: (ev, dlg) => themeEl(dlg.element ?? dlg, this.actor) }); }
 }
 
 /* saisie relative : « +200 » ajoute, « -200 » (ou « −200 ») retire, un nombre seul remplace ; écrit la valeur finale avant l'envoi du formulaire */

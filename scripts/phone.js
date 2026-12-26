@@ -118,7 +118,7 @@ function wallpaperOf(a, P, slot, conv = "") {
   return { key, tone, html }; }
 const vol = () => Math.max(0, Math.min(100, Number(game.settings.get(SYS, "phoneVol")) || 0)) / 100;
 export function phSound(name, { loop = false, k = 1 } = {}) { const v = vol() * 0.6 * k; if (v <= 0) return null; try { const H = foundry.audio?.AudioHelper ?? AudioHelper; return H.play({ src: SND(name), volume: v, loop, autoplay: true }, false); } catch (e) { return null; } }
-const stopSound = s => { try { (s?.then ? s.then(x => x?.stop?.()) : s?.stop?.()); } catch (e) {} };
+const stopSound = s => { try { (s?.then ? s.then(x => x?.stop?.()) : s?.stop?.()); } catch (e) { console.debug("manhwa-sheet", e); } };
 const hhmm = ts => new Date(ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 function dayLabel(ts) { const d = new Date(ts), t = new Date(); const y = new Date(t); y.setDate(t.getDate() - 1); if (d.toDateString() === t.toDateString()) return "Aujourd'hui"; if (d.toDateString() === y.toDateString()) return "Hier"; return d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); }
 const shortTime = ts => { const d = new Date(ts), t = new Date(); return d.toDateString() === t.toDateString() ? hhmm(ts) : d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }); };
@@ -126,7 +126,7 @@ const shortTime = ts => { const d = new Date(ts), t = new Date(); return d.toDat
 function worldClock() {
   /* le temps du monde n'avance pas (jamais réglé) : heure réelle */
   if (!(game.time?.worldTime > 0)) { const d = new Date(); return { time: hhmm(d.getTime()), date: d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) }; }
-  try { const c = game.time?.components; if (c && Number.isFinite(c.hour)) { const cal = game.time.calendar; const mon = cal?.months?.values?.[c.month]?.name; const mName = mon ? game.i18n.localize(mon) : ""; return { time: `${String(c.hour).padStart(2, "0")}:${String(c.minute).padStart(2, "0")}`, date: mName ? `${(c.dayOfMonth ?? c.day ?? 0) + 1} ${mName}${c.year != null ? " " + c.year : ""}` : "" }; } } catch (e) {}
+  try { const c = game.time?.components; if (c && Number.isFinite(c.hour)) { const cal = game.time.calendar; const mon = cal?.months?.values?.[c.month]?.name; const mName = mon ? game.i18n.localize(mon) : ""; return { time: `${String(c.hour).padStart(2, "0")}:${String(c.minute).padStart(2, "0")}`, date: mName ? `${(c.dayOfMonth ?? c.day ?? 0) + 1} ${mName}${c.year != null ? " " + c.year : ""}` : "" }; } } catch (e) { console.debug("manhwa-sheet", e); }
   const s = Math.floor(game.time?.worldTime || 0); return { time: `${String(Math.floor(s / 3600) % 24).padStart(2, "0")}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}`, date: "" };
 }
 /* réseau : le MJ coupe le réseau d'une scène */
@@ -257,11 +257,11 @@ let REFRESH_T = null;
 export function refreshViews() { clearTimeout(REFRESH_T); REFRESH_T = setTimeout(() => { for (const v of VIEWS) { if (!v.el?.isConnected) { if (v._seen || !v.el) VIEWS.delete(v); continue; } v.render(); }
   /* pastille de l'onglet Messagerie dans les menus ouverts */
   for (const app of foundry.applications.instances.values()) { const a = app.actor; const nav = app.element?.querySelector?.('.ms-mnav a[data-tab="mail"]'); if (!a || !nav) continue; const n = phoneBadge(a); let b = nav.querySelector(".badge");
-    if (!n) b?.remove(); else { if (!b) { b = document.createElement("b"); b.className = "badge"; nav.appendChild(b); } b.textContent = String(n); } } }, 40); }
+    if (!n) b?.remove(); else { if (!b) { b = document.createElement("b"); b.className = "badge"; nav.appendChild(b); } b.textContent = String(n); } } fabBadge(); }, 40); }
 const TYPING = {};                       /* conv → { actorUuid: jusqu'à } */
 const typingIn = (jid, me) => Object.entries(TYPING[jid] || {}).filter(([u, t]) => u !== me && t > now()).map(([u]) => actorOf(u)).filter(Boolean);
 const recent = () => { try { return JSON.parse(localStorage.getItem("ms-ph-recent") || "[]"); } catch (e) { return []; } };
-const pushRecent = e => { try { const l = [e, ...recent().filter(x => x !== e)].slice(0, 32); localStorage.setItem("ms-ph-recent", JSON.stringify(l)); } catch (err) {} };
+const pushRecent = e => { try { const l = [e, ...recent().filter(x => x !== e)].slice(0, 32); localStorage.setItem("ms-ph-recent", JSON.stringify(l)); } catch (err) { console.debug("manhwa-sheet", err); } };
 const flatTree = (nodes, out = []) => { for (const n of nodes || []) { if (n.folder) flatTree(n.children, out); else out.push(n); } return out; };
 /* ── applis : de base (toujours là), du téléphone (Store) et raccourcis du Menu (Store) ── */
 const CORE_APPS = { messages: ["Messages", "fa-comment-dots", "#2fd27a"], contacts: ["Contacts", "fa-address-book", "#4fa8ff"], calls: ["Appels", "fa-phone", "#35c46a"], settings: ["Réglages", "fa-gear", "#8e9ab8"], store: ["Store", "fa-bag-shopping", "#7a6bff"] };
@@ -339,6 +339,7 @@ export class PhoneView {
     const tq2 = el.querySelector("input[data-phtq]"); if (tq2) { tq2.addEventListener("input", () => { clearTimeout(this._tqT); this._tqT = setTimeout(() => { this.s.tq = tq2.value; this._tqCaret = tq2.selectionStart; this._tqFocus = true; this._scrollEnd = true; this.render(); }, 180); }); if (this._tqFocus) { tq2.focus(); const c = this._tqCaret ?? tq2.value.length; tq2.setSelectionRange(c, c); this._tqFocus = false; } }
     const q2 = el.querySelector("input[data-phq]"); if (q2) { q2.addEventListener("input", () => { this.s.q = q2.value; this._qCaret = q2.selectionStart; this.render(); }); if (qFocus) { q2.focus(); q2.setSelectionRange(this._qCaret ?? q2.value.length, this._qCaret ?? q2.value.length); } }
     el.querySelectorAll("input[data-phset], select[data-phset]").forEach(i => i.addEventListener("change", () => this.setting(i)));
+    const gq = el.querySelector("input.ph-gmq"); if (gq) { const grid = el.querySelector(".ph-gmgrid"); gq.addEventListener("input", () => { const t = gq.value.trim().toLowerCase(); grid.classList.toggle("q", !!t); grid.querySelectorAll(".ph-gmph").forEach(x => x.classList.toggle("nomatch", !!t && !x.dataset.n.includes(t))); }); }
     el.querySelector("input[data-phvol]")?.addEventListener("input", ev => { game.settings.set(SYS, "phoneVol", Number(ev.target.value)); ev.target.nextElementSibling.textContent = ev.target.value + " %"; });
     el.querySelector("input[data-phvol]")?.addEventListener("change", () => phSound(phoneOf(this.actor).notif || "notif_ping"));
     const fi = el.querySelector("input[data-phfile]"); fi?.addEventListener("change", () => { const f = fi.files?.[0]; if (f) this.attach(f); });
@@ -400,7 +401,7 @@ export class PhoneView {
     /* balayage à la souris ou au doigt (hors mode modifier) */
     let sx = null, moved = false; box.addEventListener("pointerdown", ev => { if (this.s.edit || ev.button !== 0) return; sx = ev.clientX; moved = false; });
     /* 1.37 : le suivi du doigt est calé sur l'affichage (une écriture par image) et capte le pointeur même hors du cadre */
-    let raf = 0, lastDx = 0; box.addEventListener("pointermove", ev => { if (sx == null) return; lastDx = ev.clientX - sx; if (Math.abs(lastDx) > 8 && !moved) { moved = true; track.style.transition = "none"; try { box.setPointerCapture(ev.pointerId); } catch (e) {} }
+    let raf = 0, lastDx = 0; box.addEventListener("pointermove", ev => { if (sx == null) return; lastDx = ev.clientX - sx; if (Math.abs(lastDx) > 8 && !moved) { moved = true; track.style.transition = "none"; try { box.setPointerCapture(ev.pointerId); } catch (e) { console.debug("manhwa-sheet", e); } }
       if (moved && !raf) raf = requestAnimationFrame(() => { raf = 0; if (sx != null) track.style.transform = `translate3d(calc(${-this.s.page * 100}% + ${lastDx}px), 0, 0)`; }); });
     const up = ev => { if (sx == null) return; const dx = ev.clientX - sx; sx = null; if (moved) { this._swiped = now(); show(this.s.page + (dx < -50 ? 1 : dx > 50 ? -1 : 0)); } };
     box.addEventListener("pointerup", up); box.addEventListener("pointerleave", up);
@@ -662,12 +663,26 @@ export class PhoneView {
     const actors = game.actors.filter(o => ["character", "npc"].includes(o.type) && !isGmPhone(o)).sort((x, y) => (y.hasPlayerOwner - x.hasPlayerOwner) || x.name.localeCompare(y.name, "fr"));
     const players = game.users.filter(u => !u.isGM); const pl = game.users.get(this.s.gmUser) || players[0]; const npcs = actors.filter(o => !o.hasPlayerOwner);
     return this.bar("Outils du MJ", "home") + `<div class="ph-set">
+      ${this.gmPhones(actors, npcs)}
       <h5><i class="fa-solid fa-eye"></i> Téléphone affiché</h5><label class="ph-field"><select data-phset="gmView"><option value="">${esc(this.getActor()?.name || "—")} (fenêtre)</option>${actors.map(o => `<option value="${o.uuid}"${this.s.view === o.uuid ? " selected" : ""}>${esc(o.name)}${o.hasPlayerOwner ? "" : " (PNJ)"}</option>`).join("")}</select></label>
       <h5><i class="fa-solid fa-phone-volume"></i> Appel scénarisé</h5><label class="ph-field"><span>De</span><select data-gm="from">${npcs.map(o => `<option value="${o.uuid}">${esc(o.name)}</option>`).join("")}</select></label><label class="ph-field"><span>Vers</span><select data-gm="to">${actors.filter(o => o.hasPlayerOwner).map(o => `<option value="${o.uuid}">${esc(o.name)}</option>`).join("")}</select></label><label class="ph-field"><span>Message entendu en décrochant (facultatif)</span><input type="text" data-gm="text" placeholder="« Retrouve-moi au port, seul. »"></label><a class="ph-btn" data-ph="gmCall"><i class="fa-solid fa-phone"></i> Lancer l'appel</a>
       <h5><i class="fa-solid fa-tower-broadcast"></i> Réseau</h5><div class="ph-list compact">${game.scenes.contents.map(sc => `<label class="ph-tog"><span>${esc(sc.name)}</span><input type="checkbox" data-phset="sig" data-id="${sc.id}" ${sc.getFlag(SYS, "noSignal") ? "" : "checked"}></label>`).join("")}</div>
       <h5><i class="fa-solid fa-bag-shopping"></i> Store</h5><a class="ph-btn" data-ph="go" data-to="store"><i class="fa-solid fa-sliders"></i> Régler les applis du Store</a>
       <h5><i class="fa-solid fa-unlock"></i> Cosmétiques et applis par joueur</h5>${players.length ? `<label class="ph-field"><select data-phset="gmUser">${players.map(u => `<option value="${u.id}"${pl?.id === u.id ? " selected" : ""}>${esc(u.name)}</option>`).join("")}</select></label><div class="ph-list compact">${[...COSMETICS, ...Object.values(appDefs()).filter(d => !d.core && storeRule(d) === "ask").map(d => ({ id: `app:${d.id}`, icon: d.icon, name: `Appli ${d.name}` }))].map(c => `<label class="ph-tog"><span><i class="fa-solid ${c.icon}"></i> ${esc(c.name)}</span><input type="checkbox" data-phset="unlock" data-id="${c.id}" ${unlocked(pl, c.id) && !pl?.isGM ? "checked" : ""}></label>`).join("")}</div>` : `<p class="ph-hint">Aucun joueur.</p>`}
       <h5><i class="fa-solid fa-hashtag"></i> Numéros</h5><div class="ph-list compact">${actors.map(o => `<label class="ph-field row"><span>${esc(o.name)}</span><input type="text" data-phset="numOf" data-uuid="${o.uuid}" value="${esc(numberOf(o))}"></label>`).join("")}</div></div>`;
+  }
+
+  /* 1.71 : tous les téléphones d'un coup d'œil (pastille de non-lus) et le fil des messages reçus par les PNJ */
+  gmPhones(actors, npcs) {
+    const badge = o => unreadTotal(o) + missedCalls(o);
+    /* les joueurs et les PNJ qui ont déjà des conversations sont affichés ; les autres apparaissent en cherchant */
+    const grid = actors.map(o => { const n = badge(o); const act = o.hasPlayerOwner || n || convsOf(o).length; return `<a class="ph-gmph${this.s.view === o.uuid ? " on" : ""}${act ? "" : " more"}" data-ph="gmPick" data-uuid="${o.uuid}" data-n="${esc(o.name.toLowerCase())}" title="Ouvrir le téléphone de ${esc(o.name)}"><img src="${esc(avatarOf(o))}" alt="" loading="lazy"><span>${esc(o.name)}</span>${n ? `<em>${n}</em>` : ""}${o.hasPlayerOwner ? "" : `<i class="pnj">PNJ</i>`}</a>`; }).join("");
+    const feed = []; for (const o of npcs) for (const j of convsOf(o)) { const r = phoneOf(o).read?.[j.id] || 0; for (const p of messagesOf(j).slice(-15)) { const m = mOf(p); if (!m || m.del || m.from === o.uuid || !visibleTo(p, o)) continue; feed.push({ o, j, p, m, unread: (m.ts || 0) > r }); } }
+    feed.sort((x, y) => (y.m.ts || 0) - (x.m.ts || 0));
+    const show = this.s.gmFeedAll ? feed.slice(0, 60) : feed.slice(0, 12);
+    const rows = show.map(x => `<a class="ph-gmn${x.unread ? " new" : ""}" data-ph="gmOpen" data-uuid="${x.o.uuid}" data-id="${x.j.id}"><img src="${esc(avatarOf(x.o))}" alt=""><div><b>${esc(x.o.name)} <i class="fa-solid fa-arrow-left-long"></i> ${esc(x.m.kind === "call" ? "Appel" : convTitle(x.j, x.o))}</b><small>${esc(preview(x.p, x.o))}</small></div><time>${esc(shortTime(x.m.ts))}</time></a>`).join("");
+    return `<h5><i class="fa-solid fa-mobile-screen-button"></i> Tous les téléphones</h5><label class="ph-field"><input type="search" class="ph-gmq" placeholder="Chercher un personnage (${actors.length})…" autocomplete="off"></label><div class="ph-gmgrid">${grid || `<p class="ph-hint">Aucun personnage.</p>`}<p class="ph-hint ph-gmnone">Aucun téléphone actif : cherche un personnage ci-dessus.</p></div>
+      <h5><i class="fa-solid fa-bell"></i> Reçu par les PNJ</h5><div class="ph-gmfeed">${rows || `<p class="ph-hint">Aucun message reçu par un PNJ.</p>`}</div>${feed.length > 12 ? `<a class="ph-btn ghost" data-ph="gmFeedAll"><i class="fa-solid fa-${this.s.gmFeedAll ? "chevron-up" : "chevron-down"}"></i> ${this.s.gmFeedAll ? "Moins" : `Tout voir (${Math.min(60, feed.length)})`}</a>` : ""}`;
   }
 
   /* ── fenêtres flottantes : émojis, partage, effets, menus contextuels ── */
@@ -711,7 +726,7 @@ Object.assign(PhoneView.prototype, {
   calcKey(k) {
     let v = this.s.calc || "0"; const isOp = c => /[÷×−+]/.test(c);
     if (k === "C") { this.s.calc = "0"; this.s.calcPrev = ""; return this.render(); }
-    if (k === "=") { const expr = v.replace(/÷/g, "/").replace(/×/g, "*").replace(/−/g, "-").replace(/,/g, "."); let r = "Erreur"; if (/^[0-9+\-*/().\s]+$/.test(expr)) { try { const x = Function(`"use strict";return (${expr})`)(); if (Number.isFinite(x)) r = String(Math.round(x * 1e10) / 1e10).replace(".", ","); } catch (e) {} } this.s.calcPrev = v + " ="; this.s.calc = r; return this.render(); }
+    if (k === "=") { const expr = v.replace(/÷/g, "/").replace(/×/g, "*").replace(/−/g, "-").replace(/,/g, "."); let r = "Erreur"; if (/^[0-9+\-*/().\s]+$/.test(expr)) { try { const x = Function(`"use strict";return (${expr})`)(); if (Number.isFinite(x)) r = String(Math.round(x * 1e10) / 1e10).replace(".", ","); } catch (e) { console.debug("manhwa-sheet", e); } } this.s.calcPrev = v + " ="; this.s.calc = r; return this.render(); }
     if (k === "±") { this.s.calc = v.startsWith("−") ? v.slice(1) : v === "0" ? v : "−" + v; return this.render(); }
     if (v === "0" || v === "Erreur") v = isOp(k) ? v === "Erreur" ? "0" : "0" : ""; if (isOp(k) && isOp(v.slice(-1))) v = v.slice(0, -1);
     this.s.calc = (v + k).slice(0, 40); return this.render();
@@ -777,7 +792,7 @@ Object.assign(PhoneView.prototype, {
       /* menus contextuels */
       case "react": { const p = j?.pages.get(s.ctx?.id); s.ctx = null; if (p) { const cur = mOf(p).re?.[K(a.uuid)]; await p.update({ [`flags.${SYS}.m.re.${K(a.uuid)}`]: cur === t.dataset.e ? null : t.dataset.e }); } return this.render(); }
       case "reply": s.reply = s.ctx?.id; s.ctx = null; this._focus = true; return this.render();
-      case "copy": { const p = j?.pages.get(s.ctx?.id); s.ctx = null; try { await navigator.clipboard.writeText(mOf(p)?.text || ""); ui.notifications.info("Copié."); } catch (e) {} return this.render(); }
+      case "copy": { const p = j?.pages.get(s.ctx?.id); s.ctx = null; try { await navigator.clipboard.writeText(mOf(p)?.text || ""); ui.notifications.info("Copié."); } catch (e) { console.debug("manhwa-sheet", e); } return this.render(); }
       case "delMe": { const p = j?.pages.get(s.ctx?.id); s.ctx = null; if (p) await p.update({ [`flags.${SYS}.m.hide.${K(a.uuid)}`]: true }); return this.render(); }
       case "delAll": { const p = j?.pages.get(s.ctx?.id); s.ctx = null; if (p) await p.update({ [`flags.${SYS}.m.del`]: true, [`flags.${SYS}.m.text`]: "", [`flags.${SYS}.m.img`]: "", [`flags.${SYS}.m.data`]: null }); return this.render(); }
       case "pin": case "arch": { const key = act === "pin" ? "pinned" : "archived"; const id = s.ctx?.id; s.ctx = null; const l = new Set(phoneOf(a)[key] || []); l.has(id) ? l.delete(id) : l.add(id); await setPhone(a, { [key]: [...l] }); return this.render(); }
@@ -815,6 +830,9 @@ Object.assign(PhoneView.prototype, {
       case "frame": await setPhone(a, { frame: t.dataset.k }); return this.render();
       case "carnet": { const m = this.opts.menu; if (m) { m.tab = "notes"; m.render(); } return; }
       case "note": return game.journal.get(t.dataset.id)?.sheet.render(true);
+      case "gmPick": this.s.view = t.dataset.uuid || null; this.s.conv = null; this.s.scr = "home"; return this.render();
+      case "gmOpen": this.s.view = t.dataset.uuid || null; this.s.scr = "home"; return this.open(t.dataset.id);
+      case "gmFeedAll": this.s.gmFeedAll = !this.s.gmFeedAll; return this.render();
       case "gmCall": { const g = k => this.el.querySelector(`[data-gm="${k}"]`)?.value; const from = actorOf(g("from")), to = actorOf(g("to")); if (!from || !to) return ui.notifications.warn("Choisis l'appelant et le destinataire."); let c = findDirect(from, to) || await newConv([from.uuid, to.uuid]); if (c) startCall(from, c, { script: g("text") || "" }); return; }
     }
   },
@@ -981,7 +999,28 @@ Hooks.once("ready", () => {
   setTimeout(() => { migrate().catch(e => console.error(SYS, e)); }, 2500);
   setTimeout(() => { for (const a of myPhones()) { const n = unreadTotal(a), mc = missedCalls(a); if ((n || mc) && !phoneOf(a).dnd) phBanner({ img: avatarOf(a), title: `Téléphone de ${a.name}`, text: [n && `${n} message${n > 1 ? "s" : ""} non lu${n > 1 ? "s" : ""}`, mc && `${mc} appel${mc > 1 ? "s" : ""} manqué${mc > 1 ? "s" : ""}`].filter(Boolean).join(" · "), onClick: () => openPhone(a) }); } }, 4000);
 });
+/* ── 1.71 : bouton Téléphone flottant — caché par défaut, chaque joueur l'active pour lui ; jamais pour le MJ ── */
+const fabActor = () => game.user.character || myPhones()[0] || null;
+const fabOn = () => !game.user.isGM && !!game.settings.get(SYS, "phoneFab");
+export function fabBadge() { const b = document.getElementById("ms-phone-fab"); if (!b) return; const a = fabActor(); const n = a ? phoneBadge(a) : 0; let e = b.querySelector("em");
+  if (!n) e?.remove(); else { if (!e) { e = document.createElement("em"); b.appendChild(e); } e.textContent = n > 99 ? "99+" : String(n); } b.title = a ? `Téléphone de ${a.name}${n ? ` — ${n} non lu${n > 1 ? "s" : ""}` : ""}` : "Téléphone"; }
+export function phoneFab() {
+  let b = document.getElementById("ms-phone-fab"); if (!fabOn() || !fabActor()) { b?.remove(); return; }
+  if (!b) { b = document.createElement("div"); b.id = "ms-phone-fab"; b.innerHTML = `<i class="fa-solid fa-mobile-screen-button"></i>`; document.body.appendChild(b);
+    let st = null; b.addEventListener("pointerdown", ev => { if (ev.button !== 0) return; const r = b.getBoundingClientRect(); st = { x: ev.clientX, y: ev.clientY, dx: ev.clientX - r.left, dy: ev.clientY - r.top, moved: false }; b.setPointerCapture(ev.pointerId); });
+    b.addEventListener("pointermove", ev => { if (!st) return; if (!st.moved && Math.hypot(ev.clientX - st.x, ev.clientY - st.y) < 5) return; st.moved = true; b.classList.add("drag"); const x = Math.max(4, Math.min(innerWidth - 56, ev.clientX - st.dx)), y = Math.max(4, Math.min(innerHeight - 56, ev.clientY - st.dy)); b.style.left = x + "px"; b.style.top = y + "px"; });
+    b.addEventListener("pointerup", ev => { if (!st) return; const moved = st.moved; st = null; b.classList.remove("drag"); if (moved) { const r = b.getBoundingClientRect(); game.settings.set(SYS, "phoneFabPos", { x: Math.round(r.left / innerWidth * 1000) / 10, y: Math.round(r.top / innerHeight * 1000) / 10 }); return; }
+      const a = fabActor(); if (!a) return; const id = `ms-phone-${a.id}`; const app = foundry.applications.instances.get(id); if (app?.rendered && !app.minimized) app.close(); else openPhone(a); });
+    b.addEventListener("contextmenu", ev => { ev.preventDefault(); game.settings.set(SYS, "phoneFabPos", {}); }); }
+  const pos = game.settings.get(SYS, "phoneFabPos") || {}; const x = Number.isFinite(pos.x) ? pos.x / 100 * innerWidth : innerWidth - 380, y = Number.isFinite(pos.y) ? pos.y / 100 * innerHeight : innerHeight - 140;
+  b.style.left = Math.max(4, Math.min(innerWidth - 56, x)) + "px"; b.style.top = Math.max(4, Math.min(innerHeight - 56, y)) + "px"; fabBadge();
+}
+Hooks.once("ready", () => { phoneFab(); window.addEventListener("resize", foundry.utils.debounce(() => phoneFab(), 200)); });
+Hooks.on("updateUser", (u, ch) => { if (u.id === game.user.id && "character" in ch) phoneFab(); });
+
 Hooks.once("init", () => {
+  game.settings.register(SYS, "phoneFab", { name: "Téléphone : bouton flottant", hint: "Affiche un bouton Téléphone toujours visible, avec les messages non lus. Glisse-le pour le déplacer, clic droit pour le remettre à sa place. Réglage propre à chaque joueur ; jamais affiché pour le MJ.", scope: "user", config: true, type: Boolean, default: false, onChange: () => phoneFab() });
+  game.settings.register(SYS, "phoneFabPos", { scope: "user", config: false, type: Object, default: {}, onChange: () => phoneFab() });
   game.settings.register(SYS, "phoneVol", { name: "Téléphone : volume", hint: "Volume des sons du téléphone (notifications, sonneries) pour toi.", scope: "client", config: true, type: Number, range: { min: 0, max: 100, step: 5 }, default: 25 });
   game.settings.register(SYS, "phoneStore", { scope: "world", config: false, type: Object, default: {}, onChange: () => refreshViews() });
   game.settings.register(SYS, "phoneMigV", { scope: "world", config: false, type: Number, default: 0 });

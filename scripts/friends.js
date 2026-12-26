@@ -41,7 +41,7 @@ export async function actFriends(app, act, el) {
     case "fView": await game.user.setFlag(SYS, "friendsView", el.dataset.v); return app.render();
     case "fFav": { const id = el.closest("[data-id]")?.dataset.id; const nodes = foundry.utils.deepClone(app.data.friends); const find = l => { for (const n of l) { if (n.id === id) return n; if (n.folder) { const r = find(n.children || []); if (r) return r; } } return null; }; const n = find(nodes); if (!n) return; n.fav = !n.fav; await app.save("friends", nodes); return app.render(); }
     case "fProfile": { const { openProfile } = await import("./pcard.js"); return openProfile(uuid); }
-    case "fMsg": app.tab = "mail"; app._phoneTo = uuid; return app.render();
+    case "fMsg": { const { openPhone } = await import("./phone.js"); const ph = await openPhone(app.actor); if (ph) setTimeout(() => ph.view.msgTo(uuid), 120); return; }
     case "fTrade": return startTrade(app.actor, uuid);
     case "fInvite": {
       const mine = partiesOf(app.actor);
