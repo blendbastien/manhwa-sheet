@@ -88,13 +88,18 @@
   background: linear-gradient(155deg, #ff7a8a, #d6304a 55%, #8e1530); box-shadow: inset 0 1px 0 #ffffff66, 0 2px 0 #5a0b1d, 0 0 10px -2px #ff4a6a; transition: transform .12s, filter .15s; }
 .ms-fs-bar .x:hover { filter: brightness(1.15); transform: scale(1.06); } .ms-fs-bar .x:active { transform: scale(.94); }
 
-/* 1.53 — fenêtres réduites (double-clic) : barre compacte rangée en bas avec les autres */
-.application.ms-win-min.minimized { position: fixed !important; inset: auto !important; left: var(--ms-fs-x, 50%) !important; bottom: var(--ms-fs-b, 84px) !important; top: auto !important; right: auto !important;
-  width: min(var(--ms-fs-w, 300px), 320px) !important; height: 46px !important; min-width: 0 !important; min-height: 0 !important; max-height: 46px !important; overflow: hidden !important; transform: none !important; translate: none !important;
-  border-radius: 14px !important; border: 1px solid color-mix(in srgb, var(--ms-acc, #38c8ff) 60%, transparent) !important; background: linear-gradient(100deg, #10173acc, #060918ee) !important; box-shadow: 0 0 16px -4px var(--ms-acc, #38c8ff), 0 10px 26px -10px #000 !important; z-index: 60 !important; }
-.application.ms-win-min.minimized > .window-content, .application.ms-win-min.minimized > .window-resize-handle, .application.ms-win-min.minimized > .ms-fs-ctl { display: none !important; }
-.application.ms-win-min.minimized > .window-header { height: 46px !important; padding: 0 12px !important; border: 0 !important; background: transparent !important; cursor: pointer; gap: 6px; }
-.application.ms-win-min.minimized > .window-header .window-title { font: 700 13px "Rajdhani", sans-serif !important; letter-spacing: .04em; color: #eaf6ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.application.ms-win-min.minimized > .window-header .window-icon { color: var(--ms-acc, #38c8ff); }
-.application.ms-win-min.minimized > .window-header button:not([data-action="close"]):not([data-action="toggleControls"]) { display: none; }
-.application.ms-win-min.minimized:hover { box-shadow: 0 0 22px -2px var(--ms-acc, #38c8ff), 0 10px 26px -10px #000 !important; }
+/* 1.70.1 — fenêtre réduite d'un double-clic sur sa barre de titre : comme dans Foundry, il ne reste que la barre, là où était la fenêtre.
+ * Les tailles minimales et les contenus forcés par les habillages de la suite ne doivent pas l'en empêcher. */
+.application.minimized:not(.ms-fs) { min-width: 0 !important; min-height: 0 !important; }
+/* 1.70.2 — une fenêtre plein écran réduite (double-clic sur son bandeau) redevient une barre de titre de Foundry : ses commandes plein écran se cachent */
+.application.ms-fsable.minimized > .ms-fs-ctl, .application.ms-fsable.minimized > .ms-fs-bar, .application.ms-fsable.minimized > .ms-fs-sub { display: none !important; }
+.application.ms-fsable.minimized { border: 1px solid color-mix(in srgb, var(--ms-acc, #38c8ff) 55%, transparent); border-radius: 8px; box-shadow: 0 0 14px -4px var(--ms-acc, #38c8ff), 0 8px 22px -10px #000; z-index: 70; }
+.application.ms-fsable.minimized > .window-header { cursor: grab; }
+.application.ms-fsable.minimized > .window-header .window-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.application.minimized:not(.ms-fs) > .window-content, .application.minimized:not(.ms-fs) > .window-resize-handle { display: none !important; }
+
+/* 1.71.1 — fenêtre normale (bouton « fenêtre » du plein écran) */
+.ms-fs-ctl .ms-fs-btn.win { color: #e8f4ff; background: linear-gradient(155deg, #6fb6ff 0%, #2f6fd6 55%, #173a86 100%); box-shadow: inset 0 1px 0 #ffffff77, inset 0 -2px 0 #0005, 2px 3px 0 #0a1a44, 4px 6px 12px #000a; }
+.application.ms-fs-win > .ms-fs-ctl { display: none !important; }
+.application.ms-fs-win.ms-fs-cssresize { resize: both; overflow: hidden; min-width: 360px; min-height: 240px; }
+.application.ms-fs-win > .window-header .ms-fs-full { color: #9fefff; }

@@ -384,3 +384,15 @@ label.ms-eqpick .im .rk, .ms-eqfav .im .rk { color: color-mix(in srgb, var(--rc)
 .lt-row:has(.lt-steps) > b { flex: 1 1 auto; min-width: 0; }
 .lt-row:has(.lt-steps) > small.v { white-space: nowrap; }
 .lt-row .lt-steps { order: 10; flex: 1 0 100%; justify-content: flex-end; }
+
+/* 1.71 — rang / éveil : fenêtre contextuelle sous la case (mêmes barres lumineuses, en compact) */
+.wk-pop { position: fixed; z-index: 10000; display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; background: linear-gradient(180deg, #0b1126f2, #060814f5); border: 1px solid #5ee0ff44; box-shadow: 0 18px 46px #000c, 0 0 30px -10px #5ee0ff88; color: #eaf2ff; opacity: 0; transform: translateY(-6px) scale(.98); transform-origin: top left; transition: opacity .16s ease, transform .16s ease; }
+.wk-pop.on { opacity: 1; transform: none; } .wk-pop.out { opacity: 0; transform: translateY(-4px); }
+.wk-pop > header { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid #5ee0ff22; font: 800 13px "Rajdhani", sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+.wk-pop > header b { flex: 1; } .wk-pop > header small { color: #8f9cc0; font-size: 11px; letter-spacing: .06em; }
+.wk-pop > header a { padding: 4px 10px; border-radius: 12px; border: 1px solid #5ee0ff55; color: #bfeaff; font-size: 11px; cursor: pointer; } .wk-pop > header a:hover { background: #5ee0ff22; }
+.wk-pop .wk-rows { gap: 8px; padding: 10px; overflow-y: auto; min-height: 0; }
+.wk-pop .wk-rowbar { min-height: 56px; gap: 12px; padding: 6px 14px 6px 8px; border-radius: 12px; }
+.wk-pop .wk-bdg { width: 50px; height: 50px; } .wk-pop .wk-bdg .ms-rkb { transform: scale(.95); } .wk-pop .wk-bdg .wk-sun { font-size: 28px; } .wk-pop .wk-bdg em { font-size: 11px; }
+.wk-pop .wk-nm b, .wk-pop .wk-aws .wk-nm b { font-size: 20px; } .wk-pop .wk-nm small { font-size: 10px; }
+.wk-pop .wk-cur { padding: 3px 9px; font-size: 10px; } .wk-pop .wk-lk { font-size: 16px; }

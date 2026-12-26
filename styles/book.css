@@ -353,6 +353,8 @@
 .ms-wrap.bgm > .ms-tabs { position: absolute; z-index: 4; left: var(--bgx, 180px); top: var(--bgy, 60px); width: var(--bgw, auto); margin: 0; animation: bgmTabs .32s cubic-bezier(.2,.8,.3,1); }
 .ms-wrap.bgm > .ms-mid { flex: 1; min-height: 0; animation: bgmUp .42s cubic-bezier(.2,.85,.3,1); }
 .ms-wrap.bgm .ms-body { height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding-bottom: 6px; }
+/* ouverture jouée jusqu'au bout même souris hors de la fiche (sinon le mode « animations réduites » la figeait à mi-chemin, onglets invisibles) */
+html.ms-anim-low .ms-sheet:not(:hover) .ms-wrap.bgm > :is(.ms-tabs, .ms-mid) { animation-play-state: running !important; }
 @keyframes bgmUp { 0% { transform: translateY(140px); opacity: .35; } 100% { transform: none; opacity: 1; } }
 @keyframes bgmTabs { 0% { transform: translateY(90px); opacity: 0; } 100% { transform: none; opacity: 1; } }
 /* le bloc */
@@ -469,7 +471,7 @@
 .bgx-toc .ls a.lv6 { margin-left: 52px; } .bgx-toc .ls a.lv6 span { font: italic 500 12px "Exo 2", "Rajdhani", sans-serif; color: #c9d3ee; }
 
 /* 1.66.0 — mots cliquables */
-.bgx-flow .msw-pop { cursor: help; border-bottom: 1px dashed var(--ms-warm, #ffd070); text-shadow: 0 0 8px color-mix(in srgb, var(--ms-warm, #ffd070) 45%, transparent); transition: background .15s; border-radius: 2px; }
+.bgx-flow .msw-pop { cursor: pointer; border-bottom: 1px dashed var(--ms-warm, #ffd070); text-shadow: 0 0 8px color-mix(in srgb, var(--ms-warm, #ffd070) 45%, transparent); transition: background .15s; border-radius: 2px; }
 .bgx-flow .msw-pop:hover { background: color-mix(in srgb, var(--ms-warm, #ffd070) 14%, transparent); }
 .bgx.gm .bgx-flow .msw-pop[data-pop-gm] { border-bottom-color: #ff8a96; }
 .bgx-flow .msw-pop-h { border: 0; text-shadow: none; cursor: inherit; }

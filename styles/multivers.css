@@ -1,0 +1,711 @@
+/* MULTIVERS — 14 univers pour les fiches de personnage (PJ et PNJ). Conçu par GPT sur la 1.66.5, transposé sur la 1.78 (26/12/2026).
+   Une fiche porte un univers quand son élément a data-ms-mv="<univers>" (posé par la fiche : son propre choix, sinon celui de toutes les fiches).
+   Sans cet attribut, rien de ce fichier ne s'applique : les Néon et les thèmes de mondes ne changent pas. */
+
+:is(.ms-sheet.ms-character[data-ms-mv="gold"][data-ms-mv="gold"], .ms-dispapp .sd-th[data-mv-theme="gold"]) {
+  --mv-name: "L’Or des oracles";
+  --mv-bg: #091923;
+  --mv-a: #ffda88;
+  --mv-b: #7adecf;
+  --mv-title: "Cinzel", "Exo 2", sans-serif;
+  --mv-r: 1px;
+  --mv-frame: 68px 68px 3px 3px;
+  --mv-land: url("../assets/multivers/gold.svg");
+  --mv-seal: url("../assets/multivers/gold-seal.svg");
+}
+
+:is(.ms-sheet.ms-character[data-ms-mv="crimson"][data-ms-mv="crimson"], .ms-dispapp .sd-th[data-mv-theme="crimson"]) {
+  --mv-name: "Le Sabre de cinabre";
+  --mv-bg: #160f15;
+  --mv-a: #ff856b;
+  --mv-b: #ffca91;
+  --mv-title: "Cinzel", "Exo 2", sans-serif;
+  --mv-r: 1px;
+  --mv-frame: 2px;
+  --mv-land: url("../assets/multivers/crimson.svg");
+  --mv-seal: url("../assets/multivers/crimson-seal.svg");
+}
+
+:is(.ms-sheet.ms-character[data-ms-mv="mono"][data-ms-mv="mono"], .ms-dispapp .sd-th[data-mv-theme="mono"]) {
+  --mv-name: "L’Encre du rōnin";
+  --mv-bg: #101013;
+  --mv-a: #fcfbf2;
+  --mv-b: #c3c4c6;
+  --mv-title: "Rajdhani", "Exo 2", sans-serif;
+  --mv-r: 0px;
+  --mv-frame: 0px;
+  --mv-land: url("../assets/multivers/mono.svg");
+  --mv-seal: url("../assets/multivers/mono-seal.svg");
+}
+
+:is(.ms-sheet.ms-character[data-ms-mv="w-cordelia"][data-ms-mv="w-cordelia"], .ms-dispapp .sd-th[data-mv-theme="w-cordelia"]) {
+  --mv-name: "L’Arbre des ailleurs";
+  --mv-bg: #081c1b;
+  --mv-a: #98f3c1;
+  --mv-b: #ffe195;
+  --mv-title: "Cinzel", "Exo 2", sans-serif;
+  --mv-r: 12px 2px;
+  --mv-frame: 76px 76px 14px 14px;
+  --mv-land: url("../assets/multivers/w-cordelia.svg");
+  --mv-seal: url("../assets/multivers/w-cordelia-seal.svg");
+}
+
+:is(.ms-sheet.ms-character[data-ms-mv="w-eryndor"][data-ms-mv="w-eryndor"], .ms-dispapp .sd-th[data-mv-theme="w-eryndor"]) {
+  --mv-name: "La Cour carmin";
+  --mv-bg: #180d1c;
+  --mv-a: #ff85a4;
+  --mv-b: #e6b1f8;
+  --mv-title: "Cinzel", "Exo 2", sans-serif;
+  --mv-r: 2px 2px 10px 10px;
+  --mv-frame: 50% 50% 4px 4px / 22% 22% 4px 4px;
+  --mv-land: url("../assets/multivers/w-eryndor.svg");
+  --mv-seal: url("../assets/multivers/w-eryndor-seal.svg");
+}
+
+:is(.ms-sheet.ms-character[data-ms-mv="w-hyperion"][data-ms-mv="w-hyperion"], .ms-dispapp .sd-th[data-mv-theme="w-hyperion"]) {
+  --mv-name: "L’Archipel céleste";
+  --mv-bg: #101b33;
+  --mv-a: #a8d7ff;
+  --mv-b: #ffce98;
+  --mv-title: "Josefin Sans", "Exo 2", sans-serif;
+  --mv-r: 10px;
+  --mv-frame: 50% / 25%;
+  --mv-land: url("../assets/multivers/w-hyperion.svg");
+  --mv-seal: url("../assets/multivers/w-hyperion-seal.svg");
+}
+
+:is(.ms-sheet.ms-character[data-ms-mv="w-andromeda"][data-ms-mv="w-andromeda"], .ms-dispapp .sd-th[data-mv-theme="w-andromeda"]) {
+  --mv-name: "L’Abîme de nacre";
+  --mv-bg: #081922;
+  --mv-a: #71f1ee;
+  --mv-b: #b9b4ff;
+  --mv-title: "Cinzel", "Exo 2", sans-serif;
+  --mv-r: 16px 3px 16px 3px;
+  --mv-frame: 80px 80px 80px 80px / 60px 60px 60px 60px;
+  --mv-land: url("../assets/multivers/w-andromeda.svg");
+  --mv-seal: url("../assets/multivers/w-andromeda-seal.svg");
+}
+
+:is(.ms-sheet.ms-character[data-ms-mv="w-eos"][data-ms-mv="w-eos"], .ms-dispapp .sd-th[data-mv-theme="w-eos"]) {
+  --mv-name: "La Dernière Lanterne";
+  --mv-bg: #191419;
+  --mv-a: #ffbe74;
+  --mv-b: #ffebc2;
+  --mv-title: "Cinzel", "Exo 2", sans-serif;
+  --mv-r: 3px;
+  --mv-frame: 4px;
+  --mv-land: url("../assets/multivers/w-eos.svg");
+  --mv-seal: url("../assets/multivers/w-eos-seal.svg");
+}
+
+:is(.ms-sheet.ms-character[data-ms-mv="w-clockwork"][data-ms-mv="w-clockwork"], .ms-dispapp .sd-th[data-mv-theme="w-clockwork"]) {
+  --mv-name: "Le Cœur d’airain";
+  --mv-bg: #1c1513;
+  --mv-a: #ffc090;
+  --mv-b: #95e4d8;
+  --mv-title: "Rajdhani", "Exo 2", sans-serif;
+  --mv-r: 7px 1px;
+  --mv-frame: 16px;
+  --mv-land: url("../assets/multivers/w-clockwork.svg");
+  --mv-seal: url("../assets/multivers/w-clockwork-seal.svg");
+}
+
+:is(.ms-sheet.ms-character[data-ms-mv="orv-violet"][data-ms-mv="orv-violet"], .ms-dispapp .sd-th[data-mv-theme="orv-violet"]) {
+  --mv-name: "La 99ᵉ Boucle";
+  --mv-bg: #120e24;
+  --mv-a: #d6afff;
+  --mv-b: #8fbaff;
+  --mv-title: "Cinzel", "Exo 2", sans-serif;
+  --mv-r: 3px 13px;
+  --mv-frame: 75px 75px 2px 2px;
+  --mv-land: url("../assets/multivers/orv-violet.svg");
+  --mv-seal: url("../assets/multivers/orv-violet-seal.svg");
+}
+
+:is(.ms-sheet.ms-character[data-ms-mv="solo-neon"][data-ms-mv="solo-neon"], .ms-dispapp .sd-th[data-mv-theme="solo-neon"]) {
+  --mv-name: "La Porte de rang S";
+  --mv-bg: #071227;
+  --mv-a: #62ccff;
+  --mv-b: #9fa9ff;
+  --mv-title: "Rajdhani", "Exo 2", sans-serif;
+  --mv-r: 2px;
+  --mv-frame: 2px;
+  --mv-land: url("../assets/multivers/solo-neon.svg");
+  --mv-seal: url("../assets/multivers/solo-neon-seal.svg");
+}
+
+:is(.ms-sheet.ms-character[data-ms-mv="w-nova"][data-ms-mv="w-nova"], .ms-dispapp .sd-th[data-mv-theme="w-nova"]) {
+  --mv-name: "Minuit électrique";
+  --mv-bg: #140f24;
+  --mv-a: #ff8bd2;
+  --mv-b: #59f2ff;
+  --mv-title: "Orbitron", "Exo 2", sans-serif;
+  --mv-r: 3px;
+  --mv-frame: 0 20px;
+  --mv-land: url("../assets/multivers/w-nova.svg");
+  --mv-seal: url("../assets/multivers/w-nova-seal.svg");
+}
+
+:is(.ms-sheet.ms-character[data-ms-mv="w-inertia"][data-ms-mv="w-inertia"], .ms-dispapp .sd-th[data-mv-theme="w-inertia"]) {
+  --mv-name: "L’Orbite blanche";
+  --mv-bg: #0c1826;
+  --mv-a: #caecff;
+  --mv-b: #6cdefa;
+  --mv-title: "Exo 2", "Exo 2", sans-serif;
+  --mv-r: 12px;
+  --mv-frame: 32px;
+  --mv-land: url("../assets/multivers/w-inertia.svg");
+  --mv-seal: url("../assets/multivers/w-inertia-seal.svg");
+}
+
+:is(.ms-sheet.ms-character[data-ms-mv="w-triangulum"][data-ms-mv="w-triangulum"], .ms-dispapp .sd-th[data-mv-theme="w-triangulum"]) {
+  --mv-name: "La Fracture zéro";
+  --mv-bg: #0c1919;
+  --mv-a: #d3fa69;
+  --mv-b: #71efbc;
+  --mv-title: "Rajdhani", "Exo 2", sans-serif;
+  --mv-r: 0px;
+  --mv-frame: 0px;
+  --mv-land: url("../assets/multivers/w-triangulum.svg");
+  --mv-seal: url("../assets/multivers/w-triangulum-seal.svg");
+}
+
+/* La mise en page de l'en-tête (noms longs, cases masquées) est celle de la Fiche 1.78 : fitHead() et packHead(). Ici, seulement l'habit. */
+.ms-character[data-ms-mv] .ms-wrap:not(.bgm) > .ms-head { flex-shrink: 0; }
+.ms-character[data-ms-mv] .ms-wrap:not(.bgm) > .ms-head .ms-idblock { min-width: 0; container: ms-id / inline-size; }
+@container ms (min-height: 761px) { .ms-character[data-ms-mv] .ms-wrap:not(.bgm) > .ms-mid { min-height: 12rem; } }
+
+/* Le fond, les panneaux secondaires et les couleurs de lecture suivent la fenêtre.
+   Les jetons de rang, de ressource et de statistique ne sont jamais réécrits. */
+.ms-sheet.ms-character[data-ms-mv], .ms-sheet.ms-character[data-ms-mv] .ms-wrap {
+  --ms-bg:var(--mv-bg);
+  --ms-bg2:color-mix(in srgb,var(--mv-bg) 96%,var(--mv-b));
+  --ms-panel:color-mix(in srgb,var(--mv-bg) 94%,var(--mv-a));
+  --ms-panel2:color-mix(in srgb,var(--mv-bg) 90%,var(--mv-a));
+  --ms-bd:color-mix(in srgb,var(--mv-a) 19%,var(--mv-bg));
+  --ms-bd2:color-mix(in srgb,var(--mv-a) 38%,var(--mv-bg));
+  --ms-acc:var(--mv-a); --ms-acc2:var(--mv-b);
+  --ms-title:var(--mv-title);
+  --ms-glow:color-mix(in srgb,var(--mv-a) 45%,transparent);
+  --ms-dim:color-mix(in srgb,var(--mv-b) 16%,#c2c8d3);
+  --ms-tx:color-mix(in srgb,var(--mv-a) 13%,white);
+  --ms-font:"Exo 2",sans-serif;
+  --mv-edge:color-mix(in srgb,var(--mv-a) 29%,transparent);
+  --mv-glass:color-mix(in srgb,var(--mv-bg) 90%,transparent);
+  --mv-strip:linear-gradient(100deg,var(--mv-a),var(--mv-b));
+  --mv-notches:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+}
+.ms-sheet.ms-character[data-ms-mv]:is(.application, .window-app) > .window-header {
+  background:var(--mv-bg); color:var(--ms-dim); border-color:var(--ms-bd);
+}
+.ms-sheet.ms-character[data-ms-mv] .window-content { background:var(--mv-bg); }
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap {
+  background:radial-gradient(80% 130% at 0% 40%,color-mix(in srgb,var(--mv-a) 6%,transparent),transparent),var(--mv-bg);
+  scrollbar-color:var(--ms-bd2) var(--mv-bg);
+}
+.ms-sheet.ms-character[data-ms-mv] .window-content::after,
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap::before,
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap::after,
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) > .ms-head::before,
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) > .ms-head::after,
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-idblock::after,
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-portrait::before,
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-portrait::after { content:none !important; }
+
+/* Décor en tête, dégagé sur la droite. L'onglet Background garde sa géométrie native. */
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap:not(.bgm) > .ms-head {
+  --mv-h:clamp(155px,21cqw,265px);
+  padding:12px 16px 10px;
+  gap:17px;
+  align-items:flex-start;
+  background:
+    linear-gradient(180deg,transparent 37%,var(--mv-bg) 100%) 0 0/100% var(--mv-h) no-repeat,
+    linear-gradient(90deg,var(--mv-bg) 0%,color-mix(in srgb,var(--mv-bg) 55%,transparent) 46%,transparent 77%) 0 0/100% var(--mv-h) no-repeat,
+    var(--mv-land) right top/100% var(--mv-h) no-repeat,var(--mv-bg);
+  border-bottom:1px solid var(--ms-bd2);
+  box-shadow:none; clip-path:none;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-namerow {
+  display:grid; align-items:center; grid-template-columns:minmax(0,1fr) repeat(3,auto);
+  gap:3px 7px; width:72%; margin:0; min-height:74px;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-namerow::before {
+  content:var(--mv-name); display:flex; align-items:center; position:static;
+  padding-left:28px; min-height:23px; color:var(--mv-a); text-shadow:0 1px 5px #000b;
+  background:var(--mv-seal) left center/21px 21px no-repeat;
+  font:700 11px/1.35 "Exo 2",sans-serif;
+  letter-spacing:.16em; text-transform:uppercase;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-namerow .ms-name {
+  grid-area:2/1/3/-1; width:100%; min-width:0; height:40px !important;
+  font:700 clamp(19px,3.8cqi,31px)/1.15 var(--mv-title) !important;
+  color:#fff !important; text-shadow:0 1px 9px #08080d;
+  letter-spacing:.012em; padding:0 1px !important; background:transparent !important;
+  border-bottom:1px solid transparent !important; box-shadow:none; text-transform:none;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-namerow .ms-name:is(:focus,:hover) { border-bottom-color:var(--mv-a) !important; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-disp-btn {
+  background:var(--mv-glass); border:1px solid var(--mv-edge); color:var(--ms-dim);
+  border-radius:var(--mv-r); width:29px; height:29px;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-menu-btn.mbt {
+  --mc:var(--mv-a); --mc2:var(--mv-b); color:var(--mv-a);
+  background:var(--mv-glass); border-color:var(--mv-edge); box-shadow:none; border-radius:var(--mv-r);
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-portrait { gap:8px; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-portrait .ms-pic {
+  border-radius:var(--mv-frame); border:2px solid var(--mv-a);
+  box-shadow:0 0 0 3px var(--mv-bg),0 0 0 4px var(--mv-edge),0 12px 20px -10px #000;
+  clip-path:var(--mv-pic-cut,none); animation:none;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-portrait .ms-pic::after {
+  content:""; position:absolute; inset:4px; pointer-events:none; border-radius:inherit;
+  border:1px solid #fff5; background:linear-gradient(120deg,#fffdc61c,transparent 45%);
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-portrait .ms-rankbox {
+  border:1px solid var(--mv-edge); border-radius:var(--mv-r); background:var(--ms-panel);
+  box-shadow:none; animation:none; min-height:34px;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-frame-bar { margin:0; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-frame-bar select { min-width:0; width:0; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-idblock { gap:7px; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows { margin-top:1px; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip {
+  background:linear-gradient(102deg,color-mix(in srgb,var(--mv-a) 6%,transparent),transparent 80%),var(--mv-glass);
+  color:var(--ms-tx); border:1px solid var(--ms-bd); border-radius:var(--mv-r);
+  padding-inline:10px; gap:7px; clip-path:none;
+  box-shadow:none; min-width:0;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip > span {
+  color:var(--ms-dim); font-family:"Exo 2",sans-serif; letter-spacing:.095em;
+  font-size:calc(10px * var(--hs-f,1)); text-shadow:none; font-weight:650;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip > i {
+  filter:none; color:var(--mv-a); text-shadow:none;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-res > i { color:var(--c); }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip > :is(b,input,select) {
+  font-family:var(--ms-font); font-weight:600; color:var(--ms-tx);
+  letter-spacing:.012em; border:0; background:none; box-shadow:none; text-shadow:none;
+  padding-inline:6px; min-width:0;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip > :is(input,select) {
+  background:#0003; border:1px solid var(--ms-bd); border-radius:4px;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip:is(.sp,.ms-lvchip) {
+  background:linear-gradient(103deg,color-mix(in srgb,var(--mv-a) 14%,var(--mv-bg)),var(--mv-glass));
+  border-color:var(--ms-bd2);
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip:is(.sp,.ms-lvchip) > b { color:var(--mv-a); }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip.aw > b { color:var(--mv-b); }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip::before,
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip::after { content:none; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip.pick:hover,
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip:focus-within,
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-namerow a:hover {
+  border-color:var(--mv-a); background-color:var(--ms-panel2); color:var(--mv-a);
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauges {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));
+  gap:6px; min-width:0;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauge {
+  border:1px solid var(--ms-bd); border-radius:var(--mv-r);
+  background:var(--ms-bg2); box-shadow:none; min-width:0;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauge .bar { box-shadow:none; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-xp { border:1px solid var(--ms-bd); background:var(--ms-bg2); border-radius:var(--mv-r); }
+
+/* Navigation et panneaux. Un seul accent actif, les icônes gardent leur fonction. */
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap:not(.bgm) > .ms-tabs {
+  background:var(--ms-bg2); gap:3px; padding:7px 12px; border-bottom:1px solid var(--ms-bd);
+  flex-shrink:0;
+}
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap:not(.bgm) > .ms-tabs a {
+  margin:0; border:1px solid transparent !important; padding:6px 9px !important;
+  font:600 11px/1.15 var(--ms-font); text-transform:none; letter-spacing:.03em;
+  border-radius:var(--mv-tab-r,var(--mv-r)); background:transparent; color:var(--ms-dim); box-shadow:none;
+  text-shadow:none; clip-path:var(--mv-tab-cut,none); gap:6px;
+}
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap:not(.bgm) > .ms-tabs a i {
+  color:var(--mv-a); text-shadow:none; filter:none; font-size:11px;
+}
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap:not(.bgm) > .ms-tabs a::before,
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap:not(.bgm) > .ms-tabs a::after { content:none; }
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap:not(.bgm) > .ms-tabs a:is(:hover,:focus-visible) {
+  background:var(--ms-panel2); color:#fff; border-color:var(--mv-edge) !important;
+}
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap:not(.bgm) > .ms-tabs a.on {
+  background:var(--mv-strip); color:var(--mv-bg); font-weight:800;
+}
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap:not(.bgm) > .ms-tabs a.on i { color:inherit; }
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap .ms-qa {
+  background:var(--ms-bg); border:1px solid var(--ms-bd); border-radius:var(--mv-r);
+  box-shadow:none; color:var(--ms-dim); flex-shrink:0;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-qa .qa-lb b { font-family:var(--ms-font); color:var(--mv-a); }
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap .ms-body .ms-band {
+  background:linear-gradient(90deg,var(--ms-panel),transparent 84%);
+  border:0; border-bottom:1px solid var(--ms-bd2); border-radius:0;
+  box-shadow:none; clip-path:none; padding:8px 10px;
+}
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap .ms-body .ms-band > i {
+  filter:none; color:var(--mv-a); text-shadow:none;
+}
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap .ms-body .ms-band .t {
+  font:700 14px/1.25 var(--mv-title); color:var(--ms-tx); letter-spacing:.12em; text-shadow:none;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-body .ms-band::before { content:none; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-body .ms-band::after {
+  content:""; width:40px; height:2px; position:absolute; left:0; bottom:0; top:auto;
+  background:var(--mv-strip); clip-path:none; box-shadow:none;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-body .ms-stats { gap:8px; }
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap .ms-stats .ms-stat.mode-card {
+  --tone:color-mix(in srgb,var(--sc) 58%,var(--mv-a));
+  background:var(--mv-motif,linear-gradient(145deg,transparent 65%,#ffffff04 65%)),
+    radial-gradient(120% 140% at 100% 110%,color-mix(in srgb,var(--tone) 12%,transparent),transparent 75%),var(--ms-panel);
+  border:1px solid var(--ms-bd); border-top:2px solid var(--tone);
+  border-radius:var(--mv-r); box-shadow:var(--mv-depth,none);
+  padding:9px 10px; gap:6px; clip-path:var(--mv-cut,none);
+}
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap .ms-stats .ms-stat.mode-card::before,
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap .ms-stats .ms-stat.mode-card::after { content:none; }
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap .ms-stats .ms-stat.mode-card:hover {
+  border-color:var(--tone); box-shadow:inset 0 0 0 1px var(--tone); transform:translateY(-1px);
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-stats .ms-stat.mode-card .ms-stat-h {
+  padding:0; font:700 10.5px/1.25 var(--ms-font); letter-spacing:.075em;
+  color:var(--ms-tx); text-shadow:none; gap:6px;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-stats .ms-stat.mode-card .ms-stat-h i { color:var(--tone); filter:none; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-stats .ms-stat.mode-card .ms-stat-wm {
+  opacity:.055; filter:none; color:var(--tone);
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-stats .ms-stat.mode-card .ms-stat-v input {
+  color:color-mix(in srgb,var(--tone) 74%,white); font-family:var(--mv-nums,"Rajdhani"),sans-serif;
+  font-weight:700; text-shadow:none; border:none; background:none; font-variant-numeric:tabular-nums;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-stats .ms-stat.mode-card .ms-pm {
+  color:var(--ms-dim); background:#0002; border:1px solid var(--ms-bd2);
+  border-radius:var(--mv-pm,50%); box-shadow:none; text-shadow:none;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-stats .ms-stat.mode-card .ms-pm:is(.plus,:hover) {
+  color:var(--tone); border-color:color-mix(in srgb,var(--tone) 55%,transparent);
+}
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap .ms-stats-foot {
+  border-color:var(--ms-bd); border-radius:var(--mv-r); box-shadow:none;
+  background:var(--mv-seal) 14px center/25px no-repeat, linear-gradient(100deg,var(--ms-panel),var(--ms-bg2));
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-stats-foot :is(.tot,.avg) b { color:var(--mv-a); text-shadow:none; }
+
+/* Contenir le halo des rangs élevés tout en conservant la couleur du rang. */
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-namerow .ms-name {
+  text-shadow:0 2px 6px var(--mv-bg),0 0 16px var(--mv-bg) !important;
+  filter:none !important;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-portrait .ms-pic {
+  box-shadow:0 0 0 2px var(--mv-bg),0 0 0 3px var(--mv-edge),0 7px 25px -10px var(--ms-glow) !important;
+  border-color:var(--mv-a) !important;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-portrait .ms-rankbox {
+  box-shadow:inset 2px 0 color-mix(in srgb,var(--rk,var(--mv-a)) 70%,transparent) !important;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-namerow .ms-menu-btn.mbt {
+  --mbc:var(--mv-a); --mbc2:var(--mv-b);
+  color:var(--mv-a) !important; border:1px solid var(--mv-a) !important;
+  border-radius:var(--mv-tab-r,var(--mv-r)) !important;
+  text-shadow:none !important; background:var(--mv-glass) !important;
+  box-shadow:inset 0 0 12px -4px var(--mv-edge) !important;
+  font:700 11px/1 var(--ms-font) !important;
+  padding-inline:12px; height:29px;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-chip .tier { white-space:nowrap; display:inline-block; vertical-align:middle; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-tbs .slots { align-self:stretch; height:auto; min-height:var(--hs-bg,34px); }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauge:not(.stages) .bar:has(.pct) { min-height:12px; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauge:not(.stages) .bar .pct { top:0; font:600 9px/10px var(--ms-font); }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauge .top .nm { font:700 10px/1 var(--ms-font); letter-spacing:.06em; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip > :is(b,input,select) { font-size:calc(14px * var(--hs-f,1)); }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip > b.lvv { font-size:calc(17px * var(--hs-f,1)); }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip.slots.over { border-color:var(--ms-warn); }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip.slots.over > :is(b,i) { color:var(--ms-warn); }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauges .ms-gauge:is(.warn,.crit) { border-color:var(--c); }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-stats .ms-stat.mode-card .ms-stat-h span { overflow-wrap:anywhere; white-space:normal; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-stats .ms-stat.mode-card .ms-stat-h .tier { max-width:42%; overflow-wrap:anywhere; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-stats-foot small { font:600 10px/1.2 var(--ms-font); letter-spacing:.12em; color:var(--ms-dim); }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip > b > em { white-space:normal; line-height:1.2; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-namerow > a:focus-visible,
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-stat-v :focus-visible { outline:2px solid var(--mv-b); outline-offset:1px; }
+
+/* Les signatures graphiques reposent sur les mêmes données de jeu. */
+:is(.ms-sheet.ms-character[data-ms-mv="gold"][data-ms-mv="gold"], .ms-dispapp .sd-th[data-mv-theme="gold"]) {
+  --mv-depth:inset 0 0 0 3px var(--ms-panel),inset 0 0 0 4px var(--mv-edge);
+  --mv-motif:linear-gradient(90deg,transparent 47%,#ffe8ae0a 50%,transparent 53%);
+  --mv-nums:"Cinzel";
+}
+:is(.ms-sheet.ms-character[data-ms-mv="crimson"][data-ms-mv="crimson"], .ms-dispapp .sd-th[data-mv-theme="crimson"]) {
+  --mv-pic-cut:polygon(5% 1%,100% 0,97% 99%,0 100%);
+  --mv-cut:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);
+  --mv-tab-cut:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+  --mv-motif:linear-gradient(117deg,transparent 61%,#ff684309 61% 66%,transparent 66% 67%,#ff684315 67% 69%,transparent 69%);
+  --mv-pm:1px;
+}
+:is(.ms-sheet.ms-character[data-ms-mv="crimson"][data-ms-mv="crimson"], .ms-dispapp .sd-th[data-mv-theme="crimson"]) .ms-wrap:not(.bgm) .ms-namerow::before { padding:3px 4px 3px 32px; background:var(--mv-seal) 2px 50%/22px no-repeat,linear-gradient(100deg,#921e16,transparent 80%); color:#fff1dc; }
+:is(.ms-sheet.ms-character[data-ms-mv="mono"][data-ms-mv="mono"], .ms-dispapp .sd-th[data-mv-theme="mono"]) {
+  --mv-pic-cut:polygon(0 4%,100% 0,100% 96%,0 100%); --mv-pm:0;
+  --mv-tab-cut:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);
+}
+/* encre : tout passe en gris, sauf les jauges en alerte (basse, critique, à terre), qui gardent leur couleur pour rester lisibles */
+.ms-sheet.ms-character[data-ms-mv="mono"][data-ms-mv="mono"] .ms-wrap:not(.bgm) > .ms-head :is(.ms-pic img, .ms-rankbox, .ms-rows, .ms-xp, .ms-menu-btn, .ms-gauge:not(.warn, .crit, .empty)) { filter:grayscale(1) !important; }
+:is(.ms-sheet.ms-character[data-ms-mv="mono"][data-ms-mv="mono"], .ms-dispapp .sd-th[data-mv-theme="mono"]) .ms-wrap:not(.bgm) .ms-namerow .ms-name { text-transform:uppercase; font-style:italic !important; letter-spacing:.045em; }
+:is(.ms-sheet.ms-character[data-ms-mv="mono"][data-ms-mv="mono"], .ms-dispapp .sd-th[data-mv-theme="mono"]) .window-content .ms-wrap .ms-stats .ms-stat.mode-card {
+  background:linear-gradient(135deg,#fffdfa 20%,#fffdfa90 48%,transparent 100%),radial-gradient(#0003 .8px,transparent 1px) 0 0/4px 4px,#efede8;
+  --tone:#111017; --ms-tx:#111017; --ms-dim:#22232a; --ms-bd2:#646368;
+  border:2px solid #fff; box-shadow:inset 0 0 0 2px #151519;
+}
+:is(.ms-sheet.ms-character[data-ms-mv="mono"][data-ms-mv="mono"], .ms-dispapp .sd-th[data-mv-theme="mono"]) .window-content .ms-wrap .ms-stats .ms-stat.mode-card :is(.ms-stat-h,.ms-stat-v input,.ms-pm) { color:#141417; font-style:italic; font-weight:800; }
+:is(.ms-sheet.ms-character[data-ms-mv="w-cordelia"][data-ms-mv="w-cordelia"], .ms-dispapp .sd-th[data-mv-theme="w-cordelia"]) {
+  --mv-tab-r:14px 2px; --mv-pm:10px 2px;
+  --mv-motif:radial-gradient(ellipse 75px 42px at 85% 102%,transparent 98%,#98f3c125 99%,transparent 102%),radial-gradient(ellipse 65px 34px at 87% 102%,transparent 98%,#ffe19530 99%,transparent 102%);
+}
+:is(.ms-sheet.ms-character[data-ms-mv="w-eryndor"][data-ms-mv="w-eryndor"], .ms-dispapp .sd-th[data-mv-theme="w-eryndor"]) {
+  --mv-pic-cut:polygon(50% 0,83% 8%,100% 25%,100% 100%,0 100%,0 25%,17% 8%);
+  --mv-pm:5px 0;
+  --mv-motif:conic-gradient(from 156deg at 50% 0,transparent 0deg,#ff85a415 0deg 12deg,transparent 12deg 36deg,#ff85a415 36deg 48deg,transparent 48deg);
+  --mv-cut:polygon(0 0,100% 0,100% 92%,50% 100%,0 92%);
+}
+:is(.ms-sheet.ms-character[data-ms-mv="w-hyperion"][data-ms-mv="w-hyperion"], .ms-dispapp .sd-th[data-mv-theme="w-hyperion"]) {
+  --mv-tab-r:18px; --mv-nums:"Exo 2";
+  --mv-motif:radial-gradient(ellipse 70% 45% at 20% 133%,#a8d7ff21 98%,transparent 100%),radial-gradient(ellipse 70% 45% at 80% 130%,#ffce981c 98%,transparent 100%);
+}
+:is(.ms-sheet.ms-character[data-ms-mv="w-andromeda"][data-ms-mv="w-andromeda"], .ms-dispapp .sd-th[data-mv-theme="w-andromeda"]) {
+  --mv-tab-r:18px;
+  --mv-motif:repeating-radial-gradient(ellipse 120px 55px at 103% 150%,transparent 0 12px,#71f1ee11 12.5px 13px,transparent 14px 18px);
+}
+:is(.ms-sheet.ms-character[data-ms-mv="w-eos"][data-ms-mv="w-eos"], .ms-dispapp .sd-th[data-mv-theme="w-eos"]) {
+  --mv-tab-r:2px; --mv-nums:"Cinzel";
+  --mv-motif:radial-gradient(circle at 5px 6px,#ffbe74 1px,transparent 1.5px),radial-gradient(circle at calc(100% - 5px) 6px,#ffbe74 1px,transparent 1.5px);
+  --mv-depth:inset 0 -3px #ffbe7421;
+}
+:is(.ms-sheet.ms-character[data-ms-mv="w-clockwork"][data-ms-mv="w-clockwork"], .ms-dispapp .sd-th[data-mv-theme="w-clockwork"]) {
+  --mv-motif:repeating-conic-gradient(from 45deg at 90% 100%,transparent 0 10deg,#ffc09009 10deg 15deg);
+  --mv-depth:inset 0 0 0 2px #0006,inset 0 -4px #ffc09022; --mv-pm:5px;
+  --mv-nums:"Share Tech Mono";
+}
+:is(.ms-sheet.ms-character[data-ms-mv="orv-violet"][data-ms-mv="orv-violet"], .ms-dispapp .sd-th[data-mv-theme="orv-violet"]) {
+  --mv-motif:radial-gradient(circle at 50% 84%,transparent 36px,#c595ff35 37px,transparent 38px 41px,#c595ff19 42px,transparent 43px);
+  --mv-tab-r:3px 15px; --mv-nums:"Cinzel";
+}
+:is(.ms-sheet.ms-character[data-ms-mv="solo-neon"][data-ms-mv="solo-neon"], .ms-dispapp .sd-th[data-mv-theme="solo-neon"]) {
+  --mv-cut:var(--mv-notches); --mv-pic-cut:var(--mv-notches);
+  --mv-pm:4px; --mv-tab-cut:var(--mv-notches);
+  --mv-motif:linear-gradient(130deg,transparent 65%,#5ed2ff12 65% 76%,transparent 76% 79%,#5ed2ff0f 79%);
+  --mv-depth:inset 3px 0 #62ccff25,inset -3px 0 #62ccff25;
+}
+:is(.ms-sheet.ms-character[data-ms-mv="w-nova"][data-ms-mv="w-nova"], .ms-dispapp .sd-th[data-mv-theme="w-nova"]) {
+  --mv-cut:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);
+  --mv-tab-cut:var(--mv-cut); --mv-pm:2px; --mv-nums:"Rajdhani";
+  --mv-motif:repeating-linear-gradient(0deg,#ff8bd20a 0 1px,transparent 1px 5px);
+  --mv-depth:inset 2px 0 #ff8bd26b,inset 0 -2px #59f2ff6b;
+}
+:is(.ms-sheet.ms-character[data-ms-mv="w-inertia"][data-ms-mv="w-inertia"], .ms-dispapp .sd-th[data-mv-theme="w-inertia"]) {
+  --mv-tab-r:30px; --mv-nums:"Exo 2";
+  --mv-motif:linear-gradient(125deg,#dff4ff14,transparent 60%); --mv-depth:inset 0 1px #fff3;
+}
+:is(.ms-sheet.ms-character[data-ms-mv="w-triangulum"][data-ms-mv="w-triangulum"], .ms-dispapp .sd-th[data-mv-theme="w-triangulum"]) {
+  --mv-pic-cut:polygon(0 0,88% 0,100% 10%,100% 100%,12% 100%,0 90%);
+  --mv-cut:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));
+  --mv-tab-cut:var(--mv-cut); --mv-pm:0;
+  --mv-motif:conic-gradient(from -50deg at 64% 69%,#d3fa6910 0 25deg,transparent 25deg 130deg,#d3fa6910 130deg 155deg,transparent 155deg);
+}
+:is(.ms-sheet.ms-character[data-ms-mv="solo-neon"][data-ms-mv="solo-neon"], .ms-dispapp .sd-th[data-mv-theme="solo-neon"]) .ms-wrap:not(.bgm) .ms-namerow .ms-name,
+:is(.ms-sheet.ms-character[data-ms-mv="w-triangulum"][data-ms-mv="w-triangulum"], .ms-dispapp .sd-th[data-mv-theme="w-triangulum"]) .ms-wrap:not(.bgm) .ms-namerow .ms-name,
+:is(.ms-sheet.ms-character[data-ms-mv="w-clockwork"][data-ms-mv="w-clockwork"], .ms-dispapp .sd-th[data-mv-theme="w-clockwork"]) .ms-wrap:not(.bgm) .ms-namerow .ms-name { text-transform:uppercase; letter-spacing:.045em; }
+
+/* Réglage MJ > Style. Le bouton radio est accessible au clavier. */
+.ms-sheet.ms-progapp.ms-dispapp .pg-tiles.sd-themes.sd-mvs { grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:10px; }
+.ms-dispapp.ms-progapp .sd-themes .pg-tile.sd-th[data-mv-theme] {
+  --pc:var(--mv-a); grid-template-columns:1fr; grid-template-rows:auto auto 1fr;
+  background:var(--mv-bg); padding:0 0 10px; gap:4px; overflow:hidden; align-items:start;
+  border:1px solid color-mix(in srgb,var(--mv-a) 30%,var(--mv-bg)); border-radius:8px;
+}
+.ms-dispapp.ms-progapp .sd-themes .pg-tile.sd-th[data-mv-theme] .sd-sw {
+  grid-area:auto; display:block; width:100%; height:clamp(54px,5vw,82px); margin:0 0 4px;
+  border:none; border-radius:0; background:var(--mv-seal) 12px center/26px no-repeat,var(--mv-land) right center/auto 100% no-repeat,var(--mv-bg);
+  box-shadow:none;
+}
+.ms-dispapp.ms-progapp .sd-themes .pg-tile.sd-th[data-mv-theme] .sd-sw > * { display:none; }
+.ms-dispapp.ms-progapp .sd-themes .pg-tile.sd-th[data-mv-theme] :is(b,small) { grid-column:1; padding:0 11px; color:var(--mv-a); white-space:normal; overflow-wrap:anywhere; }
+.ms-dispapp.ms-progapp .sd-themes .pg-tile.sd-th[data-mv-theme] small { color:#d5d9e3; }
+.ms-dispapp.ms-progapp .sd-themes .pg-tile.sd-th[data-mv-theme] input[type=radio] { display:block !important; opacity:0; width:1px; height:1px; }
+.ms-dispapp.ms-progapp .sd-themes .pg-tile.sd-th[data-mv-theme]:is(:focus-within,:hover,:has(input:checked)) {
+  border-color:var(--mv-a); box-shadow:0 0 0 1px var(--mv-a),0 4px 14px #0006;
+}
+.ms-dispapp.ms-progapp .sd-themes .pg-tile.sd-th[data-mv-theme]:has(input:checked)::after {
+  content:"✓"; position:absolute; inset:6px 6px auto auto; font:700 16px/22px sans-serif;
+  text-align:center; width:22px; height:22px; border-radius:50%; color:var(--mv-bg); background:var(--mv-a);
+}
+
+/* Dimensions relatives à la fiche, et non à la résolution de l’écran du MJ. */
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) > .ms-head .ms-namerow { max-width:100%; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-namerow::before { overflow-wrap:anywhere; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip .mq-in { min-width:0; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip:is(.cl,.scl,.bg,.sp,.aw,.ti) > b { max-width:100%; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip > span { flex-shrink:0; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauges .ms-gauge.stages .top { min-height:20px; height:auto; flex-wrap:wrap; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauges .ms-gauge.stages .stg b { white-space:normal; overflow-wrap:anywhere; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauges .ms-gauge .top .pm { flex-shrink:0; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-tabs .ms-tcnt { text-shadow:none; box-shadow:none; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-body .ms-band .sys:empty { display:none; }
+@container ms-id (max-width:475px) {
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) > .ms-head .ms-namerow { width:100%; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-namerow::before { letter-spacing:.075em; font-size:10px; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-namerow .ms-name { font-size:clamp(15px,4.7cqi,21px) !important; height:32px !important; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip > b { padding-inline:0; }
+}
+@container ms (max-width:860px) {
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-stats.cols:is(.cols-5,.cols-6,.cols-7,.cols-8) {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,134px),1fr)) !important;
+  }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-qa.qa-empty .qa-hint { display:none; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-qa.qa-empty .qa-lb { margin-right:auto; }
+}
+@container ms-id (min-width:416px) and (max-width:626px) {
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauges:has(> :nth-child(3):last-child) > :nth-child(3) { grid-column:1/-1; }
+}
+@container ms (max-width:640px) {
+  .ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap:not(.bgm) > .ms-head {
+    flex-direction:column; gap:9px; padding:10px 12px;
+    --mv-h:147px; background-size:100% var(--mv-h),100% var(--mv-h),auto var(--mv-h);
+  }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-portrait {
+    display:grid; grid-template-columns:auto minmax(0,100px); grid-template-rows:auto 1fr;
+    max-width:64%; width:auto; align-items:start; gap:7px;
+  }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-pic { grid-row:1/3; max-width:25cqw; max-height:130px; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-portrait .ms-frame-bar { width:100%; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-portrait .ms-frame-bar select { width:100%; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-idblock { flex:none; width:100%; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) > .ms-head .ms-namerow { width:100%; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-mid { flex:none; min-height:auto; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-mid > .ms-body { overflow:visible; min-height:auto; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-stats-foot { flex-wrap:wrap; padding-inline:8px; gap:10px; background-image:none; }
+}
+@container ms (max-width:480px) {
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-namerow { gap:3px 4px; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-namerow .ms-menu-btn.mbt { padding-inline:6px; min-width:0; letter-spacing:.06em; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-stats.cols { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-qa.qa-empty { flex-wrap:wrap; gap:4px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap *, .ms-sheet.ms-character[data-ms-mv] .ms-wrap *::before,
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap *::after { animation:none !important; transition:none !important; }
+}
+/* Les trois ressources gardent leurs signes et couleurs configurés. */
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-resline .ms-chip.ms-res {
+  box-shadow:inset 2px 0 color-mix(in srgb,var(--c) 55%,transparent) !important;
+  border-color:color-mix(in srgb,var(--c) 30%,var(--mv-bg)) !important;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-resline .ms-chip.ms-res input {
+  font:700 calc(16px * var(--hs-f,1))/1.2 "Rajdhani",sans-serif !important;
+  color:color-mix(in srgb,var(--c) 70%,white) !important; height:100%; min-height:20px; max-height:29px;
+  text-shadow:none !important; box-shadow:none !important; border:1px solid transparent !important;
+  padding-inline:6px; background:#0003 !important; text-align:right;
+}
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-resline .ms-chip.ms-res input:focus { border-color:var(--c) !important; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-resline .ms-chip.ms-res:focus-within { outline:1px solid var(--c); }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-rows .ms-chip:is(.cl,.scl,.bg,.sp,.aw,.ti) > b { text-align:left; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip.ti b .mq { text-align:left; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-chip.slots > b { text-align:left; }
+@container ms (min-width:880px) {
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) > .ms-head .ms-namerow { min-height:clamp(83px,9cqw,118px); }
+}
+@container ms (max-height:780px) and (min-width:880px) {
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) > .ms-head .ms-namerow { min-height:70px; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-idblock { gap:3px; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows { gap:4px 6px; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauges { margin-top:3px; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-xp { margin-top:3px; }
+}
+/* Le cadre décoratif natif du bouton de palier déborde de 5 px. */
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-namerow .ms-menu-btn.mbt { margin-inline-end:7px; }
+
+/* États métiers et teintes qui priment sur les variantes historiques. */
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap .ms-qa { --qa-c:var(--mv-a); }
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap .ms-stats .ms-stat.mode-card .ms-stat-v .ms-pm.broke {
+  color:var(--ms-warn); border-color:var(--ms-warn);
+}
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap .ms-stats .ms-stat.mode-card.locked { filter:saturate(.25) brightness(.84); }
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap .ms-gauges .ms-gauge.warn { border-color:var(--warn,#ffb347); }
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap .ms-gauges .ms-gauge:is(.crit,.empty) { border-color:var(--crit,#ff4d5e); }
+:is(.ms-sheet.ms-character[data-ms-mv="w-triangulum"][data-ms-mv="w-triangulum"], .ms-dispapp .sd-th[data-mv-theme="w-triangulum"]) .window-content .ms-wrap:not(.bgm) .ms-rows .ms-chip:not(.ms-res) {
+  background:linear-gradient(112deg,#253523e6,#0b1718f7);
+  border-color:var(--ms-bd2);
+}
+:is(.ms-sheet.ms-character[data-ms-mv="w-inertia"][data-ms-mv="w-inertia"], .ms-dispapp .sd-th[data-mv-theme="w-inertia"]) .window-content .ms-wrap:not(.bgm) .ms-rows .ms-chip:not(.ms-res) {
+  background:linear-gradient(115deg,#20374cde,#0d1d2ee6);
+  border-color:#caecff42;
+}
+:is(.ms-sheet.ms-character[data-ms-mv="mono"][data-ms-mv="mono"], .ms-dispapp .sd-th[data-mv-theme="mono"]) .window-content .ms-wrap .ms-tabs .ms-tcnt { filter:grayscale(1); }
+
+
+/* Contrôles de jauge sur une seconde ligne quand le contenu devient trop large.
+   Les jauges narratives à segments conservent leur propre mise en page. */
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauges .ms-gauge:not(.stages) {
+  container: mv-gauge / inline-size;
+}
+@container mv-gauge (max-width: 290px) {
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauge:not(.stages) .top:is(:has(.st:not(:empty)),:has(input.mx)) {
+    display:grid;
+    grid-template-columns:30px minmax(0,1fr) auto minmax(0,1fr) 30px;
+    align-items:center;
+    height:auto;
+    min-height:20px;
+    gap:4px;
+    padding-block:2px;
+  }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauge:not(.stages) .top > .ic { grid-area:1/1; justify-self:center; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauge:not(.stages) .top > .nm { grid-area:1/2; min-width:0; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauge:not(.stages) .top > .st {
+    grid-area:1/3/2/6; justify-self:end; white-space:normal; line-height:1.2;
+    font:700 10px/1.2 var(--ms-font); letter-spacing:.06em;
+  }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauge:not(.stages) .top > .pm:first-of-type { grid-area:2/1; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauge:not(.stages) .top > input.ms-rel { grid-area:2/2; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauge:not(.stages) .top > em { grid-area:2/3; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauge:not(.stages) .top > .mx { grid-area:2/4; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauge:not(.stages) .top > .pm:last-of-type { grid-area:2/5; }
+  .ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauge:not(.stages) .top > input { min-width:0; max-width:100%; justify-self:center; }
+}
+
+/* ═══ Raccords avec les évolutions 1.67 à 1.78 ═══ */
+/* petites fenêtres ouvertes depuis la fiche (rang, classes, sacs, titres, armoire…) : même palette que l'univers */
+.ms-themed[data-ms-mv="gold"][data-ms-mv] { --mv-bg:#091923; --mv-a:#ffda88; --mv-b:#7adecf; --ms-title:"Cinzel", "Exo 2", sans-serif; }
+.ms-themed[data-ms-mv="crimson"][data-ms-mv] { --mv-bg:#160f15; --mv-a:#ff856b; --mv-b:#ffca91; --ms-title:"Cinzel", "Exo 2", sans-serif; }
+.ms-themed[data-ms-mv="mono"][data-ms-mv] { --mv-bg:#101013; --mv-a:#fcfbf2; --mv-b:#c3c4c6; --ms-title:"Rajdhani", "Exo 2", sans-serif; }
+.ms-themed[data-ms-mv="w-cordelia"][data-ms-mv] { --mv-bg:#081c1b; --mv-a:#98f3c1; --mv-b:#ffe195; --ms-title:"Cinzel", "Exo 2", sans-serif; }
+.ms-themed[data-ms-mv="w-eryndor"][data-ms-mv] { --mv-bg:#180d1c; --mv-a:#ff85a4; --mv-b:#e6b1f8; --ms-title:"Cinzel", "Exo 2", sans-serif; }
+.ms-themed[data-ms-mv="w-hyperion"][data-ms-mv] { --mv-bg:#101b33; --mv-a:#a8d7ff; --mv-b:#ffce98; --ms-title:"Josefin Sans", "Exo 2", sans-serif; }
+.ms-themed[data-ms-mv="w-andromeda"][data-ms-mv] { --mv-bg:#081922; --mv-a:#71f1ee; --mv-b:#b9b4ff; --ms-title:"Cinzel", "Exo 2", sans-serif; }
+.ms-themed[data-ms-mv="w-eos"][data-ms-mv] { --mv-bg:#191419; --mv-a:#ffbe74; --mv-b:#ffebc2; --ms-title:"Cinzel", "Exo 2", sans-serif; }
+.ms-themed[data-ms-mv="w-clockwork"][data-ms-mv] { --mv-bg:#1c1513; --mv-a:#ffc090; --mv-b:#95e4d8; --ms-title:"Rajdhani", "Exo 2", sans-serif; }
+.ms-themed[data-ms-mv="orv-violet"][data-ms-mv] { --mv-bg:#120e24; --mv-a:#d6afff; --mv-b:#8fbaff; --ms-title:"Cinzel", "Exo 2", sans-serif; }
+.ms-themed[data-ms-mv="solo-neon"][data-ms-mv] { --mv-bg:#071227; --mv-a:#62ccff; --mv-b:#9fa9ff; --ms-title:"Rajdhani", "Exo 2", sans-serif; }
+.ms-themed[data-ms-mv="w-nova"][data-ms-mv] { --mv-bg:#140f24; --mv-a:#ff8bd2; --mv-b:#59f2ff; --ms-title:"Orbitron", "Exo 2", sans-serif; }
+.ms-themed[data-ms-mv="w-inertia"][data-ms-mv] { --mv-bg:#0c1826; --mv-a:#caecff; --mv-b:#6cdefa; --ms-title:"Exo 2", "Exo 2", sans-serif; }
+.ms-themed[data-ms-mv="w-triangulum"][data-ms-mv] { --mv-bg:#0c1919; --mv-a:#d3fa69; --mv-b:#71efbc; --ms-title:"Rajdhani", "Exo 2", sans-serif; }
+.ms-themed[data-ms-mv]:not(.ms-character) { --ms-bg:var(--mv-bg); --ms-bg2:color-mix(in srgb,var(--mv-bg) 96%,var(--mv-b)); --ms-panel:color-mix(in srgb,var(--mv-bg) 94%,var(--mv-a)); --ms-panel2:color-mix(in srgb,var(--mv-bg) 90%,var(--mv-a)); --ms-bd:color-mix(in srgb,var(--mv-a) 19%,var(--mv-bg)); --ms-bd2:color-mix(in srgb,var(--mv-a) 38%,var(--mv-bg)); --ms-acc:var(--mv-a); --ms-acc2:var(--mv-b); --ms-dim:color-mix(in srgb,var(--mv-b) 16%,#c2c8d3); --ms-tx:color-mix(in srgb,var(--mv-a) 13%,white); --ms-font:"Exo 2",sans-serif; }
+/* polices choisies dans Paramètres › Polices (1.77) : elles passent avant celles de l'univers */
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap.ms-wrap.ms-wrap.nf .ms-namerow .ms-name { font-family:var(--ms-name-font) !important; }
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap.ms-wrap.tf > .ms-tabs a { font-family:var(--ms-tab-font) !important; }
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap.ms-wrap.ms-wrap.ms-wrap.ms-wrap.ms-wrap .fxf:not(.bgx-flow),
+.ms-sheet.ms-character[data-ms-mv] .window-content .ms-wrap.ms-wrap.ms-wrap.ms-wrap.ms-wrap.ms-wrap .fxf :not([class*="fa-"], .bgx-flow, .bgx-flow *) { font-family:var(--fx) !important; }
+/* niveau : l'habit de l'univers, avec un filet de la couleur du palier */
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-rows .ms-lvchip { background:linear-gradient(103deg,color-mix(in srgb,var(--mv-a) 14%,var(--mv-bg)),var(--mv-glass)) !important; box-shadow:inset 3px 0 var(--lc,var(--mv-a)) !important; }
+/* prix d'un point de stat : sous le bouton +, sans le toucher */
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-stats .ms-stat.mode-card:has(.ms-stat-cost) { padding-bottom:19px; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap .ms-stats .ms-stat.mode-card .ms-stat-cost { bottom:4px; right:12px; color:var(--ms-dim); opacity:1; }
+.ms-sheet.ms-character[data-ms-mv="w-eryndor"][data-ms-mv] .ms-wrap .ms-stats .ms-stat.mode-card .ms-stat-cost { bottom:9px; } .ms-sheet.ms-character[data-ms-mv="w-eryndor"][data-ms-mv] .ms-wrap .ms-stats .ms-stat.mode-card:has(.ms-stat-cost) { padding-bottom:24px; }
+/* états des jauges : texte net, sans halo */
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauge.stages .stg b { text-shadow:none; }
+.ms-sheet.ms-character[data-ms-mv] .ms-wrap:not(.bgm) .ms-gauge.stages:is(.crit, .empty) .stg b { color:color-mix(in srgb,var(--crit,#ff4d5e) 78%,white); }

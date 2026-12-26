@@ -1,0 +1,284 @@
+/* ═══════ Fiche Manhwa 1.73 — FENÊTRES DE CHOIX (rang, éveil, niveau, classes, sous-classes, sacs, titres, tenues)
+   Une seule direction artistique, tirée du thème de la fiche d'où la fenêtre s'ouvre (themeEl() pose .ms-themed + data-ms-theme) :
+   fond, bords, polices et accent viennent des variables --ms-* du thème. La couleur propre à chaque ligne (rang, classe, rareté)
+   ne sert plus que de repère : un bord, une icône, une lueur légère.
+   Effets GRADUÉS (g0 → g4, posés par gradeOf()) : les lignes du bas sont sobres, la lueur monte avec le palier,
+   le balayage n'existe que sur les deux paliers du haut, les étoiles sur le sommet seulement.
+   Chargée en dernier : elle passe par-dessus wiki.css, central.css et manhwa-sheet.css. ═══════ */
+
+.ms-themed { --pk-r: calc(var(--ms-radius, 4px) + 4px); --pk-line: color-mix(in srgb, var(--ms-acc) 24%, var(--ms-bd)); color: var(--ms-tx); font-family: var(--ms-font); }
+
+/* ── cadre de la fenêtre ── */
+.application.ms-themed { background: var(--ms-bg); border: 1px solid var(--pk-line); box-shadow: 0 18px 50px #000c; color: var(--ms-tx); }
+.application.ms-themed > .window-header { background: var(--ms-bg2); border-bottom: 1px solid var(--ms-bd); font-family: var(--ms-title); font-size: 12px; letter-spacing: .08em; color: var(--ms-tx); }
+.application.ms-themed > .window-content { color: var(--ms-tx);
+  background: var(--ms-grain), radial-gradient(70% 46% at 0% 0%, color-mix(in srgb, var(--ms-acc) 13%, transparent), transparent 72%), linear-gradient(180deg, var(--ms-bg2), var(--ms-bg) 60%) !important; }
+.application.ms-themed > .window-content::before, .application.ms-themed > .window-content::after { content: none !important; }
+.application.ms-themed .form-footer button, .application.ms-themed footer button { height: 36px; border-radius: var(--pk-r); border: 1px solid color-mix(in srgb, var(--ms-acc) 55%, var(--ms-bd)); background: color-mix(in srgb, var(--ms-acc) 12%, var(--ms-panel2)); color: var(--ms-tx); font-family: var(--ms-title); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; box-shadow: none; text-shadow: none; }
+.application.ms-themed .form-footer button:hover, .application.ms-themed footer button:hover { border-color: var(--ms-acc); background: color-mix(in srgb, var(--ms-acc) 22%, var(--ms-panel2)); box-shadow: none; }
+.application.ms-themed .form-footer button i, .application.ms-themed footer button i { color: var(--ms-acc); }
+.ms-themed .ms-mhint { color: var(--ms-dim); font-family: var(--ms-font); }
+
+/* ══════ RANG et ÉVEIL (petite fenêtre accrochée à la fiche) + les mêmes lignes dans la grande fenêtre ══════ */
+.ms-themed.wk-pop { border-radius: calc(var(--pk-r) + 2px); border: 1px solid var(--pk-line); box-shadow: 0 18px 46px #000c; color: var(--ms-tx);
+  background: var(--ms-grain), radial-gradient(90% 40% at 0% 0%, color-mix(in srgb, var(--ms-acc) 13%, transparent), transparent 72%), linear-gradient(180deg, var(--ms-bg2), var(--ms-bg) 60%); }
+.ms-themed.wk-pop > header { padding: 10px 12px; border-bottom: 1px solid var(--ms-bd); font: 700 12px var(--ms-title); letter-spacing: .14em; color: var(--ms-tx); }
+.ms-themed.wk-pop > header b i { color: var(--ms-acc); margin-right: 4px; }
+.ms-themed.wk-pop > header small { color: var(--ms-dim); font-family: var(--ms-font); }
+.ms-themed.wk-pop > header a { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: var(--pk-r); border: 1px solid var(--ms-bd2); color: var(--ms-dim); font-size: 11px; }
+.ms-themed.wk-pop > header a:hover { color: var(--ms-tx); border-color: var(--ms-acc); background: color-mix(in srgb, var(--ms-acc) 14%, transparent); }
+.ms-themed .wk-rows { gap: 6px; }
+.ms-themed.wk-pop .wk-rows { gap: 6px; padding: 10px; }
+
+.ms-themed .wk-rows .wk-rowbar { --k: 5%; --kb: 22%; min-height: 60px; gap: 14px; padding: 6px 14px 6px 10px; border-radius: var(--pk-r);
+  border: 1px solid color-mix(in srgb, var(--c) var(--kb), var(--ms-bd)); box-shadow: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) var(--k), var(--ms-panel2)), var(--ms-panel) 74%); transition: border-color .15s, background .15s; }
+.ms-themed.wk-pop .wk-rows .wk-rowbar { min-height: 46px; gap: 12px; padding: 4px 12px 4px 8px; }
+.ms-themed .wk-rows .wk-rowbar:hover { transform: none; border-color: color-mix(in srgb, var(--c) 78%, var(--ms-bd)); }
+/* paliers : teinte, bord et lueur montent ensemble */
+.ms-themed .wk-rows .wk-row.g1 .wk-rowbar { --k: 9%; --kb: 34%; }
+.ms-themed .wk-rows .wk-row.g2 .wk-rowbar { --k: 14%; --kb: 48%; box-shadow: 0 0 12px -7px var(--c); }
+.ms-themed .wk-rows .wk-row.g3 .wk-rowbar { --k: 20%; --kb: 64%; box-shadow: 0 0 16px -6px var(--c), inset 0 0 18px -12px var(--c); }
+.ms-themed .wk-rows .wk-row.g4 .wk-rowbar { --k: 28%; --kb: 82%; box-shadow: 0 0 22px -5px var(--c), inset 0 0 24px -10px var(--c); }
+.ms-themed .wk-rows .wk-rowbar:hover { box-shadow: 0 0 12px -6px var(--c); }
+.ms-themed .wk-rows .wk-row.g3 .wk-rowbar:hover { box-shadow: 0 0 18px -5px var(--c), inset 0 0 18px -12px var(--c); }
+.ms-themed .wk-rows .wk-row.g4 .wk-rowbar:hover { box-shadow: 0 0 24px -4px var(--c), inset 0 0 24px -10px var(--c); }
+/* balayage (g3, g4) et étoiles (g4) : discrets */
+.ms-themed .wk-shine { background: linear-gradient(105deg, transparent 34%, #ffffff14 46%, #ffffff2e 50%, #ffffff14 54%, transparent 66%) -150% 0 / 60% 100% no-repeat; animation: wkShine 8s ease-in-out infinite; }
+.ms-themed .g4 .wk-shine { animation-duration: 5.5s; }
+.ms-themed .wk-stars { opacity: .5; }
+/* insigne */
+.ms-themed .wk-rows .wk-bdg { width: 46px; height: 46px; filter: none; }
+.ms-themed.wk-pop .wk-rows .wk-bdg { width: 38px; height: 38px; }
+.ms-themed .wk-rows .wk-bdg .ms-rkb { transform: scale(.9); filter: none; }
+.ms-themed.wk-pop .wk-rows .wk-bdg .ms-rkb { transform: scale(.74); }
+.ms-themed .wk-rows .g2 .wk-bdg { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--c) 50%, transparent)); }
+.ms-themed .wk-rows .g3 .wk-bdg { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--c) 70%, transparent)); }
+.ms-themed .wk-rows .g4 .wk-bdg { filter: drop-shadow(0 0 10px var(--c)); }
+.ms-themed .wk-rows .wk-bdg .wk-sun { font-size: 24px; color: var(--c); text-shadow: none; }
+.ms-themed.wk-pop .wk-rows .wk-bdg .wk-sun { font-size: 20px; }
+.ms-themed .wk-rows .wk-bdg em { font: 700 10px var(--ms-font); color: var(--ms-dim); text-shadow: none; right: 0; bottom: 0; }
+.ms-themed .wk-rows .wk-row:not(.g3):not(.g4) .wk-bdg i { animation: none; }
+/* nom */
+.ms-themed .wk-rows .wk-nm b, .ms-themed .wk-rows.wk-aws .wk-nm b { font: 700 19px/1.15 var(--ms-title); letter-spacing: .05em; text-transform: none; color: var(--ms-tx); text-shadow: none; }
+.ms-themed.wk-pop .wk-rows .wk-nm b, .ms-themed.wk-pop .wk-rows.wk-aws .wk-nm b { font-size: 15.5px; }
+.ms-themed .wk-rows .g2 .wk-nm b { color: color-mix(in srgb, var(--c) 22%, #fff); }
+.ms-themed .wk-rows .g3 .wk-nm b { color: #fff; text-shadow: 0 0 10px color-mix(in srgb, var(--c) 55%, transparent); }
+.ms-themed .wk-rows .g4 .wk-nm b { color: #fff; text-shadow: 0 0 12px var(--c); }
+.ms-themed .wk-rows .wk-nm small { font: 600 10.5px var(--ms-font); letter-spacing: .1em; color: var(--ms-dim); }
+/* état actuel, verrou, flèche de détails */
+.ms-themed .wk-rows .wk-row.on .wk-rowbar { border-color: var(--c); box-shadow: inset 3px 0 0 var(--c), 0 0 0 1px var(--c); }
+.ms-themed .wk-rows .wk-row.g3.on .wk-rowbar { box-shadow: inset 3px 0 0 var(--c), 0 0 0 1px var(--c), 0 0 16px -6px var(--c); }
+.ms-themed .wk-rows .wk-row.g4.on .wk-rowbar { box-shadow: inset 3px 0 0 var(--c), 0 0 0 1px var(--c), 0 0 22px -5px var(--c); }
+.ms-themed .wk-cur { padding: 3px 9px; border-radius: 4px; font: 700 10px var(--ms-font); letter-spacing: .1em; color: var(--ms-tx); background: color-mix(in srgb, var(--c) 16%, var(--ms-panel2)); border: 1px solid color-mix(in srgb, var(--c) 65%, transparent); box-shadow: none; }
+.ms-themed .wk-cur i { color: var(--c); }
+.ms-themed .wk-lk { font-size: 14px; color: var(--ms-dim); text-shadow: none; }
+.ms-themed .wk-open { width: 30px; height: 30px; border-radius: var(--pk-r); color: var(--ms-dim); background: transparent; border: 1px solid var(--ms-bd2); box-shadow: none; }
+.ms-themed .wk-open:hover { color: var(--ms-tx); border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.ms-themed .wk-rowdet { margin: -1px 8px 0; padding: 12px; border-radius: 0 0 var(--pk-r) var(--pk-r); border: 1px solid color-mix(in srgb, var(--c) 30%, var(--ms-bd)); border-top: 0; background: var(--ms-bg); box-shadow: none; }
+
+/* ══════ NIVEAUX (paliers repliables) ══════ */
+.ms-themed .wk-tier { border-radius: var(--pk-r); }
+.ms-themed .wk-tier > header { --k: 5%; --kb: 22%; min-height: 50px; gap: 14px; padding: 6px 14px 6px 10px; border-radius: var(--pk-r);
+  border: 1px solid color-mix(in srgb, var(--c) var(--kb), var(--ms-bd)); box-shadow: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) var(--k), var(--ms-panel2)), var(--ms-panel) 74%); }
+.ms-themed .wk-tier.g1 > header { --k: 9%; --kb: 34%; }
+.ms-themed .wk-tier.g2 > header { --k: 14%; --kb: 48%; box-shadow: 0 0 12px -7px var(--c); }
+.ms-themed .wk-tier.g3 > header { --k: 20%; --kb: 64%; box-shadow: 0 0 16px -6px var(--c), inset 0 0 18px -12px var(--c); }
+.ms-themed .wk-tier.g4 > header { --k: 28%; --kb: 82%; box-shadow: 0 0 22px -5px var(--c), inset 0 0 24px -10px var(--c); }
+.ms-themed .wk-tier > header:hover { border-color: color-mix(in srgb, var(--c) 78%, var(--ms-bd)); }
+.ms-themed .wk-tier .wk-tn { width: 34px; height: 34px; clip-path: none; border-radius: var(--pk-r); background: color-mix(in srgb, var(--c) 16%, var(--ms-bg)); border: 1px solid color-mix(in srgb, var(--c) 60%, var(--ms-bd)); font: 700 14px var(--ms-title); color: color-mix(in srgb, var(--c) 40%, #fff); filter: none; }
+.ms-themed .wk-tier > header b { font: 700 17px var(--ms-title); letter-spacing: .06em; text-transform: none; color: var(--ms-tx); text-shadow: none; }
+.ms-themed .wk-tier.g3 > header b { color: #fff; text-shadow: 0 0 10px color-mix(in srgb, var(--c) 55%, transparent); }
+.ms-themed .wk-tier.g4 > header b { color: #fff; text-shadow: 0 0 12px var(--c); }
+.ms-themed .wk-tier > header small { font: 600 10.5px var(--ms-font); letter-spacing: .1em; color: var(--ms-dim); }
+.ms-themed .wk-tier .wk-cv { font-size: 12px; color: var(--ms-dim); text-shadow: none; }
+.ms-themed .wk-tier.cur > header { border-color: var(--c); box-shadow: inset 3px 0 0 var(--c), 0 0 0 1px var(--c); }
+.ms-themed .wk-tier .wk-tbody { padding: 8px 2px 2px; }
+.ms-themed .wk-lvs { gap: 6px !important; }
+.ms-themed .wk-lv { padding: 8px 2px 6px !important; border-radius: var(--pk-r) !important; border: 1px solid var(--ms-bd) !important; background: var(--ms-panel2) !important; box-shadow: none; color: var(--ms-tx) !important; }
+.ms-themed .wk-lv b { font: 700 17px var(--ms-title) !important; color: var(--ms-tx) !important; text-shadow: none !important; }
+.ms-themed .wk-lv small { font: 600 9.5px var(--ms-font) !important; color: var(--ms-dim) !important; }
+.ms-themed .wk-lv:hover { transform: none; border-color: color-mix(in srgb, var(--c) 70%, var(--ms-bd)) !important; box-shadow: none !important; }
+.ms-themed .wk-lv.on { border-color: var(--c) !important; background: color-mix(in srgb, var(--c) 14%, var(--ms-panel2)) !important; box-shadow: 0 0 0 1px var(--c) !important; }
+.ms-themed .wk-lv.on b { color: #fff !important; }
+
+/* ══════ CLASSES et SOUS-CLASSES ══════ */
+.ms-themed .mc-pick { color: var(--ms-tx); }
+.ms-themed .mc-top { background: var(--ms-bg2); border-bottom: 1px solid var(--ms-bd); }
+.ms-themed .mc-q { height: 36px; padding: 0 12px; border-radius: var(--pk-r); border: 1px solid var(--ms-bd2); background: var(--ms-panel2); box-shadow: none; }
+.ms-themed .mc-q > i { color: var(--ms-acc); text-shadow: none; font-size: 13px; }
+.ms-themed .mc-q input { color: var(--ms-tx) !important; font: 500 14px var(--ms-font); letter-spacing: 0; }
+.ms-themed .mc-q:focus-within { border-color: var(--ms-acc); box-shadow: none; }
+.ms-themed .mc-jump a { padding: 3px 10px; border-radius: var(--pk-r); font: 600 12px var(--ms-font); color: var(--ms-tx) !important; background: transparent; border: 1px solid color-mix(in srgb, var(--c) 45%, var(--ms-bd)); box-shadow: none; }
+.ms-themed .mc-jump a:hover { border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); }
+.ms-themed .mc-own { border-radius: var(--pk-r); font: 600 12px var(--ms-font); color: var(--ms-tx) !important; background: var(--ms-panel2); border: 1px solid var(--ms-bd2); box-shadow: none; }
+.ms-themed .mc-own.fav { color: #ffe08a !important; background: color-mix(in srgb, #ffc63d 12%, var(--ms-panel2)); border-color: #ffc63d88; box-shadow: none; }
+.ms-themed .mc-body { background: transparent; }
+.ms-themed .mc-sec { padding: 12px; border-radius: calc(var(--pk-r) + 2px); border: 1px solid color-mix(in srgb, var(--c) 30%, var(--ms-bd)); background: color-mix(in srgb, var(--c) 4%, var(--ms-panel)); box-shadow: none; }
+.ms-themed .mc-sec > header i { font-size: 15px; color: var(--c); filter: none; }
+.ms-themed .mc-sec > header b { font: 700 14px var(--ms-title); letter-spacing: .1em; color: var(--ms-tx); text-shadow: none; }
+.ms-themed .mc-sec > header small { color: var(--ms-dim); font-family: var(--ms-font); }
+
+.ms-themed:is(.pk-cls, .pk-sub) .mc-card { border-radius: var(--pk-r); color: var(--ms-tx) !important; background: var(--ms-panel2) !important; border: 1px solid color-mix(in srgb, var(--c) 30%, var(--ms-bd)) !important; box-shadow: none; filter: none; overflow: visible; }
+.ms-themed:is(.pk-cls, .pk-sub) .mc-card::before { content: none !important; }
+.ms-themed:is(.pk-cls, .pk-sub) .mc-card b { font-family: var(--ms-font); color: var(--ms-tx) !important; background: none; -webkit-background-clip: border-box; background-clip: border-box; text-shadow: none; }
+.ms-themed:is(.pk-cls, .pk-sub) .mc-card > small { color: var(--ms-dim) !important; font-family: var(--ms-font); font-weight: 500; }
+.ms-themed:is(.pk-cls, .pk-sub) .mc-card > i:first-child { color: var(--c); filter: none; }
+.ms-themed:is(.pk-cls, .pk-sub) .mc-card:hover { transform: none; border-color: var(--c) !important; box-shadow: 0 0 10px -5px var(--c); }
+/* sous-classes : une couleur par métier, un léger néon autour, rien d'autre */
+.ms-themed.pk-sub .mc-card { border-color: color-mix(in srgb, var(--c) 50%, var(--ms-bd)) !important; box-shadow: 0 0 10px -6px var(--c); }
+.ms-themed.pk-sub .mc-card:hover { box-shadow: 0 0 12px -4px var(--c); }
+/* classes : base sobre, évoluée un peu teintée, ultime avec une lueur */
+.ms-themed.pk-cls .mc-card.t2 { background: color-mix(in srgb, var(--c) 7%, var(--ms-panel2)) !important; border-color: color-mix(in srgb, var(--c) 48%, var(--ms-bd)) !important; }
+.ms-themed.pk-cls .mc-card.t3 { background: color-mix(in srgb, var(--c) 12%, var(--ms-panel2)) !important; border-color: color-mix(in srgb, var(--c) 72%, var(--ms-bd)) !important; box-shadow: 0 0 12px -6px var(--c); }
+.ms-themed.pk-cls .mc-card.t3 b { color: #fff !important; }
+.ms-themed.pk-cls .mc-card .tb { height: 16px; border-radius: 4px; font: 700 10px var(--ms-title); color: var(--ms-dim); background: transparent; border: 1px solid color-mix(in srgb, var(--c) 45%, var(--ms-bd)); box-shadow: none; }
+.ms-themed.pk-cls .mc-card.t3 .tb { color: #ffe08a; border-color: #ffc63d88; }
+.ms-themed.pk-cls .mc-card .tb i { color: #ffe08a; filter: none; }
+/* possédée, favorite, détails, arbre */
+.ms-themed:is(.pk-cls, .pk-sub) .mc-card.own { background: color-mix(in srgb, var(--c) 15%, var(--ms-panel2)) !important; border-color: var(--c) !important; box-shadow: 0 0 0 1px var(--c) !important; filter: none; }
+.ms-themed:is(.pk-cls, .pk-sub) .mc-card .ck { border-color: color-mix(in srgb, var(--c) 50%, var(--ms-bd2)); box-shadow: none; }
+.ms-themed:is(.pk-cls, .pk-sub) .mc-card.own .ck { background: var(--c); border-color: var(--c); color: var(--ms-bg); box-shadow: none; }
+.ms-themed:is(.pk-cls, .pk-sub) .mc-card.isfav { box-shadow: 0 0 0 1px #ffc63d, 0 0 12px -5px #ffc63d !important; }
+.ms-themed:is(.pk-cls, .pk-sub) .mc-card.isfav .fav { filter: none; }
+.ms-themed:is(.pk-cls, .pk-sub) .mc-card .mc-more { border-radius: 4px; font: 600 10px var(--ms-font); color: var(--ms-dim); background: transparent; border: 1px solid var(--ms-bd2); box-shadow: none; }
+.ms-themed:is(.pk-cls, .pk-sub) .mc-card .mc-more:hover { color: var(--ms-tx); border-color: var(--c); box-shadow: none; }
+.ms-themed:is(.pk-cls, .pk-sub) .mc-card.open { box-shadow: 0 0 0 1px var(--c); }
+.ms-themed:is(.pk-cls, .pk-sub) .mc-card .mc-wiki { border-radius: var(--pk-r) !important; border: 1px solid var(--ms-bd) !important; background: var(--ms-bg) !important; }
+.ms-themed:is(.pk-cls, .pk-sub) .mc-card .mc-wiki > .wk-txt:first-child { border-radius: 4px; border-left: 2px solid var(--c); background: var(--ms-panel); color: var(--ms-tx); font-family: var(--ms-font); }
+.ms-themed .mc-kids { border-left: 1px solid color-mix(in srgb, var(--c) 35%, var(--ms-bd)) !important; box-shadow: none; }
+.ms-themed .mc-kids > .mc-node::before { height: 1px; background: color-mix(in srgb, var(--c) 35%, var(--ms-bd)); box-shadow: none; }
+
+/* ══════ SACS et TITRES ══════ */
+.ms-themed .ms-eqhead { border-bottom: 1px solid var(--ms-bd); color: var(--ms-tx); }
+.ms-themed .ms-eqhead > i { width: 40px !important; height: 40px !important; border-radius: var(--pk-r) !important; font-size: 17px !important; color: var(--ms-acc); background: color-mix(in srgb, var(--ms-acc) 10%, var(--ms-panel2)) !important; border: 1px solid var(--pk-line); box-shadow: none !important; }
+.ms-themed .ms-eqhead > div b { font: 700 15px var(--ms-title) !important; letter-spacing: .06em; color: var(--ms-tx); text-shadow: none; }
+.ms-themed .ms-eqhead small { color: var(--ms-dim); font-family: var(--ms-font); }
+.ms-themed .ms-eqhead .n { border-radius: var(--pk-r); font-family: var(--ms-font); color: var(--ms-tx); background: var(--ms-panel2); border: 1px solid var(--ms-bd2); }
+.ms-themed .ms-eqhead .n b { font-family: var(--ms-font) !important; color: var(--ms-acc); }
+.ms-themed .eq-free { padding: 4px 12px; border-radius: var(--pk-r); font-family: var(--ms-font); border: 1px solid color-mix(in srgb, var(--k) 60%, var(--ms-bd)); background: color-mix(in srgb, var(--k) 10%, var(--ms-panel2)); box-shadow: none; animation: none; color: var(--ms-tx); }
+.ms-themed .eq-free b { font-family: var(--ms-font); text-shadow: none; }
+/* bandeau du favori : plus de balayage */
+.ms-themed .ms-eqfav { border-radius: var(--pk-r); background: color-mix(in srgb, #ffc63d 6%, var(--ms-panel)); border: 1px solid color-mix(in srgb, #ffc63d 42%, var(--ms-bd)); box-shadow: none; }
+.ms-themed .ms-eqfav::after { content: none; }
+.ms-themed .ms-eqfav .fl { font-family: var(--ms-font); color: #ffd870; text-shadow: none; }
+.ms-themed .ms-eqfav .im { border-radius: var(--pk-r); background: var(--ms-bg); border: 1px solid color-mix(in srgb, var(--rc) 55%, var(--ms-bd)); box-shadow: none; }
+.ms-themed .ms-eqfav .tx b { font: 700 17px var(--ms-title) !important; color: var(--ms-tx); text-shadow: none; }
+.ms-themed .ms-eqfav .tx b.none { color: var(--ms-dim); }
+/* lignes : plus de reflet en travers, la couleur du rang reste sur le bord gauche */
+.ms-themed label.ms-eqpick { border-radius: var(--pk-r); background: var(--ms-panel2); border: 1px solid var(--ms-bd); border-left: 3px solid var(--rc) !important; box-shadow: none; }
+.ms-themed label.ms-eqpick::after { content: none; }
+.ms-themed label.ms-eqpick:hover { transform: none; border-color: color-mix(in srgb, var(--rc) 60%, var(--ms-bd)); box-shadow: none; }
+.ms-themed label.ms-eqpick .im { border-radius: var(--pk-r); background: var(--ms-bg) !important; border: 1px solid color-mix(in srgb, var(--rc) 50%, var(--ms-bd)) !important; box-shadow: none; }
+.ms-themed label.ms-eqpick .tx b { font-family: var(--ms-font); color: var(--ms-tx); text-shadow: none; }
+.ms-themed label.ms-eqpick .ck { border-color: var(--ms-bd2); background: var(--ms-bg); }
+.ms-themed label.ms-eqpick.on { border-color: color-mix(in srgb, #3ddc84 65%, var(--ms-bd)); box-shadow: 0 0 0 1px #3ddc8455; }
+.ms-themed label.ms-eqpick.on .ck { color: #04120a; background: #3ddc84; border-color: #3ddc84; box-shadow: none; }
+.ms-themed label.ms-eqpick.isfav { box-shadow: 0 0 0 1px #ffc63d !important; }
+.ms-themed label.ms-eqpick.isfav .fv { filter: none; }
+.ms-themed .eq-rk, .ms-themed .eq-rar, .ms-themed .eq-pill { border-radius: 4px; font-family: var(--ms-font); box-shadow: none; text-shadow: none !important; }
+.ms-themed .eq-rk { background: color-mix(in srgb, var(--k) 14%, var(--ms-panel2)) !important; border-color: color-mix(in srgb, var(--k) 60%, var(--ms-bd)); }
+.ms-themed .eq-rar { background: transparent; }
+.ms-themed .eq-pill { border-width: 1px; background: color-mix(in srgb, var(--k) 12%, var(--ms-panel2)); color: var(--ms-tx); }
+.ms-themed .eq-pill i { filter: none; }
+.ms-themed .eq-sub { color: var(--ms-dim); font-family: var(--ms-font); }
+.ms-themed label.ms-eqpick .im .rk, .ms-themed .ms-eqfav .im .rk { border-radius: 4px; box-shadow: none; }
+.ms-themed .ms-eqgrp > header { border-radius: var(--pk-r); border-left: 3px solid var(--gc); background: color-mix(in srgb, var(--gc) 8%, var(--ms-panel)); font-family: var(--ms-title); font-size: 11.5px; color: var(--ms-tx); }
+.ms-themed .ms-eqgrp > header i { text-shadow: none; }
+.ms-themed .ms-eqgrp > header em { color: var(--ms-dim); font-family: var(--ms-font); }
+/* liste des titres équipés (lecture) */
+.ms-themed.ms-titles-dlg .row { border-radius: var(--pk-r); background: var(--ms-panel2); border: 1px solid var(--ms-bd); border-left: 3px solid var(--rc); }
+.ms-themed.ms-titles-dlg .row b { color: var(--ms-tx); text-shadow: none; }
+
+
+/* ═══════ 1.74 ═══════ */
+/* rangs : l'écusson (44 × 50) est plus grand que sa case ; la grille le posait en haut à gauche de la case (3 px à droite, 6 px trop bas) → centré */
+.wk-rows .wk-bdg { place-content: center; }
+/* « Révélé à » : un œil dans le coin de la carte (MJ) — gris barré = caché, ambre + nombre = en partie, vert = tous */
+.mc-card.gm-hid::after { content: none; }
+.mc-card .rv-btn { position: absolute; left: 4px; top: 4px; z-index: 3; display: inline-flex; align-items: center; gap: 3px; height: 18px; min-width: 20px; padding: 0 4px; justify-content: center; border-radius: 5px; font-size: 10px; cursor: pointer; color: var(--ms-dim, #8ea0c8); background: color-mix(in srgb, var(--ms-bg, #070b18) 80%, transparent); border: 1px solid var(--ms-bd2, #ffffff22); }
+.mc-card .rv-btn em { font: 700 10px var(--ms-font, "Rajdhani", sans-serif); font-style: normal; }
+.mc-card .rv-btn:hover { color: var(--ms-tx, #fff); border-color: var(--ms-acc, #5ee0ff); }
+.mc-card .rv-btn.s-part { color: #ffc63d; border-color: #ffc63d88; } .mc-card .rv-btn.s-all { color: #3ddc84; border-color: #3ddc8488; }
+.mc-card.has-rv { padding-left: 30px; }
+.rv-pop { position: fixed; z-index: 10001; width: 250px; max-height: min(420px, calc(100vh - 16px)); overflow-y: auto; padding: 6px; border-radius: var(--pk-r, 8px); background: var(--ms-bg, #070b18); border: 1px solid var(--pk-line, #5ee0ff44); box-shadow: 0 14px 36px #000c; color: var(--ms-tx, #e8eeff); font-family: var(--ms-font, "Rajdhani", sans-serif); }
+.rv-pop header { display: flex; align-items: baseline; gap: 7px; padding: 4px 6px 7px; border-bottom: 1px solid var(--ms-bd, #ffffff1c); margin-bottom: 4px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+.rv-pop header i { color: var(--ms-acc, #5ee0ff); } .rv-pop header small { margin-left: auto; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ms-dim, #8ea0c8); font-size: 11px; letter-spacing: 0; text-transform: none; }
+.rv-pop h6 { margin: 6px 6px 2px; border: 0; font: 700 10px var(--ms-font, "Rajdhani", sans-serif); letter-spacing: .14em; text-transform: uppercase; color: var(--ms-dim, #8ea0c8); }
+.rv-pop p { margin: 6px; font-size: 12px; color: var(--ms-dim, #8ea0c8); }
+.rv-pop .rv-l { --c: var(--ms-acc, #5ee0ff); display: flex; align-items: center; gap: 8px; padding: 5px 7px; border-radius: 5px; cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--ms-tx, #e8eeff); }
+.rv-pop .rv-l:hover { background: color-mix(in srgb, var(--c) 14%, transparent); }
+.rv-pop .rv-l i { width: 15px; text-align: center; color: var(--c); } .rv-pop .rv-l .bx { color: var(--ms-dim, #8ea0c8); font-size: 15px; }
+.rv-pop .rv-l.on .bx { color: #3ddc84; }
+.rv-pop.all .rv-l:not([data-rev="all"]) { opacity: .55; cursor: default; }
+/* sous-classes : plus de panneau de détail (la description est sur la carte) → toutes les cartes d'une rangée gardent la même hauteur */
+.ms-themed.pk-sub .mc-card > small { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+/* classes : le détail n'est plus que la description */
+.ms-themed.pk-cls .mc-card .mc-wiki > .wk-txt:only-child { margin: 0; border-radius: var(--pk-r); }
+
+/* ═══════ 1.78 — EN-TÊTE : NOMS LONGS EN ENTIER (classes posées par fitHead, seulement sur les cases dont le nom ne tient pas) ═══════
+   D'après une proposition de GPT (26/12/2026). Une fiche aux noms courts garde exactement son en-tête d'avant. */
+.ms-wrap .ms-head .ms-rows .ms-chip.long { height: auto; min-height: var(--hs-aw, 34px); padding-top: 4px; padding-bottom: 4px; align-items: center; }
+.ms-wrap .ms-head .ms-rows .ms-chip.long > b { height: auto !important; min-height: 26px; min-width: 0; padding-top: 3px !important; padding-bottom: 3px !important; line-height: 1.25 !important; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
+.ms-wrap .ms-head .ms-rows .ms-chip:is(.cl, .scl).long > b { display: block; } .ms-wrap .ms-head .ms-rows .ms-chip.long .tier { margin-left: .4em; }
+.ms-wrap .ms-head .ms-rows .ms-chip.long :is(.mq, .mq-in) { overflow: visible; white-space: normal; overflow-wrap: anywhere; max-width: 100%; line-height: 1.25; animation: none; transform: none; }
+/* case étroite : le nom passe sous son libellé et prend toute la largeur */
+.ms-wrap .ms-head .ms-rows .ms-chip.long.stack { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 8px; }
+.ms-wrap .ms-head .ms-rows .ms-chip.long.stack > b { grid-area: 2 / 1 / 3 / -1; width: 100%; overflow-wrap: anywhere; } .ms-wrap .ms-head .ms-rows .ms-chip.long.stack > .ms-more { grid-area: 1 / 3; }
+
+/* ═══════ 1.77 (rangé ici en 1.78 : un nouveau fichier de style ne se charge qu'au redémarrage du monde) — ARMOIRE : tenues en volets pliés, un seul ouvert. Couleurs, polices et bords viennent du thème de la fiche (.ms-themed). */
+.ms-themed.ms-outfits > .window-content { padding: 0; overflow: hidden; }
+.ms-outfits .wd-wrap { display: flex; flex-direction: column; gap: 10px; height: 100%; overflow: auto; padding: 0 14px 12px; color: var(--ms-tx); font-family: var(--ms-font); }
+.ms-outfits .wd-wrap a { text-shadow: none; }
+/* onglets : l'armoire, puis les garde-robes */
+.ms-outfits .wd-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 -14px; padding: 10px 14px 0; max-height: 92px; overflow: auto; scrollbar-width: thin; border-bottom: 1px solid var(--pk-line); background: color-mix(in srgb, var(--ms-bg) 60%, transparent); flex: none; }
+.ms-outfits .wd-tab { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid var(--ms-bd); border-bottom: 0; border-radius: var(--pk-r) var(--pk-r) 0 0; background: var(--ms-panel); color: var(--ms-dim); font-size: 13px; cursor: pointer; }
+.ms-outfits .wd-tab span { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-outfits .wd-tab b { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; opacity: .75; }
+.ms-outfits .wd-tab:hover { color: var(--ms-tx); border-color: color-mix(in srgb, var(--ms-acc) 55%, var(--ms-bd)); }
+.ms-outfits .wd-tab.on { color: var(--ms-tx); background: color-mix(in srgb, var(--ms-acc) 16%, var(--ms-panel2)); border-color: color-mix(in srgb, var(--ms-acc) 60%, var(--ms-bd)); box-shadow: inset 0 2px 0 var(--ms-acc); }
+.ms-outfits .wd-tab.on i { color: var(--ms-acc); } .ms-outfits .wd-tab.new { border-style: dashed; background: none; } .ms-outfits .wd-tab.drop { box-shadow: inset 0 0 0 2px var(--ms-acc); color: var(--ms-tx); }
+/* barre et boutons */
+.ms-outfits .wd-bar, .ms-outfits .r1, .ms-outfits .r2, .ms-outfits .wd-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: none; } .ms-outfits .sp { flex: 1; }
+.ms-outfits .wd-find { display: flex; align-items: center; gap: 8px; width: 210px; height: 32px; padding: 0 10px; border: 1px solid var(--ms-bd); border-radius: var(--pk-r); background: var(--ms-bg); } .ms-outfits .wd-find i { color: var(--ms-dim); font-size: 12px; }
+.ms-outfits .wd-find input { flex: 1; min-width: 0; height: 28px; padding: 0; border: 0 !important; background: none !important; box-shadow: none !important; outline: 0; color: var(--ms-tx) !important; font: 13px var(--ms-font); }
+.ms-outfits .wd-wrap select { width: auto; height: 32px; padding: 0 8px; border: 1px solid var(--ms-bd) !important; border-radius: var(--pk-r); background: var(--ms-bg) !important; color: var(--ms-tx) !important; font: 13px var(--ms-font); } .ms-outfits .wd-wrap select option { background: var(--ms-bg2); color: var(--ms-tx); }
+.ms-outfits .wd-b { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 32px; padding: 0 11px; border: 1px solid var(--ms-bd); border-radius: var(--pk-r); background: var(--ms-panel2); color: var(--ms-tx); font: 600 12.5px var(--ms-font); white-space: nowrap; cursor: pointer; } .ms-outfits .wd-b i { font-size: 11px; color: var(--ms-acc); }
+.ms-outfits .wd-b:hover { border-color: var(--ms-acc); background: color-mix(in srgb, var(--ms-acc) 14%, var(--ms-panel2)); }
+.ms-outfits .wd-b.main { border-color: color-mix(in srgb, var(--ms-acc) 70%, var(--ms-bd)); background: color-mix(in srgb, var(--ms-acc) 22%, var(--ms-panel2)); }
+.ms-outfits .wd-b.wear { min-width: 118px; } .ms-outfits .wd-b.wear.on { background: var(--ms-acc); color: var(--ms-bg); cursor: default; } .ms-outfits .wd-b.wear.on i { color: inherit; }
+.ms-outfits .wd-b.danger:hover { border-color: #ff4d5e; background: #ff4d5e2e; } .ms-outfits .wd-b.danger i { color: #ff7d8a; }
+/* volets */
+.ms-outfits .wd-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.ms-outfits .wd-stage { position: relative; flex: 1; min-height: 200px; overflow: hidden; border-radius: calc(var(--pk-r) + 2px); outline: 0; touch-action: pan-y; } .ms-outfits .wd-stage:focus-visible { box-shadow: 0 0 0 2px var(--ms-acc); }
+.ms-outfits .wd-row { display: flex; gap: 6px; height: 100%; width: max-content; transition: transform .38s cubic-bezier(.3, .8, .3, 1); will-change: transform; }
+.ms-outfits .wd-leaf { position: relative; flex: none; width: var(--fw, 56px); height: 100%; overflow: hidden; border: 1px solid var(--ms-bd); border-radius: var(--pk-r); background: var(--ms-bg); cursor: pointer; transition: width .38s cubic-bezier(.3, .8, .3, 1), border-color .2s; contain: layout paint; }
+.ms-outfits .noan .wd-row, .ms-outfits .noan .wd-leaf, html.ms-anim-off .ms-outfits .wd-row, html.ms-anim-off .ms-outfits .wd-leaf { transition: none; }
+.ms-outfits .wd-leaf.open { width: var(--ow, 380px); cursor: default; border-color: color-mix(in srgb, var(--ms-acc) 65%, var(--ms-bd)); }
+.ms-outfits .wd-leaf:not(.open):hover { border-color: var(--ms-acc); }
+/* l'image garde sa taille ouverte : le volet plié n'en montre que la tranche du milieu */
+.ms-outfits .wd-pic { position: absolute; top: 50%; left: 50%; width: var(--ow, 380px); aspect-ratio: var(--pr, 1); transform: translate(-50%, -50%); overflow: hidden; } .ms-outfits .wd-pic img { display: block; width: 100%; height: 100%; border: 0; transition: filter .3s; }
+.ms-outfits .wd-leaf:not(.open) .wd-pic { filter: brightness(.55) saturate(.8); } .ms-outfits .wd-leaf:not(.open):hover .wd-pic { filter: brightness(.8); }
+.ms-outfits .wd-side { position: absolute; inset: auto 0 0; height: 100%; display: flex; align-items: center; justify-content: flex-start; writing-mode: vertical-rl; text-orientation: sideways; transform: rotate(180deg); padding: 14px 0; background: linear-gradient(0deg, transparent 40%, #000a); transition: opacity .2s; }
+.ms-outfits .wd-side b { max-height: 78%; margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font: 600 13px var(--ms-font); text-shadow: 0 1px 4px #000; }
+.ms-outfits .wd-leaf.open .wd-side { opacity: 0; }
+.ms-outfits .wd-cap { position: absolute; inset: auto 0 0; padding: 40px 16px 12px; display: flex; flex-direction: column; gap: 2px; background: linear-gradient(0deg, #000c, transparent); opacity: 0; transition: opacity .25s; pointer-events: none; } .ms-outfits .wd-leaf.open .wd-cap { opacity: 1; transition-delay: .15s; }
+.ms-outfits .wd-cap b { color: #fff; font: 700 18px var(--ms-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ms-outfits .wd-cap small { color: #dfe6f5; font-size: 12px; white-space: nowrap; }
+.ms-outfits .wd-worn { box-shadow: 0 0 0 2px #0007; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 7px; border-radius: 12px; background: var(--ms-acc); color: var(--ms-bg); font: 700 11px var(--ms-font); white-space: nowrap; } .ms-outfits .wd-worn em { font-style: normal; } .ms-outfits .wd-leaf:not(.open) .wd-worn em { display: none; } .ms-outfits .wd-leaf.open .wd-worn { left: 10px; transform: none; padding: 0 10px; }
+.ms-outfits .wd-leaf.worn { border-color: var(--ms-acc); } .ms-outfits .wd-leaf.drop { box-shadow: inset 0 0 0 3px var(--ms-acc); }
+.ms-outfits .wd-nav { position: absolute; top: 50%; width: 34px; height: 54px; margin-top: -27px; display: grid; place-items: center; border-radius: var(--pk-r); background: #000a; color: #fff; cursor: pointer; } .ms-outfits .wd-nav.l { left: 6px; } .ms-outfits .wd-nav.r { right: 6px; } .ms-outfits .wd-nav:hover { background: var(--ms-acc); color: var(--ms-bg); } .ms-outfits .wd-nav.off { display: none; }
+/* réglette */
+.ms-outfits .wd-rail { display: flex; align-items: center; gap: 12px; flex: none; } .ms-outfits .wd-rail .n { min-width: 52px; text-align: right; font-size: 12px; color: var(--ms-dim); font-variant-numeric: tabular-nums; }
+.ms-outfits .wd-rail input { flex: 1; appearance: none; -webkit-appearance: none; height: 18px; margin: 0; padding: 0; border: 0; background: linear-gradient(90deg, var(--ms-acc) var(--p, 0%), var(--ms-bd) var(--p, 0%)) center / 100% 4px no-repeat !important; box-shadow: none; cursor: pointer; } .ms-outfits .wd-rail input:disabled { opacity: .35; }
+.ms-outfits .wd-rail input::-webkit-slider-runnable-track { background: none; border: 0; box-shadow: none; height: 18px; } .ms-outfits .wd-rail input::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 12px; margin-top: 3px; border: 0; border-radius: 6px; background: var(--ms-acc); box-shadow: 0 0 0 3px var(--ms-bg); }
+.ms-outfits .wd-rail input::-moz-range-track { background: none; } .ms-outfits .wd-rail input::-moz-range-thumb { width: 34px; height: 12px; border: 0; border-radius: 6px; background: var(--ms-acc); }
+/* la tenue ouverte */
+.ms-outfits .wd-info { display: flex; flex-direction: column; gap: 8px; flex: none; }
+.ms-outfits .wd-name { flex: 1; min-width: 160px; height: 34px !important; padding: 0 12px; border: 1px solid var(--ms-bd) !important; border-radius: var(--pk-r); background: var(--ms-bg) !important; color: var(--ms-tx) !important; font: 600 15px var(--ms-font); } .ms-outfits .r1 :is(select, .wd-b) { height: 34px; }
+.ms-outfits .wd-link { display: flex; align-items: center; gap: 9px; min-width: 0; } .ms-outfits .wd-link img { width: 34px; height: 34px; border: 1px solid var(--ms-bd); border-radius: var(--pk-r); object-fit: cover; } .ms-outfits .wd-link > i { width: 34px; height: 34px; display: grid; place-items: center; border: 1px dashed var(--ms-bd); border-radius: var(--pk-r); color: var(--ms-dim); }
+.ms-outfits .wd-link span { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; } .ms-outfits .wd-link small { font-size: 11px; color: var(--ms-dim); } .ms-outfits .wd-link b { max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; } .ms-outfits .wd-link b[data-of] { cursor: pointer; } .ms-outfits .wd-link b[data-of]:hover { color: var(--ms-acc); } .ms-outfits .wd-link em { font-style: normal; font-size: 12px; color: #6fe3a1; white-space: nowrap; }
+.ms-outfits .wd-empty { flex: 1; display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center; border: 1px dashed var(--ms-bd); border-radius: calc(var(--pk-r) + 2px); color: var(--ms-dim); } .ms-outfits .wd-empty i { font-size: 34px; color: var(--ms-acc); } .ms-outfits .wd-empty p { margin: 6px 0 0; font-size: 16px; color: var(--ms-tx); } .ms-outfits .wd-empty small { max-width: 380px; font-size: 12.5px; }
+/* fenêtre d'une garde-robe */
+.ms-wdroom .wd-f { display: flex; flex-direction: column; gap: 5px; font-size: 13px; } .ms-wdroom .wd-icons { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; margin-top: 10px; } .ms-wdroom .wd-icons label { display: grid; place-items: center; height: 36px; border: 1px solid var(--ms-bd); border-radius: var(--pk-r); background: var(--ms-panel2); color: var(--ms-dim); cursor: pointer; }
+.ms-wdroom .wd-icons input { position: absolute; opacity: 0; pointer-events: none; } .ms-wdroom .wd-icons label:has(input:checked) { border-color: var(--ms-acc); color: var(--ms-tx); background: color-mix(in srgb, var(--ms-acc) 20%, var(--ms-panel2)); } .ms-wdroom .wd-icons label:has(input:focus-visible) { outline: 2px solid var(--ms-acc); }

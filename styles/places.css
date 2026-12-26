@@ -1,0 +1,65 @@
+/* Manhwa Sheet 1.69 — lieux d'origine : bouton des fiches et fenêtre de choix (galaxie › système › planète › lune).
+ * Cadre sombre à texte clair, indépendant du thème de Foundry. */
+
+/* ── bouton « Origine » (fiche de personnage, fiche d'objet, modules de la suite) ── */
+.ms-orbtn { --c: #9fb0d4; position: relative; z-index: 2; flex: 1; min-width: 0; width: auto; height: 26px; margin: 0; padding: 0 8px; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; background: #0008; color: #fff; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); border-radius: 2px; font-family: var(--ms-font, inherit); font-weight: 700; font-size: 13.5px; letter-spacing: .04em; line-height: 1; text-align: left; box-shadow: none; text-shadow: none; }
+.ms-orbtn:hover:not(:disabled), .ms-orbtn:focus-visible { border-color: var(--c); box-shadow: 0 0 10px -3px var(--c); background: #000a; outline: none; }
+.ms-orbtn:disabled { cursor: default; opacity: 1; }
+.ms-orbtn:disabled .cv { display: none; }
+.ms-orbtn .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 7px var(--c); }
+.ms-orbtn.none .dot { background: transparent; box-shadow: none; border: 1px solid #ffffff55; }
+.ms-orbtn .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; }
+.ms-orbtn.none .t { color: #ffffff99; }
+.ms-orbtn .cv { flex: none; font-size: 9px; opacity: .6; }
+.ms-rows .ms-chip .ms-orbtn { height: 24px; }
+.ms-f-origin .ms-orbtn { width: 100%; height: 30px; flex: none; }
+.ms-itemwrap .ms-f-origin .ms-orbtn { border: 0; background: transparent; padding: 0 10px; height: 28px; }
+
+/* ── fenêtre de choix ── */
+.application.ms-origin { --opk-bg: #0d1220; --opk-p: #141b2e; --opk-tx: #e8eefc; --opk-dim: #93a1c2; --opk-bd: #2a3554; --opk-acc: #7ad7ff; background: var(--opk-bg); color: var(--opk-tx); border: 1px solid var(--opk-bd); min-width: 380px; min-height: 360px; }
+.application.ms-origin .window-header { background: #080c16; color: var(--opk-tx); border-bottom: 1px solid var(--opk-bd); }
+.application.ms-origin .window-header .window-title { color: var(--opk-tx); }
+.application.ms-origin .window-header button.header-control { color: var(--opk-dim); }
+.application.ms-origin .window-content { background: var(--opk-bg); color: var(--opk-tx); padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.ms-origin .opk { display: flex; flex-direction: column; flex: 1; min-height: 0; height: 100%; font-family: var(--ms-font, "Signika", sans-serif); font-size: 14px; }
+.ms-origin .opk-top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--opk-p); border-bottom: 1px solid var(--opk-bd); color: var(--opk-dim); }
+.ms-origin .opk-top input { flex: 1; min-width: 0; height: 34px; padding: 0 12px; background: #070a13; color: var(--opk-tx); border: 1px solid var(--opk-bd); border-radius: 4px; font-size: 14.5px; font-family: inherit; }
+.ms-origin .opk-top input::placeholder { color: #6c7a9c; }
+.ms-origin .opk-top input:focus { border-color: var(--opk-acc); box-shadow: 0 0 0 1px var(--opk-acc); outline: none; }
+.ms-origin .opk-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 14px 14px; scrollbar-width: thin; scrollbar-color: #3a4870 transparent; }
+.ms-origin .opk-body section[hidden], .ms-origin .opk-kids[hidden], .ms-origin .opk-chip[hidden] { display: none; }
+.ms-origin .opk-body h4 { margin: 12px 0 7px; padding: 0 0 5px; border: 0; border-bottom: 1px solid var(--opk-bd); font-size: 10.5px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--opk-dim); display: flex; align-items: baseline; gap: 10px; }
+.ms-origin .opk-body h4 em { font-family: var(--ms-font, "Signika", sans-serif); font-style: normal; letter-spacing: .02em; text-transform: none; font-weight: 400; font-size: 11.5px; color: #6f7ea3; margin-left: auto; }
+.ms-origin .opk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ms-origin .opk-chip { --c: #7cc4ff; display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px 0 10px; cursor: pointer; color: var(--opk-tx); background: color-mix(in srgb, var(--c) 9%, var(--opk-p)); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); border-radius: 15px; font-weight: 600; font-size: 13.5px; text-decoration: none; user-select: none; }
+.ms-origin .opk-chip:hover { border-color: var(--c); text-shadow: none; }
+.ms-origin .opk-chip.on { background: color-mix(in srgb, var(--c) 26%, var(--opk-p)); border-color: var(--c); box-shadow: 0 0 12px -3px var(--c); color: #fff; }
+.ms-origin .dot { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c, #9fb0d4); box-shadow: 0 0 7px var(--c, #9fb0d4); }
+.ms-origin .opk-row { --c: #9fb0d4; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 2px 8px 2px 2px; cursor: pointer; border: 1px solid transparent; border-radius: 4px; user-select: none; }
+.ms-origin .opk-row:hover { background: #ffffff0d; }
+.ms-origin .opk-row.on { background: color-mix(in srgb, var(--c) 18%, transparent); border-color: color-mix(in srgb, var(--c) 70%, transparent); }
+.ms-origin .opk-cv { flex: none; width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; color: var(--opk-dim); font-size: 10px; border-radius: 3px; text-decoration: none; }
+.ms-origin .opk-cv:hover { background: #ffffff1a; color: #fff; text-shadow: none; }
+.ms-origin .opk-cv.off { visibility: hidden; }
+.ms-origin .opk-cv i { transition: transform .12s; }
+.ms-origin .opk-row.open > .opk-cv i { transform: rotate(90deg); }
+.ms-origin .opk-ic { flex: none; width: 18px; text-align: center; font-size: 12px; color: var(--c); }
+.ms-origin .opk-n { min-width: 0; overflow-wrap: anywhere; color: var(--opk-tx); font-weight: 600; }
+.ms-origin .opk-row.k-gal > .opk-n { font-size: 14.5px; font-weight: 700; }
+.ms-origin .opk-row.k-moon > .opk-n { font-weight: 500; color: #cfd8ee; }
+.ms-origin .opk-tag { flex: none; font-style: normal; font-size: 9.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; padding: 1px 6px; border-radius: 3px; color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); }
+.ms-origin .opk-sub { flex: 1; min-width: 0; text-align: right; font-style: normal; font-size: 11.5px; color: #7483a8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-origin .opk-kids { margin-left: 12px; padding-left: 8px; border-left: 1px solid var(--opk-bd); }
+.ms-origin .opk-empty { margin: 8px 2px; color: var(--opk-dim); font-size: 13px; }
+.ms-origin .opk-foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--opk-p); border-top: 1px solid var(--opk-bd); }
+.ms-origin .opk-cur { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; }
+.ms-origin .opk-cur span { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ms-origin .opk-cur small { font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--opk-dim); }
+.ms-origin .opk-cur b { font-size: 13.5px; color: #fff; overflow-wrap: anywhere; }
+.ms-origin .opk-cur b i { font-size: 8px; opacity: .55; margin: 0 2px; }
+.ms-origin .opk-cur b.none { color: var(--opk-dim); font-weight: 600; }
+.ms-origin .opk-foot button { flex: none; width: auto; height: 34px; padding: 0 14px; margin: 0; cursor: pointer; background: #1b2540; color: var(--opk-tx); border: 1px solid var(--opk-bd); border-radius: 4px; font-family: inherit; font-size: 13.5px; font-weight: 600; box-shadow: none; }
+.ms-origin .opk-foot button:hover { border-color: var(--opk-acc); background: #22305a; }
+.ms-origin .opk-foot button.ok { background: #12506e; border-color: var(--opk-acc); color: #fff; }
+.ms-origin .opk-foot button.ok:hover { background: #17688f; }
+@container (max-width: 430px) { .ms-origin .opk-sub { display: none; } }

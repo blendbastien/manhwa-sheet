@@ -28,7 +28,7 @@
 .ph-bar > a { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; color: var(--ph-acc); flex: none; } .ph-bar > a:hover { background: var(--ph-panel2); }
 .ph-bar.thread img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: top; border: 1px solid var(--ph-line); cursor: pointer; }
 .ph-bar.thread .tt { min-width: 0; display: flex; flex-direction: column; cursor: pointer; } .ph-bar.thread .tt b { font: 700 14px var(--ms-font, sans-serif); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ph-bar.thread .tt small { font-size: 11px; color: var(--ph-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.typ { color: var(--ph-acc) !important; font-style: italic; }
+.ph .typ { color: var(--ph-acc) !important; font-style: italic; }
 
 /* écran verrouillé */
 .ph-lock { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 26px 16px 18px; cursor: pointer; background: linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.45)); }
@@ -47,7 +47,8 @@
 .ph-app { display: flex; flex-direction: column; align-items: center; gap: 6px; } .ph-app small { font-size: 11.5px; color: var(--ph-tx); text-shadow: 0 1px 3px #000a; }
 .ph-app .ic { position: relative; width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; font-size: 22px; color: #fff; background: linear-gradient(150deg, color-mix(in srgb, var(--c) 90%, #fff), color-mix(in srgb, var(--c) 70%, #000)); box-shadow: 0 6px 16px -8px var(--c), inset 0 1px 0 rgba(255,255,255,.35); transition: transform .15s; }
 .ph-app:hover .ic { transform: translateY(-2px) scale(1.04); }
-.bd { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #ff4d5e; color: #fff; font: 800 10.5px/18px var(--ms-font, sans-serif); text-align: center; box-shadow: 0 0 0 2px var(--ph-bg); animation: phBadge .4s cubic-bezier(.2,1.8,.4,1); } .ph-app .bd { position: absolute; top: -5px; right: -5px; }
+/* 1.71.3 : limité au téléphone (un « .bd » global colorait en rouge des éléments d'autres modules) */
+.ph .bd, #ms-ph-toasts .bd { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #ff4d5e; color: #fff; font: 800 10.5px/18px var(--ms-font, sans-serif); text-align: center; box-shadow: 0 0 0 2px var(--ph-bg); animation: phBadge .4s cubic-bezier(.2,1.8,.4,1); } .ph-app .bd { position: absolute; top: -5px; right: -5px; }
 @keyframes phBadge { from { transform: scale(.3); } }
 .ph-dock { margin-top: auto; display: flex; justify-content: center; gap: 22px; padding: 10px; border-radius: 22px; background: rgba(255,255,255,.08); border: 1px solid var(--ph-line); } .ph-dock .ic { width: 48px; height: 48px; border-radius: 14px; font-size: 19px; }
 
@@ -396,3 +397,31 @@ html.ms-anim-off .ph-wallp.lkw::after { animation: none !important; }
 .ph-veil { opacity: var(--wv, .12); } .ph-t-clair .ph-veil:not(.custom) { opacity: calc(.55 + var(--wv, .12) * .6); }
 .ph-winbtn { display: grid; place-items: center; width: 24px; height: 24px; margin-left: 2px; border-radius: 7px; cursor: pointer; color: var(--ph-tx); background: color-mix(in srgb, var(--ph-acc) 18%, transparent); border: 1px solid color-mix(in srgb, var(--ph-acc) 40%, transparent); font-size: 11px; pointer-events: auto; }
 .ph-winbtn:hover { background: var(--ph-acc); color: #fff; box-shadow: 0 0 10px -2px var(--ph-acc); }
+
+/* 1.71 — téléphone du MJ : tous les téléphones et fil des messages reçus par les PNJ */
+.ph-gmgrid:not(.q) .ph-gmph.more, .ph-gmgrid.q .ph-gmph.nomatch { display: none; } .ph-gmnone { grid-column: 1 / -1; display: none; } .ph-gmgrid:not(.q):not(:has(.ph-gmph:not(.more))) .ph-gmnone { display: block; }
+.ph-gmgrid { max-height: 300px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin-bottom: 6px; }
+.ph-gmph { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 6px; border-radius: 12px; background: rgba(20,26,48,.6); border: 1px solid var(--ph-line); cursor: pointer; text-align: center; }
+.ph-gmph:hover, .ph-gmph.on { border-color: var(--ph-acc, #38a8ff); background: rgba(56,168,255,.14); }
+.ph-gmph img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: top; }
+.ph-gmph span { font-size: 11px; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-gmph em { position: absolute; top: 4px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #ff4d5e; color: #fff; font: 800 10px/18px sans-serif; font-style: normal; }
+.ph-gmph i.pnj { position: absolute; top: 4px; left: 6px; font: 700 8px/1 sans-serif; font-style: normal; letter-spacing: .06em; color: var(--ph-dim); }
+.ph-gmfeed { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.ph-gmn { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(20,26,48,.6); border: 1px solid var(--ph-line); cursor: pointer; }
+.ph-gmn:hover { border-color: var(--ph-acc, #38a8ff); }
+.ph-gmn.new { border-left: 3px solid #ff4d5e; }
+.ph-gmn img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; object-position: top; flex: none; }
+.ph-gmn div { flex: 1; min-width: 0; } .ph-gmn b { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ph-gmn b i { font-size: 10px; opacity: .6; margin: 0 2px; }
+.ph-gmn small { display: block; font-size: 11px; color: var(--ph-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph-gmn time { font-size: 10px; color: var(--ph-dim); flex: none; }
+.ph-t-clair .ph-gmph, .ph-t-clair .ph-gmn { background: rgba(255,255,255,.8); }
+
+/* 1.71 — bouton Téléphone flottant (joueurs, sur option) */
+#ms-phone-fab { position: fixed; z-index: 70; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; cursor: grab; background: radial-gradient(circle at 35% 30%, #2a3a6a, #0d1430 70%); border: 1px solid rgba(120,170,255,.45); box-shadow: 0 6px 18px rgba(0,0,0,.55), 0 0 14px rgba(56,168,255,.25); color: #cfe2ff; font-size: 22px; transition: transform .15s ease, box-shadow .15s ease; user-select: none; touch-action: none; }
+#ms-phone-fab:hover { transform: scale(1.07); box-shadow: 0 8px 22px rgba(0,0,0,.6), 0 0 20px rgba(56,168,255,.45); }
+#ms-phone-fab.drag { cursor: grabbing; transform: scale(1.1); }
+#ms-phone-fab em { position: absolute; top: -3px; right: -3px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #ff4d5e; color: #fff; font: 800 11px/20px sans-serif; font-style: normal; text-align: center; box-shadow: 0 0 0 2px #0d1430; }
+#ms-phone-fab.ring { animation: msFabRing .9s ease-in-out infinite; }
+@keyframes msFabRing { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(5deg); } }
+body.lh-immersive #ms-phone-fab, body.immersive #ms-phone-fab { z-index: 9990; }
