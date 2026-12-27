@@ -289,7 +289,10 @@ html.ms-anim-low .anim::after { animation-duration: 12s; } html.ms-anim-low .ms-
 .ms-table .c-act a.eq.on, .ms-eq a.eq.on { background: linear-gradient(135deg, var(--ms-ok2), color-mix(in srgb, var(--ms-ok2) 60%, var(--ms-acc))); color: var(--ms-bg); box-shadow: 0 0 10px -2px var(--ms-ok2); }
 /* equipped tab */
 .ms-eqbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; margin-bottom: 10px; border-radius: 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--ms-ok2) 14%, var(--ms-panel)), var(--ms-panel)); border: 1px solid color-mix(in srgb, var(--ms-ok2) 45%, transparent); }
-.ms-eqbar .big { font-family: var(--ms-title); font-size: 13px; letter-spacing: .18em; text-transform: uppercase; color: var(--ms-ok2); text-shadow: 0 0 10px var(--ms-ok2); display: inline-flex; gap: 8px; align-items: center; } .ms-eqbar .slots { font-size: 12px; color: var(--ms-dim); letter-spacing: .06em; } .ms-eqbar .slots b { color: #fff; font-family: var(--ms-mono); }
+.ms-eqbar .big { font-family: var(--ms-title); font-size: 13px; letter-spacing: .18em; text-transform: uppercase; color: var(--ms-ok2); text-shadow: 0 0 10px var(--ms-ok2); display: inline-flex; gap: 8px; align-items: center; }
+.ms-eqbar .slots { font-size: 12px; color: var(--ms-dim); letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.ms-eqbar .slots b:first-child { font: inherit; }
+.ms-eqbar .slots b:not(:first-child) { color: #fff; font-family: var(--ms-mono); }
 .ms-eqhead { color: var(--tc, var(--ms-acc)); margin: 8px 0 6px; } .ms-eqhead i { margin-right: 4px; } .ms-eqhead small { color: var(--ms-dim); font-family: var(--ms-mono); margin-left: 6px; }
 .ms-eqgrid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); margin-bottom: 8px; }
 .ms-eq { padding: 8px; gap: 10px; background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 8%, var(--ms-panel2)), var(--ms-panel)); border: 1px solid color-mix(in srgb, var(--tc) 35%, var(--ms-bd)); border-left: 3px solid var(--rc); box-shadow: 0 8px 20px -14px #000; }
@@ -1095,10 +1098,10 @@ html.ms-anim-off .ms-subtabs a, html.ms-anim-off .ms-card, html.ms-anim-off .ms-
 .ms-eq-body .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ms-eq-body .meta .slotc { font-family: var(--ms-mono); font-size: 10px; color: var(--ms-dim); border: 1px dashed var(--ms-bd2); padding: 0 5px; border-radius: 3px; font-style: normal; }
 
-/* compteur de places dans l'en-tête */
-.ms-rows .ms-chip.slots { --c: #c9a06a; grid-column: span 3; position: relative; overflow: hidden; }
-.ms-rows .ms-chip.slots b { display: inline-flex; align-items: baseline; gap: 4px; font-family: "Orbitron", "MS Orbitron", sans-serif; }
-.ms-rows .ms-chip.slots b u { text-decoration: none; color: #fff; text-shadow: 0 0 8px var(--c); } 
+/* Places occupées / capacité. Un seul style de chiffres, défini par le thème ou la police du MJ. */
+.ms-rows .ms-chip.slots { --c: #c9a06a; grid-column: span 3; position: relative; overflow: hidden; height: var(--hs-bg, 34px); }
+.ms-rows .ms-chip.slots b { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.ms-rows .ms-chip.slots b u { font: inherit; text-decoration: none; }
 .ms-rows .ms-chip.slots .bar { position: absolute; left: 0; bottom: 0; height: 2px; width: var(--p, 0%); background: linear-gradient(90deg, var(--c), #fff); box-shadow: 0 0 8px var(--c); transition: width .3s; }
 .ms-rows .ms-chip.slots.over { --c: #ff4d5e; } .ms-rows .ms-chip.slots.over b u { animation: ms-breathe 1.4s ease-in-out infinite; }
 .ms-rows .ms-chip.ti, .ms-rows .ms-chip.bg { grid-column: span 3; }
@@ -1144,10 +1147,6 @@ html.ms-anim-off .ms-subtabs a, html.ms-anim-off .ms-card, html.ms-anim-off .ms-
 .ms-stat::before { background: linear-gradient(115deg, transparent 46%, rgba(255,255,255,.025) 52%, transparent 58%); }
 .ms-band::before { background: linear-gradient(115deg, transparent 42%, rgba(255,255,255,.03) 50%, transparent 58%); }
 .ms-subtabs a::before { background: linear-gradient(115deg, transparent 32%, rgba(255,255,255,.07) 45%, rgba(255,255,255,.02) 52%, transparent 60%); }
-/* puce Places : même hauteur et même typo que Sac et Titre */
-.ms-rows .ms-chip.slots { height: var(--hs-bg, 34px); }
-.ms-rows .ms-chip.slots b { font-family: var(--ms-font); font-size: calc(14.5px * var(--hs-f, 1)); height: calc(100% - 8px); align-items: center; }
-.ms-rows .ms-chip.slots b u { font-family: "Orbitron", "MS Orbitron", sans-serif; font-size: calc(13px * var(--hs-f, 1)); }
 
 /* ── Carnet : bouton dans la barre d'onglets ── */
 .ms-tabs .ms-tab-carnet { margin-left: 6px; --tc: var(--ms-warm); border: 1px solid color-mix(in srgb, var(--ms-warm) 45%, transparent); border-bottom: none; border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--ms-warm) 8%, transparent); }
@@ -1155,12 +1154,10 @@ html.ms-anim-off .ms-subtabs a, html.ms-anim-off .ms-card, html.ms-anim-off .ms-
 .ms-tabs .ms-tab-carnet:hover { background: color-mix(in srgb, var(--ms-warm) 18%, transparent); color: #fff; }
 
 /* ═══════════════════════════════════════════════════════════════════
-   1.6.0 — reflets retirés, puce Places en Orbitron, jauges par stades, Carnet en arborescences
+   1.6.0 — reflets retirés, jauges par stades, Carnet en arborescences
    ═══════════════════════════════════════════════════════════════════ */
 /* reflets diagonaux : retirés sur les stats, les bandeaux et les sous-catégories (encore trop visibles) */
 .ms-stat::before, .ms-band::before, .ms-subtabs a::before { content: none !important; display: none !important; }
-/* puce Places : les deux chiffres en Orbitron (le « 6 » était dans la police du corps) */
-.ms-rows .ms-chip.slots b, .ms-rows .ms-chip.slots b u { font-family: "Orbitron", "MS Orbitron", sans-serif; font-size: calc(13px * var(--hs-f, 1)); letter-spacing: .04em; }
 
 /* jauges par stades : dix segments, le stade en toutes lettres, pas de chiffres */
 .ms-gauge.stages { height: auto; min-height: 34px; flex-direction: column; align-items: stretch; gap: 3px; padding: 4px 8px 5px 10px; }

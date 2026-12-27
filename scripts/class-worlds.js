@@ -1,6 +1,6 @@
 /** Les univers de jeu sont indépendants du thème graphique de la fiche. */
 export const WORLDS = {
-  medieval: { name: "Médiéval", icon: "fa-fort-awesome", color: "#ffc873" },
+  medieval: { name: "Médiéval", icon: "fa-chess-rook", color: "#ffc873" },
   modern: { name: "Moderne", icon: "fa-city", color: "#5fdcce" },
   future: { name: "Futuriste", icon: "fa-shuttle-space", color: "#b69aff" },
   custom: { name: "Autres", icon: "fa-pen-nib", color: "#f7a4cc" }

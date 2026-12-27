@@ -120,33 +120,6 @@
 .ms-themed .mc-sec > header b { font: 700 14px var(--ms-title); letter-spacing: .1em; color: var(--ms-tx); text-shadow: none; }
 .ms-themed .mc-sec > header small { color: var(--ms-dim); font-family: var(--ms-font); }
 
-.ms-themed:is(.pk-cls, .pk-sub) .mc-card { border-radius: var(--pk-r); color: var(--ms-tx) !important; background: var(--ms-panel2) !important; border: 1px solid color-mix(in srgb, var(--c) 30%, var(--ms-bd)) !important; box-shadow: none; filter: none; overflow: visible; }
-.ms-themed:is(.pk-cls, .pk-sub) .mc-card::before { content: none !important; }
-.ms-themed:is(.pk-cls, .pk-sub) .mc-card b { font-family: var(--ms-font); color: var(--ms-tx) !important; background: none; -webkit-background-clip: border-box; background-clip: border-box; text-shadow: none; }
-.ms-themed:is(.pk-cls, .pk-sub) .mc-card > small { color: var(--ms-dim) !important; font-family: var(--ms-font); font-weight: 500; }
-.ms-themed:is(.pk-cls, .pk-sub) .mc-card > i:first-child { color: var(--c); filter: none; }
-.ms-themed:is(.pk-cls, .pk-sub) .mc-card:hover { transform: none; border-color: var(--c) !important; box-shadow: 0 0 10px -5px var(--c); }
-/* sous-classes : une couleur par métier, un léger néon autour, rien d'autre */
-.ms-themed.pk-sub .mc-card { border-color: color-mix(in srgb, var(--c) 50%, var(--ms-bd)) !important; box-shadow: 0 0 10px -6px var(--c); }
-.ms-themed.pk-sub .mc-card:hover { box-shadow: 0 0 12px -4px var(--c); }
-/* classes : base sobre, évoluée un peu teintée, ultime avec une lueur */
-.ms-themed.pk-cls .mc-card.t2 { background: color-mix(in srgb, var(--c) 7%, var(--ms-panel2)) !important; border-color: color-mix(in srgb, var(--c) 48%, var(--ms-bd)) !important; }
-.ms-themed.pk-cls .mc-card.t3 { background: color-mix(in srgb, var(--c) 12%, var(--ms-panel2)) !important; border-color: color-mix(in srgb, var(--c) 72%, var(--ms-bd)) !important; box-shadow: 0 0 12px -6px var(--c); }
-.ms-themed.pk-cls .mc-card.t3 b { color: #fff !important; }
-.ms-themed.pk-cls .mc-card .tb { height: 16px; border-radius: 4px; font: 700 10px var(--ms-title); color: var(--ms-dim); background: transparent; border: 1px solid color-mix(in srgb, var(--c) 45%, var(--ms-bd)); box-shadow: none; }
-.ms-themed.pk-cls .mc-card.t3 .tb { color: #ffe08a; border-color: #ffc63d88; }
-.ms-themed.pk-cls .mc-card .tb i { color: #ffe08a; filter: none; }
-/* possédée, favorite, détails, arbre */
-.ms-themed:is(.pk-cls, .pk-sub) .mc-card.own { background: color-mix(in srgb, var(--c) 15%, var(--ms-panel2)) !important; border-color: var(--c) !important; box-shadow: 0 0 0 1px var(--c) !important; filter: none; }
-.ms-themed:is(.pk-cls, .pk-sub) .mc-card .ck { border-color: color-mix(in srgb, var(--c) 50%, var(--ms-bd2)); box-shadow: none; }
-.ms-themed:is(.pk-cls, .pk-sub) .mc-card.own .ck { background: var(--c); border-color: var(--c); color: var(--ms-bg); box-shadow: none; }
-.ms-themed:is(.pk-cls, .pk-sub) .mc-card.isfav { box-shadow: 0 0 0 1px #ffc63d, 0 0 12px -5px #ffc63d !important; }
-.ms-themed:is(.pk-cls, .pk-sub) .mc-card.isfav .fav { filter: none; }
-.ms-themed:is(.pk-cls, .pk-sub) .mc-card .mc-more { border-radius: 4px; font: 600 10px var(--ms-font); color: var(--ms-dim); background: transparent; border: 1px solid var(--ms-bd2); box-shadow: none; }
-.ms-themed:is(.pk-cls, .pk-sub) .mc-card .mc-more:hover { color: var(--ms-tx); border-color: var(--c); box-shadow: none; }
-.ms-themed:is(.pk-cls, .pk-sub) .mc-card.open { box-shadow: 0 0 0 1px var(--c); }
-.ms-themed:is(.pk-cls, .pk-sub) .mc-card .mc-wiki { border-radius: var(--pk-r) !important; border: 1px solid var(--ms-bd) !important; background: var(--ms-bg) !important; }
-.ms-themed:is(.pk-cls, .pk-sub) .mc-card .mc-wiki > .wk-txt:first-child { border-radius: 4px; border-left: 2px solid var(--c); background: var(--ms-panel); color: var(--ms-tx); font-family: var(--ms-font); }
 .ms-themed .mc-kids { border-left: 1px solid color-mix(in srgb, var(--c) 35%, var(--ms-bd)) !important; box-shadow: none; }
 .ms-themed .mc-kids > .mc-node::before { height: 1px; background: color-mix(in srgb, var(--c) 35%, var(--ms-bd)); box-shadow: none; }
 
@@ -212,10 +185,6 @@
 .rv-pop .rv-l i { width: 15px; text-align: center; color: var(--c); } .rv-pop .rv-l .bx { color: var(--ms-dim, #8ea0c8); font-size: 15px; }
 .rv-pop .rv-l.on .bx { color: #3ddc84; }
 .rv-pop.all .rv-l:not([data-rev="all"]) { opacity: .55; cursor: default; }
-/* sous-classes : plus de panneau de détail (la description est sur la carte) → toutes les cartes d'une rangée gardent la même hauteur */
-.ms-themed.pk-sub .mc-card > small { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-/* classes : le détail n'est plus que la description */
-.ms-themed.pk-cls .mc-card .mc-wiki > .wk-txt:only-child { margin: 0; border-radius: var(--pk-r); }
 
 /* ═══════ 1.78 — EN-TÊTE : NOMS LONGS EN ENTIER (classes posées par fitHead, seulement sur les cases dont le nom ne tient pas) ═══════
    D'après une proposition de GPT (26/12/2026). Une fiche aux noms courts garde exactement son en-tête d'avant. */

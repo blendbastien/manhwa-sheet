@@ -51,8 +51,9 @@ try {
     foundry.applications.api.DialogV2.wait = async opts => {
       const el = document.createElement("section");
       el.className = "application " + opts.classes.join(" ");
-      el.style.cssText = "width:100%;height:740px;display:flex";
-      el.innerHTML = opts.content;
+      el.style.cssText = "width:100%;height:740px;display:flex;flex-direction:column";
+      el.innerHTML = '<div class="window-content"><form class="dialog-form"><div class="dialog-content">' + opts.content +
+        '</div><footer class="form-footer"><button type="button">Enregistrer</button></footer></form></div>';
       document.body.append(el);
       opts.render(null, { element: el });
       return new Promise(resolve => { test.close = value => { el.remove(); resolve(value); }; });
@@ -61,12 +62,39 @@ try {
     test.save = async (value = "ok") => { test.close(value); await test.waiting; };
     test.mod = mod;
     settings.classDefs = { perm: "all" };
+    game.settings.set = async (_, key, value) => { settings[key] = value; };
     flags.clsAll.push("clerc");
     test.pick("cls");
   });
   const select = world => page.locator('.mc-worlds button[data-world="' + world + '"]').click();
   const card = id => page.locator('.mc-card[data-id="' + id + '"]');
+  const checkResponsive = async () => {
+    for (const width of [400, 768, 970, 1100]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate(() => document.fonts.ready);
+      const overflow = await page.evaluate(() => {
+        const nodes = document.querySelectorAll(".cx-body,.cx-layout,.cx-tools,.mc-card,.cx-identity,.ce-wrap,.ce-body,.ce-row");
+        return [...nodes].filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className);
+      });
+      assert.deepEqual(overflow, [], "Débordement à " + width + " px");
+    }
+  };
   assert.equal(await page.locator(".mc-card").count(), 60);
+  await checkResponsive();
+  await page.locator('[data-group="warrior"]').click();
+  assert.equal(await page.locator(".cx-trees > .cx-node").count(), 3);
+  assert.equal(await card("barde").count(), 0);
+  await card("gardien").locator("[data-more]").press("Space");
+  assert.equal(await card("gardien").locator(".cx-text").isVisible(), true);
+  assert.equal(await card("gardien").locator(".cx-pick").getAttribute("aria-pressed"), "false");
+  await card("gardien").locator(".cx-reveal").click();
+  await page.locator('.rv-pop [data-rev="all"]').click();
+  assert.equal(await card("gardien").locator(".rv-btn.s-all").count(), 1);
+  await page.locator("[data-q]").fill("Bastion éternel");
+  assert.equal(await page.locator(".mc-card").count(), 5);
+  assert.equal(await page.locator(".rv-pop").count(), 0);
+  await page.locator("[data-q]").fill("");
+  assert.equal(await page.evaluate(() => test.logged.length), 0);
   await select("modern");
   assert.equal(await card("mod-agent").count(), 1);
   await card("mod-infirmier").click();
@@ -80,12 +108,19 @@ try {
   assert.equal(cls, "fut-rocker");
   assert.deepEqual(new Set(clsAll), new Set(["barde", "maison", "clerc", "mod-infirmier", "fut-rocker"]));
   await page.evaluate(() => { game.user.isGM = false; test.settings.classDefs.perm = "gm"; test.pick("cls"); });
+  assert.equal(await page.locator("[data-revbtn]").count(), 0);
+  assert.equal(await card("fut-solo").locator("[data-fav]").isDisabled(), true);
+  assert.match(await card("fut-solo").locator(".cx-text").textContent(), /Pas encore débloquée/);
   await card("fut-solo").click();
   await page.locator('[data-mfav="clerc"]').click();
   await page.evaluate(() => test.save());
   assert.equal(await page.evaluate(() => test.flags.cls), "clerc");
   assert.deepEqual(new Set(await page.evaluate(() => test.flags.clsAll)), new Set(clsAll));
   await page.evaluate(() => { game.user.isGM = true; test.pick("sub"); });
+  await checkResponsive();
+  await page.locator('[data-group="production"]').click();
+  assert.equal(await card("alchimiste").locator(".cx-affinity").textContent().then(s => s.trim()), "Sorcier");
+  assert.equal(await page.locator(".cx-group").count(), 1);
   await select("future");
   await page.locator("[data-q]").fill("rocker");
   assert.equal(await page.locator(".mc-card").count(), 3);
@@ -95,14 +130,30 @@ try {
   await page.evaluate(() => { test.pick("cls"); });
   await page.evaluate(() => test.save());
   assert.equal(await page.evaluate(() => test.logged.length), 2);
+  // Les droits et les prérequis sont réévalués après chaque sélection.
+  await page.evaluate(() => {
+    game.user.isGM = false;
+    test.settings.classDefs.perm = "all";
+    test.settings.reveals.cls.rempart = { all: true };
+    test.pick("cls");
+  });
+  assert.equal(await card("rempart").locator("[data-fav]").isDisabled(), true);
+  await card("gardien").locator(".cx-pick").click();
+  assert.equal(await card("rempart").locator("[data-fav]").isDisabled(), false);
+  await card("rempart").locator("[data-fav]").click();
+  await card("gardien").locator(".cx-pick").click();
+  assert.equal(await card("rempart").locator(".cx-pick").getAttribute("aria-pressed"), "false");
+  await page.evaluate(() => test.save("cancel"));
   // Activation manuelle sur un catalogue MJ antérieur sans écriture sur les acteurs.
   await page.evaluate(async custom => {
     const { settings, mod } = test;
+    game.user.isGM = true;
     settings.classDefs = { perm: "base", classes: custom, untouched: 42 };
-    game.settings.set = async (_, key, value) => { settings[key] = value; };
     foundry.applications.api.DialogV2.confirm = async () => true;
     const editor = new mod.ClassesEditor();
     const target = document.createElement("section");
+    target.className = "application ms-sheet ms-classes-app";
+    target.style.height = "740px";
     document.body.append(target);
     editor.render = async () => editor._replaceHTML(await editor._renderHTML(), target);
     await editor.render();
@@ -119,6 +170,9 @@ try {
   assert.equal(defs.untouched, 42);
   assert.deepEqual(defs.classes.list.slice(0, 2), old.list);
   assert.equal(defs.classes.list.find(c => c.id === "mod-agent-clandestin").world, "future");
+  await checkResponsive();
+  await page.locator('[data-k="sub"]').click();
+  await checkResponsive();
   assert.equal(await page.evaluate(() => test.logged.length), 2);
   assert.deepEqual(errors, []);
   console.log("Classes, lignées, affinités, conservation du catalogue et favoris vérifiés.");

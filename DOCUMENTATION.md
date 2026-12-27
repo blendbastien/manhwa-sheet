@@ -1,5 +1,18 @@
 # Fiche Manhwa pour Foundry VTT 13
 
+## Fiche Manhwa 1.81.0
+
+- **Classes** — Le nouveau bandeau réunit les trois mondes. Chaque lignée relie la classe de base à ses évolutions et à ses classes ultimes. Les filtres isolent un rôle et la recherche conserve toute la lignée. La flèche de chaque carte déplie sa description.
+- **Sous-classes** — Les cartes regroupent nom, description et affinité éventuelle. Filtrez par monde ou catégorie et cliquez sur l’étoile pour choisir la favorite affichée sur la fiche.
+- **Catalogue du MJ** — Les champs de l’éditeur se réorganisent dans les fenêtres étroites. Le MJ conserve les réglages de visibilité depuis l’œil de chaque carte.
+- **Emplacements de sac** — Les places occupées et la capacité utilisent la même typographie dans l’en-tête et dans l’onglet Équipé. Le zéro du thème Éos perd sa barre et son halo.
+
+Aucune migration des personnages ni du catalogue. Les identifiants, les favoris et les autorisations existantes sont conservés.
+
+[Manifeste pour The Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.81.0/system.json) · Foundry VTT 13. Sauvegardez le monde avant installation et relancez-le après la mise à jour.
+
+Vérifications sous Chromium avec Foundry simulé. Le monde de jeu réel n’a pas été ouvert.
+
 ## Fiche Manhwa 1.80.0
 
 - **Navigation.** Quand le MJ masque les statistiques ou vide leur liste, la fiche ouvre le premier onglet visible dans l’ordre choisi. Les onglets restent sur toute la largeur, y compris dans le livre.

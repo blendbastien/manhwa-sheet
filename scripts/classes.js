@@ -105,69 +105,135 @@ async function pickMany(actor, kind) {
     const search = searchKey([c.name, related, known && c.desc, WORLDS[world(c)].name].filter(Boolean).join(" "));
     return [c.id, { known, related, search }];
   }));
+  const catalog = (isSub ? D.cats : D.roles) || {};
+  const groupOf = c => isSub ? c.cat : c.role;
+  const branch = c => children.get(c.id) || [];
+  const title = isSub ? "Sous-classes" : "Classes";
+  let filter = "";
   const card = c => {
     const { known, related } = records.get(c.id);
     const det = known ? esc(c.desc || "") : "Pas encore débloquée par le MJ.";
-    const badge = isSub ? related : D.tiers?.[c.tier];
-    const w = WORLDS[world(c)];
-    return `<a class="mc-card${isSub ? " mc-sub" : ` t${c.tier}`}${gm ? " has-rv" : ""}" data-id="${esc(c.id)}" style="--c:${esc(isSub ? subTone(c) : classTone(c))}">
-      ${fa(c.icon)}<b>${esc(c.name)}</b><small>${isSub ? det : esc(badge || "")}</small>
-      ${active === "all" || related ? `<span class="mc-origin" style="--wc:${w.color}">${active === "all" ? `${fa(w.icon)} ${w.name}` : ""}${related ? `<span title="Affinité indicative">${fa("fa-link")} ${esc(related)}</span>` : ""}</span>` : ""}
-      ${isSub ? "" : `<span class="tb">${["", "I", "II", "III", "IV", "V"][c.tier] || esc(c.tier)}${c.tier >= 3 ? ' <i class="fa-solid fa-crown"></i>' : ""}</span>`}
-      <i class="ck fa-solid fa-check"></i><span class="fav" data-fav title="Afficher sur la fiche"><i class="fa-solid fa-star"></i></span>
-      ${gm ? revealBtn(kind, c.id) : '<i class="lock fa-solid fa-lock"></i>'}
-      ${!isSub && det ? `<span class="mc-more" data-more>Description <i class="fa-solid fa-chevron-down"></i></span><div class="mc-wiki"><div class="wk-txt">${det}</div></div>` : ""}
-    </a>`;
+    const name = esc(c.name), w = WORLDS[world(c)];
+    const tier = isSub ? "" : ["", "I", "II", "III", "IV", "V"][c.tier] || esc(c.tier);
+    return `<article class="mc-card" data-id="${esc(c.id)}" data-tier="${isSub ? "sub" : esc(c.tier)}" style="--c:${esc(isSub ? subTone(c) : classTone(c))}">
+      <button type="button" class="cx-pick" aria-label="${name}" title="${name}">
+        <span class="cx-emblem">${fa(c.icon)}<span class="cx-state"></span></span>
+        <span class="cx-identity">
+          ${isSub ? "" : `<span class="cx-tier">${c.tier >= 3 ? fa("fa-crown") : ""}${tier} · ${esc(D.tiers?.[c.tier] || "")}</span>`}
+          <span class="cx-name">${name}</span>
+          ${active === "all" ? `<span class="cx-world" style="--wc:${w.color}">${fa(w.icon)} ${w.name}</span>` : ""}
+        </span>
+      </button>
+      <div class="cx-actions">
+        <button type="button" data-fav aria-label="Afficher ${name} sur la fiche" title="Afficher sur la fiche">${fa("fa-star")}</button>
+        ${gm ? `<button type="button" class="cx-reveal" aria-label="Visibilité de ${name}" title="Visibilité pour les joueurs">${revealBtn(kind, c.id)}</button>` : ""}
+        ${!isSub && det ? `<button type="button" data-more aria-expanded="false" aria-label="Description de ${name}" title="Description">${fa("fa-chevron-down")}</button>` : ""}
+      </div>
+      ${det ? `<div class="cx-text">${det}</div>` : ""}
+      ${related ? `<div class="cx-affinity" title="Affinité indicative">${fa("fa-link")} ${esc(related)}</div>` : ""}
+    </article>`;
   };
-  const branch = c => children.get(c.id) || [];
-  const tree = c => `<div class="mc-node t${c.tier}">${card(c)}${branch(c).length ? `<div class="mc-kids">${branch(c).map(tree).join("")}</div>` : ""}</div>`;
-  const content = `<div class="mc-pick mc-multiverse"><div class="mc-top">
+  const tree = c => {
+    const kids = branch(c);
+    return `<div class="cx-node${kids.length ? " cx-parent" : ""}">${card(c)}${kids.length ? `<div class="cx-children">${kids.map(tree).join("")}</div>` : ""}</div>`;
+  };
+  const content = `<div class="cx-panel">
+    <div class="cx-banner">
+      <span class="cx-kicker">Système</span>
+      <strong>${title}</strong>
+    </div>
+    <div class="cx-tools">
       ${worldTabs(active, counts)}
-      <div class="mc-q">${fa("fa-magnifying-glass")}<input type="search" data-q placeholder="Rechercher ${isSub ? "une sous-classe" : "une classe"}…"></div>
-      <div class="mc-jump"></div>
-      <p class="ms-mhint">${onlyFav ? "Le MJ attribue les classes." : "Sélectionne les cartes de ton personnage."} L’étoile ${fa("fa-star")} désigne la favorite affichée sur la fiche.${gm || isSub || onlyFav ? "" : " Chaque évolution nécessite la classe précédente."}</p>
-      <div class="mc-mine" data-mine></div></div>
-    <div class="mc-body"></div></div>`;
-  const r = await DialogV2.wait({ window: { title: `${isSub ? "Sous-classes" : "Classes"} — ${actor.name}`, icon: `fa-solid ${isSub ? "fa-briefcase" : "fa-graduation-cap"}`, resizable: true }, classes: ["ms-dialog", "ms-menu-dialog", "mc-dlg", isSub ? "pk-sub" : "pk-cls"], position: dlgSize(), content, rejectClose: false,
+      <label class="cx-search">${fa("fa-magnifying-glass")}<input type="search" data-q aria-label="Rechercher" placeholder="Rechercher…"></label>
+    </div>
+    <div class="cx-layout">
+      <aside class="cx-rail">
+        <div class="cx-label">${isSub ? "Catégories" : "Rôles"}</div>
+        <nav class="cx-filters" aria-label="${isSub ? "Catégories" : "Rôles"}"></nav>
+        <div class="cx-label">Ma sélection <span data-count></span></div>
+        <div class="cx-mine" data-mine></div>
+        <div class="cx-hint">${onlyFav ? "Le MJ attribue les classes." : "Clique sur une carte pour l’ajouter ou la retirer."} ${fa("fa-star")} désigne la favorite affichée sur la fiche.${gm || isSub || onlyFav ? "" : " Chaque évolution nécessite la classe précédente."}</div>
+      </aside>
+      <div class="cx-body"></div>
+    </div>
+  </div>`;
+  const r = await DialogV2.wait({ window: { title: `${title} — ${actor.name}`, icon: `fa-solid ${isSub ? "fa-briefcase" : "fa-graduation-cap"}`, resizable: true }, classes: ["ms-dialog", "ms-menu-dialog", "mc-dlg", "ms-paths", isSub ? "pk-sub" : "pk-cls"], position: dlgSize(), content, rejectClose: false,
     buttons: [{ action: "ok", label: "Enregistrer", icon: "fa-solid fa-check", default: true, callback: () => "ok" }],
     render: (ev, dlg) => {
       const el = dlg.element ?? dlg; themeEl(el, actor);
-      const mine = el.querySelector("[data-mine]"), body = el.querySelector(".mc-body"), query = el.querySelector("[data-q]");
+      const mine = el.querySelector("[data-mine]"), body = el.querySelector(".cx-body"), query = el.querySelector("[data-q]");
+      const filters = el.querySelector(".cx-filters");
+      let groups = [];
+      let lastSelection = "";
       const draw = () => {
         for (const a of body.querySelectorAll(".mc-card")) {
           const id = a.dataset.id;
-          a.classList.toggle("own", owned.has(id));
+          const selected = owned.has(id);
+          const locked = !selected && !canPick(actor, kind, byId(id), owned);
+          // Lors d’un clic, ne repeindre que les cartes dont l’état a changé.
+          const status = locked ? "locked" : id === fav ? "favorite" : selected ? "owned" : "free";
+          if (a.dataset.status === status) continue;
+          a.dataset.status = status;
+          a.classList.toggle("own", selected);
           a.classList.toggle("isfav", id === fav);
-          a.classList.toggle("no", !owned.has(id) && !canPick(actor, kind, byId(id), owned));
+          a.classList.toggle("cx-locked", locked);
+          const pick = a.querySelector(".cx-pick"), star = a.querySelector("[data-fav]");
+          pick.setAttribute("aria-pressed", String(selected));
+          pick.setAttribute("aria-disabled", String(locked || onlyFav));
+          star.setAttribute("aria-pressed", String(id === fav));
+          star.disabled = locked;
+          const state = a.querySelector(".cx-state");
+          const icon = selected ? "fa-check" : locked ? "fa-lock" : "";
+          state.innerHTML = icon ? fa(icon) : "";
         }
+        const selection = JSON.stringify([fav, ...owned]);
+        if (selection === lastSelection) return;
+        lastSelection = selection;
+        el.querySelector("[data-count]").textContent = owned.size;
+        const focused = mine.contains(document.activeElement) && document.activeElement.dataset.mfav;
         mine.innerHTML = owned.size ? [...owned].map(id => {
           const c = byId(id);
-          return `<a class="mc-own${id === fav ? " fav" : ""}" data-mfav="${esc(id)}" title="${WORLDS[world(c)].name}">${id === fav ? fa("fa-star") : ""}${esc(c.name)}</a>`;
-        }).join("") : '<span class="ms-mhint">Aucune pour l’instant.</span>';
+          return `<button type="button" data-mfav="${esc(id)}" aria-pressed="${id === fav}" title="${WORLDS[world(c)].name} · Afficher sur la fiche">${fa("fa-star")}<span>${esc(c.name)}</span></button>`;
+        }).join("") : "<span>Aucune sélection</span>";
+        if (focused) mine.querySelector(`[data-mfav="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
       };
-      // Une seule époque en mémoire dans le DOM. La recherche garde les chemins d'évolution complets.
+      // La recherche conserve la lignée complète. Les filtres ne modifient pas les choix.
       const show = () => {
+        closeRevealPop();
         const q = searchKey(query.value);
         const matches = c => records.get(c.id).search.includes(q) || branch(c).some(matches);
-        const visible = roots.filter(c => (active === "all" || world(c) === active) && (!q || matches(c)));
-        const groups = Object.entries((isSub ? D.cats : D.roles) || {}).map(([k, g]) => ({
-          k, g, items: visible.filter(c => (isSub ? c.cat : c.role) === k)
-        })).filter(group => group.items.length);
-        el.querySelector(".mc-jump").innerHTML = groups.map(({ k, g }) => `<a data-jump="${esc(k)}" style="--c:${esc(g.color)}">${fa(g.icon)} ${esc(g.name)}</a>`).join("");
-        body.innerHTML = groups.map(({ k, g, items }) => `<section class="mc-sec" data-sec="${esc(k)}" style="--c:${esc(g.color)}"><header>${fa(g.icon)}<b>${esc(g.name)}</b>${g.desc ? `<small>${esc(g.desc)}</small>` : ""}</header><div class="${isSub ? "mc-grid" : "mc-trees"}">${items.map(isSub ? card : tree).join("")}</div></section>`).join("")
-          || `<p class="mc-empty">Aucun résultat.${active !== "all" ? ' <a data-world="all">Chercher dans tout le multivers</a>' : ""}</p>`;
+        // Ne pas reconstruire les filtres à chaque caractère saisi.
+        if (filters.dataset.renderedWorld !== active) {
+          filters.dataset.renderedWorld = active;
+          const visible = roots.filter(c => active === "all" || world(c) === active);
+          groups = Object.entries(catalog).map(([k, g]) => ({
+            k, g, items: visible.filter(c => groupOf(c) === k)
+          })).filter(group => group.items.length);
+          const tabs = [{ k: "", g: { name: isSub ? "Toutes" : "Tous les rôles", icon: "fa-layer-group" }, items: visible }, ...groups];
+          filters.innerHTML = tabs.map(({ k, g, items }) => `<button type="button" data-group="${esc(k)}" style="--c:${HEX(g.color) || "var(--cx)"}">${fa(g.icon)}<span>${esc(g.name)}</span><small title="${isSub ? "Sous-classes" : "Lignées"}">${items.length}</small></button>`).join("");
+        }
+        for (const btn of filters.children) btn.setAttribute("aria-pressed", String(btn.dataset.group === filter));
+        body.innerHTML = groups.filter(({ k }) => !filter || k === filter).map(({ g, items }) => {
+          const results = q ? items.filter(matches) : items;
+          if (!results.length) return "";
+          return `<section class="cx-group" style="--c:${HEX(g.color) || "var(--cx)"}">
+            <div class="cx-heading">${fa(g.icon)}<strong>${esc(g.name)}</strong>${g.desc ? `<span>${esc(g.desc)}</span>` : ""}</div>
+            <div class="${isSub ? "cx-grid" : "cx-trees"}">${results.map(isSub ? card : tree).join("")}</div>
+          </section>`;
+        }).join("") || `<div class="cx-empty">Aucun résultat.${active !== "all" || filter ? ' <button type="button" data-world="all">Chercher dans tout le multivers</button>' : ""}</div>`;
         for (const btn of el.querySelectorAll(".mc-worlds button")) btn.setAttribute("aria-pressed", String(btn.dataset.world === active));
         body.scrollTop = 0;
         draw();
       };
+      body.addEventListener("scroll", closeRevealPop, { passive: true });
       el.addEventListener("click", e => {
-        const tab = e.target.closest("[data-world]");
-        if (tab) { e.preventDefault(); if (active !== tab.dataset.world) { active = tab.dataset.world; show(); } return; }
-        const j = e.target.closest("[data-jump]");
-        if (j) { e.preventDefault(); body.querySelector(`[data-sec="${CSS.escape(j.dataset.jump)}"]`)?.scrollIntoView({ block: "start" }); return; }
+        const tab = e.target.closest("button[data-world]");
+        if (tab) { e.preventDefault(); if (active !== tab.dataset.world || filter) { active = tab.dataset.world; filter = ""; show(); } return; }
+        const group = e.target.closest("[data-group]");
+        if (group) { if (filter !== group.dataset.group) { filter = group.dataset.group; show(); } return; }
         const mf = e.target.closest("[data-mfav]"); if (mf) { fav = mf.dataset.mfav; return draw(); }
-        const rvb = e.target.closest("[data-revbtn]");
-        if (rvb) {
+        const rvb = e.target.closest(".cx-reveal")?.querySelector("[data-revbtn]");
+        if (rvb && gm) {
           e.preventDefault(); e.stopPropagation();
           const k = rvb.dataset.rk, id = rvb.dataset.rid;
           openRevealPop(rvb, k, id, { actor, name: byId(id)?.name || "", after: () => { const button = body.querySelector(`[data-revbtn][data-rid="${CSS.escape(id)}"]`); if (button) button.outerHTML = revealBtn(k, id); } });
@@ -176,11 +242,10 @@ async function pickMany(actor, kind) {
         const mo = e.target.closest("[data-more]");
         if (mo) {
           e.preventDefault(); e.stopPropagation();
-          const open = mo.closest(".mc-card").classList.toggle("open");
-          mo.innerHTML = `${open ? "Masquer" : "Description"} ${fa(open ? "fa-chevron-up" : "fa-chevron-down")}`;
+          mo.setAttribute("aria-expanded", String(mo.closest(".mc-card").classList.toggle("cx-open")));
           return;
         }
-        if (e.target.closest(".mc-wiki")) return;
+        if (e.target.closest(".cx-text") && !isSub) return;
         const a = e.target.closest(".mc-card"); if (!a) return;
         e.preventDefault(); const id = a.dataset.id;
         if (e.target.closest("[data-fav]")) {
@@ -221,7 +286,13 @@ export const pickSub = actor => pickMany(actor, "sub");
 /* ── éditeur du MJ ── */
 export class ClassesEditor extends ApplicationV2 {
   static DEFAULT_OPTIONS = { id: "ms-classes", classes: ["ms-sheet", "ms-classes-app"], window: { title: "Classes et sous-classes", icon: "fa-solid fa-graduation-cap", resizable: true }, position: { width: 1100, height: 780 } };
-  static open(tab) { const a = foundry.applications.instances.get("ms-classes") || new ClassesEditor(); if (tab) a.tab = tab; a.render({ force: true }); return a; }
+  static open(tab) {
+    const current = foundry.applications.instances.get("ms-classes");
+    const a = current || new ClassesEditor({ position: { width: Math.min(1100, window.innerWidth - 40), height: Math.min(780, window.innerHeight - 40) } });
+    if (tab) a.tab = tab;
+    a.render({ force: true });
+    return a;
+  }
   tab = "cls"; q = ""; cat = ""; world = "all";
   async _renderHTML() {
     const D = classData(), S = subData();
@@ -232,8 +303,8 @@ export class ClassesEditor extends ApplicationV2 {
     /* 1.74 : tout se règle ici, du contenu à la couleur — rôles (icône, nom, couleur, description), noms des trois paliers, catégories de sous-classes,
        et une couleur propre par classe ou sous-classe (« auto » = la nuance tirée du rôle ou de la catégorie) */
     const colCell = (own, fallback) => `<span class="cl"><input type="color" data-f="color" value="${esc(HEX(own) || HEX(fallback) || "#5ee0ff")}"><a data-a="autoColor" class="au${HEX(own) ? "" : " on"}">auto</a></span>`;
-    const row = c => `<div class="ce-row t${c.tier}" data-id="${c.id}" style="--c:${esc(classTone(c))}"><span class="ind">${c.tier > 1 ? "↳".padStart(c.tier - 1, " ") : ""}</span><input class="ic" data-f="icon" value="${esc(c.icon)}" placeholder="fa-…">${fa(c.icon)}<input class="nm" data-f="name" value="${esc(c.name)}">${c.parent ? `<em>${esc(D.tiers?.[c.tier] || "")}</em>` : worldSelect(world(c))}<input class="ds" data-f="desc" value="${esc(c.desc || "")}" placeholder="Description">
-      ${colCell(c.color, HEX(classPath(c.id)[0]?.color) || roleOf(c).color)}${c.tier < 3 ? `<a data-a="addKid">${fa("fa-code-branch")}</a>` : `<span></span>`}<a class="x" data-a="del">${fa("fa-trash")}</a></div>`;
+    const row = c => `<div class="ce-row t${c.tier}" data-id="${esc(c.id)}" style="--c:${esc(classTone(c))}"><span class="ind">${["", "I", "II", "III"][c.tier] || esc(c.tier)}</span><input class="ic" data-f="icon" value="${esc(c.icon)}" placeholder="fa-…">${fa(c.icon)}<input class="nm" data-f="name" value="${esc(c.name)}">${c.parent ? `<em>${esc(D.tiers?.[c.tier] || "")}</em>` : worldSelect(world(c))}<input class="ds" data-f="desc" value="${esc(c.desc || "")}" placeholder="Description">
+      ${colCell(c.color, HEX(classPath(c.id)[0]?.color) || roleOf(c).color)}${c.tier < 3 ? `<a data-a="addKid" title="Ajouter une évolution">${fa("fa-code-branch")}</a>` : `<span></span>`}<a class="x" data-a="del" title="Supprimer cette classe et ses évolutions">${fa("fa-trash")}</a></div>`;
     const tree = id => childrenOf(id).map(c => row(c) + tree(c.id)).join("");
     const cls = isSub ? "" : `<div class="ce-perm"><label>Qui choisit la classe ?<select data-perm>${Object.entries(PERMS).map(([k, v]) => `<option value="${k}"${classPerm() === k ? " selected" : ""}>${v}</option>`).join("")}</select></label></div>
       <div class="ce-tiers"><b>${fa("fa-layer-group")} Nom des paliers</b>${[1, 2, 3].map(t => `<label><span>${["", "I", "II", "III"][t]}</span><input data-tier="${t}" value="${esc(D.tiers?.[t] || "")}"></label>`).join("")}</div>
@@ -242,19 +313,19 @@ export class ClassesEditor extends ApplicationV2 {
       <div class="ce-add"><a class="ms-mbtn" data-a="addRole">${fa("fa-plus")} Rôle</a></div>`;
     const list = !isSub ? [] : S.list.filter(s => visible(s) && (!this.cat || s.cat === this.cat) && (!this.q || `${s.name} ${s.desc}`.toLowerCase().includes(this.q)));
     const sub = !isSub ? "" : `<div class="ce-cats"><b>${fa("fa-tags")} Catégories</b>${Object.entries(S.cats || {}).map(([k, c]) => `<div class="ce-cat" data-cat="${esc(k)}" style="--c:${esc(c.color)}"><input class="ic" data-cf="icon" value="${esc(c.icon || "")}" placeholder="fa-…">${fa(c.icon)}<input class="nm" data-cf="name" value="${esc(c.name || "")}" placeholder="Nom"><input type="color" data-cf="color" value="${esc(HEX(c.color) || "#5ee0ff")}"><a class="x" data-a="delCat">${fa("fa-trash")}</a></div>`).join("")}<a class="ms-mbtn" data-a="addCat">${fa("fa-plus")} Catégorie</a></div>
-      <div class="ce-top"><input type="search" data-q value="${esc(this.q)}" placeholder="Rechercher…"><div class="scl-cats"><a class="${this.cat ? "" : "on"}" data-c="">Toutes</a>${Object.entries(S.cats || {}).map(([k, c]) => `<a class="${this.cat === k ? "on" : ""}" data-c="${k}" style="--c:${esc(c.color)}">${fa(c.icon)} ${esc(c.name)}</a>`).join("")}</div><a class="ms-mbtn" data-a="addSub">${fa("fa-plus")} Sous-classe</a></div>
-      <div class="ce-subs">${list.map(s => `<div class="ce-row sub" data-sid="${s.id}" style="--c:${esc(subTone(s))}"><input class="ic" data-f="icon" value="${esc(s.icon)}" placeholder="fa-…">${fa(s.icon)}<input class="nm" data-f="name" value="${esc(s.name)}">${worldSelect(world(s))}<select data-f="cat">${Object.entries(S.cats || {}).map(([k, c]) => `<option value="${k}"${s.cat === k ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select><input class="ds" data-f="desc" value="${esc(s.desc || "")}" placeholder="Description">${colCell(s.color, S.cats?.[s.cat]?.color)}<a class="x" data-a="delSub">${fa("fa-trash")}</a></div>`).join("")}</div>`;
-    return `<div class="ce-wrap"><nav class="ce-tabs"><a data-a="tab" data-k="cls" class="${this.tab === "cls" ? "on" : ""}">${fa("fa-sitemap")} Classes <em>${D.list.length}</em></a><a data-a="tab" data-k="sub" class="${this.tab === "sub" ? "on" : ""}">${fa("fa-briefcase")} Sous-classes <em>${S.list.length}</em></a><span class="sp"></span><a class="ms-mbtn ghost" data-a="reset">${fa("fa-rotate-left")} Revenir aux listes d'origine</a></nav>
+      <div class="ce-top"><input type="search" data-q value="${esc(this.q)}" placeholder="Rechercher…"><div class="scl-cats"><a class="${this.cat ? "" : "on"}" data-c="">Toutes</a>${Object.entries(S.cats || {}).map(([k, c]) => `<a class="${this.cat === k ? "on" : ""}" data-c="${esc(k)}" style="--c:${esc(c.color)}">${fa(c.icon)} ${esc(c.name)}</a>`).join("")}</div><a class="ms-mbtn" data-a="addSub">${fa("fa-plus")} Sous-classe</a></div>
+      <div class="ce-subs">${list.map(s => `<div class="ce-row sub" data-sid="${esc(s.id)}" style="--c:${esc(subTone(s))}"><input class="ic" data-f="icon" value="${esc(s.icon)}" placeholder="fa-…">${fa(s.icon)}<input class="nm" data-f="name" value="${esc(s.name)}">${worldSelect(world(s))}<select data-f="cat">${Object.entries(S.cats || {}).map(([k, c]) => `<option value="${k}"${s.cat === k ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select><input class="ds" data-f="desc" value="${esc(s.desc || "")}" placeholder="Description">${colCell(s.color, S.cats?.[s.cat]?.color)}<a class="x" data-a="delSub" title="Supprimer cette sous-classe">${fa("fa-trash")}</a></div>`).join("")}</div>`;
+    return `<div class="ce-wrap"><div class="cx-banner"><span class="cx-kicker">Maître du jeu</span><strong>Catalogue</strong></div><nav class="ce-tabs"><a data-a="tab" data-k="cls" class="${this.tab === "cls" ? "on" : ""}">${fa("fa-sitemap")} Classes <em>${D.list.length}</em></a><a data-a="tab" data-k="sub" class="${this.tab === "sub" ? "on" : ""}">${fa("fa-briefcase")} Sous-classes <em>${S.list.length}</em></a><span class="sp"></span><a class="ms-mbtn ghost" data-a="reset">${fa("fa-rotate-left")} Revenir aux listes d'origine</a></nav>
       ${worldTabs(this.world, countWorlds(current.list, world), true)}
       ${addWorlds ? `<div class="ce-worlds-import"><span>Ton catalogue personnalisé est conservé.</span><a class="ms-mbtn" data-a="addWorlds">${fa("fa-plus")} Ajouter les nouveautés du multivers</a></div>` : ""}
       <section class="ce-body">${this.tab === "cls" ? cls : sub}</section></div>`;
   }
   _replaceHTML(html, el) { const b = el.querySelector(".ce-body"); const top = b?.scrollTop || 0; el.innerHTML = html; const nb = el.querySelector(".ce-body"); if (nb) nb.scrollTop = top; if (el.dataset.bound) return; el.dataset.bound = "1";
-    el.addEventListener("click", e => { const tab = e.target.closest("[data-world]");
+    el.addEventListener("click", e => { const tab = e.target.closest("button[data-world]");
       if (tab) { e.preventDefault(); this.world = tab.dataset.world; this.cat = ""; this.q = ""; el.querySelector(".ce-body").scrollTop = 0; return this.render(); }
       const a = e.target.closest("[data-a], .scl-cats a"); if (!a) return; e.preventDefault(); if (a.matches(".scl-cats a")) { this.cat = a.dataset.c; return this.render(); } this.#act(a); });
     el.addEventListener("change", e => this.#change(e.target)); el.addEventListener("input", e => { if (e.target.matches("[data-q]")) { this.q = e.target.value.trim().toLowerCase(); clearTimeout(this._qt); this._qt = setTimeout(() => this.render().then(() => { const q = this.element.querySelector("[data-q]"); q?.focus(); q?.setSelectionRange(q.value.length, q.value.length); }), 250); } }); }
-  async #act(a) { const k = a.dataset.a; if (k === "tab") { this.tab = a.dataset.k; this.cat = ""; this.q = ""; return this.render(); }
+  async #act(a) { const k = a.dataset.a; if (k === "tab") { a.closest(".ce-wrap").querySelector(".ce-body").scrollTop = 0; this.tab = a.dataset.k; this.cat = ""; this.q = ""; return this.render(); }
     if (k === "addWorlds") {
       const isSub = this.tab === "sub", name = isSub ? "sous-classes" : "classes";
       const field = isSub ? "subs" : "classes", prev = cfg()[field];
