@@ -69,7 +69,17 @@ async function prepare(page) {
       await new Promise(requestAnimationFrame);
     };
     const action = async (name,t,e={})=>CharacterSheet.DEFAULT_OPTIONS.actions[name].call(sheet,e,t);
-    window.test={sheet,actor,flags,settings,host,content,cfg,getConfig,draw,action,logged,opened,worlds:Object.keys(MULTIVERS)};
+    function checkBanner() {
+      const banner = document.querySelector(".cx-banner"), title = banner.querySelector("strong");
+      const box = banner.getBoundingClientRect(), text = title.getBoundingClientRect();
+      if (!title.textContent.trim() || !title.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ||
+          text.left < box.left - 1 || text.right > box.right + 1 ||
+          text.top < box.top - 1 || text.bottom > box.bottom + 1) throw Error("Titre du bandeau masqué ou tronqué");
+      if (banner.querySelector("img, picture, image") || [banner, ...banner.querySelectorAll("*")].some(el =>
+        [null, "::before", "::after"].some(part => getComputedStyle(el, part).backgroundImage.includes("url("))
+      )) throw Error("Illustration dans le bandeau");
+    }
+    window.test={checkBanner,sheet,actor,flags,settings,host,content,cfg,getConfig,draw,action,logged,opened,worlds:Object.keys(MULTIVERS)};
   });
 }
 async function run() {

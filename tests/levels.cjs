@@ -96,10 +96,13 @@ const { prepare } = require("./sheet.cjs");
     assert.equal(await card(64).count(), 1);
     await go(498);
     assert.equal(await card(498).locator(".lv-name").textContent(), await page.evaluate(() => test.wiki.levelName(498)));
+    await page.setViewportSize({ width: 340, height: 560 });
+    assert.equal(await page.locator(".cx-banner").isVisible(), false);
     for (const width of [340, 430, 600, 776, 940]) {
       await page.setViewportSize({ width, height: 665 });
       await page.evaluate(() => document.fonts.ready);
       assert.deepEqual(await page.evaluate(() => {
+        test.checkBanner();
         const nodes = document.querySelectorAll(".lv-panel,.lv-main,.lv-rail,.lv-tools,.lv-grid,[data-lv]");
         return [...nodes].filter(n => n.scrollWidth > n.clientWidth + 1).map(n => n.className);
       }), [], "Largeur " + width);

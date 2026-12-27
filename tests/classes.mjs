@@ -93,10 +93,13 @@ try {
     assert.equal(await next.isVisible(), false);
   };
   const checkResponsive = async () => {
+    await page.setViewportSize({ width: 400, height: 560 });
+    assert.equal(await page.locator(".cx-banner").isVisible(), false);
     for (const width of [400, 768, 970, 1100]) {
       await page.setViewportSize({ width, height: 800 });
       await page.evaluate(() => document.fonts.ready);
       const overflow = await page.evaluate(() => {
+        test.checkBanner();
         const nodes = document.querySelectorAll(".cx-body,.cx-layout,.cx-tools,.mc-card,.cx-identity,.ce-wrap,.ce-body,.ce-row");
         return [...nodes].filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className);
       });

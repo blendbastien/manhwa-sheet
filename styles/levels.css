@@ -1,4 +1,4 @@
-/* Le cadre illustré est commun aux trois menus. Pas de redimensionnement animé
+/* Le cadre est commun aux trois menus. Pas de redimensionnement animé
    à la fermeture, ni de flou recalculé derrière la fenêtre. */
 .application.ms-paths {
   /* Préserver transitionend pour les actions du cadre, y compris réduire. */
@@ -9,7 +9,6 @@
 }
 .application.ms-levels .window-content { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
 .lv-panel { --cx: #75e4ff; color: #eff5ff; }
-.lv-panel .cx-banner { height: clamp(72px, 10.6cqw, 120px); }
 .lv-tools, .lv-head, .lv-current, .lv-jump, .lv-arrows, .lv-status {
   display: flex;
   align-items: center;

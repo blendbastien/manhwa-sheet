@@ -1,5 +1,13 @@
 # Fiche Manhwa pour Foundry VTT 13
 
+## Fiche Manhwa 1.82.1
+
+Les menus Niveaux, Classes et Sous-classes ainsi que le catalogue du MJ adoptent un bandeau plus compact. Le titre centré et les traits fins se détachent sur un dégradé bleu nuit, avec une touche de cyan ou de violet. L’ancienne illustration a été retirée de l’archive.
+
+Aucune modification des fiches, des choix enregistrés ou des paramètres du monde.
+
+[Manifeste pour The Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.82.1/system.json) · Foundry VTT 13.
+
 ## Fiche Manhwa 1.82.0
 
 - **Classes et sous-classes** — Les premières lignées et cartes s’affichent à l’ouverture. Les suivantes apparaissent au fil du défilement ou avec le bouton « Afficher la suite ». La recherche couvre immédiatement tout le catalogue, y compris les cartes encore invisibles. Changer de favorite actualise seulement les cartes concernées.
