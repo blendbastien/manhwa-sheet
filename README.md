@@ -4,9 +4,11 @@ Système Foundry VTT v13 au centre de la suite : fiche de personnage, d'objet et
 
 La documentation détaillée du module est dans `DOCUMENTATION.md`.
 
-Code de la version **1.82.1** (dernière release), pour Foundry VTT v13.
+Code de la version **1.83.0** (dernière release), pour Foundry VTT v13.
 
-[Installer la version 1.82.1 dans The Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.82.1/system.json) · [Notes de version](https://github.com/blendbastien/manhwa-sheet/releases/tag/v1.82.1)
+[Installer la version 1.83.0 dans The Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.83.0/system.json) · [Notes de version](https://github.com/blendbastien/manhwa-sheet/releases/tag/v1.83.0)
+
+**Objets.** Cliquez sur l’insigne de rang pour le modifier, sur la catégorie pour en changer et sur la roue dentée pour régler l’image et les options disponibles. Les points des onglets indiquent les textes renseignés. Le bouton **Boutique** de l’onglet **Objets** est fourni par [Boutique du Système](https://github.com/blendbastien/catalogue/releases/latest/download/module.json).
 
 **Fiches existantes.** L’installation garde les identifiants, les réglages du monde et les fiches. Le mode de choix initial est libre, dans la limite des autorisations déjà accordées. Pour appliquer un choix restreint, voir **Configuration de la fiche → Éveil & origines → Choix des joueurs**. Pour enrichir un catalogue MJ déjà personnalisé, voir **Centre du MJ → Classes et sous-classes**.
 
@@ -26,6 +28,7 @@ Les tests s’exécutent à la racine du dépôt sous Node.js 24 avec Playwright
 
 ```bash
 node tests/sheet.cjs
+node tests/items.cjs
 node tests/book.cjs
 node tests/choices.cjs
 node tests/classes.mjs

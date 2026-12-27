@@ -1,5 +1,16 @@
 # Fiche Manhwa pour Foundry VTT 13
 
+## Fiche Manhwa 1.83.0
+
+- **Fiches d’objet** — Les neuf familles partagent une fenêtre de 590 × 410 px redimensionnable. Le nom, la catégorie, la rareté et les valeurs utiles sont regroupés autour de l’image. Pour modifier le rang, cliquez sur l’insigne. Si le MJ a masqué cet insigne, le sélecteur reste dans les propriétés.
+- **En jeu** — Les armes à distance réunissent chargeur et rechargement sur une ligne. Les sacs indiquent leurs emplacements, les compétences leurs paramètres de lancement, les véhicules leur constructeur et leur origine. Cliquez sur les bonus pour les modifier ou les désactiver sans les supprimer.
+- **Textes** — Description, Lore et Obtention partagent le même espace. Un point signale les pages renseignées. Les changements de page, de mode de jet et l’ouverture des réglages ne recréent pas les éditeurs.
+- **Enregistrement** — Les jets simples et avancés utilisent le champ de formule prévu. Modifier un jet simple ou un bonus ne soumet plus tous les champs de l’objet.
+
+Aucune migration des personnages, des inventaires ou des réglages du monde. Le correctif du bouton **Boutique** du répertoire **Objets** est distribué séparément dans la [Boutique du Système 5.2.1](https://github.com/blendbastien/catalogue/releases/download/v5.2.1/module.json).
+
+[Manifeste pour The Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.83.0/system.json) · Foundry VTT 13.
+
 ## Fiche Manhwa 1.82.1
 
 Les menus Niveaux, Classes et Sous-classes ainsi que le catalogue du MJ adoptent un bandeau plus compact. Le titre centré et les traits fins se détachent sur un dégradé bleu nuit, avec une touche de cyan ou de violet. L’ancienne illustration a été retirée de l’archive.
