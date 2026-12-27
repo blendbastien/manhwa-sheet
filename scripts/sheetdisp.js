@@ -25,7 +25,7 @@ const CATS = [
 const ELEMS = {
   tabs: [["background", "Background", "fa-book-open", "Le livre du personnage, en premier"], ["stats", "Statistiques", "fa-chart-simple", "Stats, points, jets"], ["identity", "Identité", "fa-id-card", "Infos personnelles, physique, famille…"], ["items", "Onglets d'objets", "fa-box-open", "Une catégorie d'objets par onglet"], ["equipped", "Équipé", "fa-user-shield", "Ce que le personnage porte sur lui"]],
   head: [["lv", "Niveau", "fa-angles-up", "Pastille du niveau"], ["xp", "Barre d'expérience", "fa-arrow-trend-up", "XP vers le niveau suivant"], ["aw", "Éveil", "fa-sun", "Stade d'éveil"], ["sp", "Constellation", "fa-star", "Constellation qui parraine"], ["or", "Origine", "fa-earth-asia", "Origine du personnage"], ["cl", "Classe & sous-classe", "fa-graduation-cap", "Pastilles de classe"], ["ti", "Titre", "fa-crown", "Titre(s) équipé(s)"], ["menu", "Bouton MENU", "fa-bars", "Accès au Menu du joueur"]],
-  inv: [["bag", "Sac", "fa-sack-dollar", "Sac(s) équipé(s)"], ["slots", "Places", "fa-boxes-stacked", "Places d'équipement occupées"], ["qa", "Accès rapide", "fa-bolt", "Objets épinglés, récents, équipés"]]
+  inv: [["bag", "Sac", "fa-sack-dollar", "Sac(s) équipé(s)"], ["slots", "Places", "fa-boxes-stacked", "Places d'équipement occupées"], ["qa", "Accès rapide", "fa-bolt", "Barre repliable des objets épinglés"]]
 };
 const ico = i => /^fa-/.test(String(i || "")) ? i : "fa-circle";
 

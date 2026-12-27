@@ -23,6 +23,18 @@
 "icon": "fa-wand-sparkles",
 "color": "#a46bff",
 "desc": "Manie la magie : dégâts, contrôle et soutien."
+},
+"specialist": {
+"name": "Influence et renseignement",
+"icon": "fa-eye",
+"color": "#f098dc",
+"desc": "Trouve des pistes, rallie des soutiens et mène les négociations."
+},
+"tech": {
+"name": "Sciences et pilotage",
+"icon": "fa-microchip",
+"color": "#56ceff",
+"desc": "Met les machines, les véhicules et le savoir au service du groupe."
 }
 },
 "tiers": {
@@ -38,7 +50,8 @@
 "tier": 1,
 "parent": "",
 "icon": "fa-shield",
-"desc": "Le bouclier vivant du groupe : armure lourde, provocation, protection des alliés."
+"desc": "Le bouclier vivant du groupe : armure lourde, provocation, protection des alliés.",
+"world": "medieval"
 },
 {
 "id": "rempart",
@@ -47,7 +60,8 @@
 "tier": 2,
 "parent": "gardien",
 "icon": "fa-chess-rook",
-"desc": "Une forteresse mobile qui absorbe les coups destinés aux autres."
+"desc": "Une forteresse mobile qui absorbe les coups destinés aux autres.",
+"world": "medieval"
 },
 {
 "id": "bastion-eternel",
@@ -56,7 +70,8 @@
 "tier": 3,
 "parent": "rempart",
 "icon": "fa-dungeon",
-"desc": "Rien ne franchit sa garde ; ses alliés combattent à l'abri de son ombre."
+"desc": "Rien ne franchit sa garde ; ses alliés combattent à l'abri de son ombre.",
+"world": "medieval"
 },
 {
 "id": "chevalier-sentinelle",
@@ -65,7 +80,8 @@
 "tier": 2,
 "parent": "gardien",
 "icon": "fa-shield-halved",
-"desc": "Gardien offensif qui riposte à chaque coup bloqué."
+"desc": "Gardien offensif qui riposte à chaque coup bloqué.",
+"world": "medieval"
 },
 {
 "id": "paladin-d-airain",
@@ -74,7 +90,8 @@
 "tier": 3,
 "parent": "chevalier-sentinelle",
 "icon": "fa-sun",
-"desc": "Lumière et acier : protège, riposte et redonne courage au groupe."
+"desc": "Lumière et acier : protège, riposte et redonne courage au groupe.",
+"world": "medieval"
 },
 {
 "id": "samourai",
@@ -83,7 +100,8 @@
 "tier": 1,
 "parent": "",
 "icon": "fa-khanda",
-"desc": "Lame disciplinée : postures, coups puissants et maîtrise du rythme du combat."
+"desc": "Lame disciplinée : postures, coups puissants et maîtrise du rythme du combat.",
+"world": "medieval"
 },
 {
 "id": "lame-de-l-aube",
@@ -92,7 +110,8 @@
 "tier": 2,
 "parent": "samourai",
 "icon": "fa-sun",
-"desc": "Enchaîne les frappes foudroyantes dès l'ouverture du combat."
+"desc": "Enchaîne les frappes foudroyantes dès l'ouverture du combat.",
+"world": "medieval"
 },
 {
 "id": "shogun-ecarlate",
@@ -101,7 +120,8 @@
 "tier": 3,
 "parent": "lame-de-l-aube",
 "icon": "fa-fire",
-"desc": "Commande le champ de bataille d'un seul regard et d'un seul coup."
+"desc": "Commande le champ de bataille d'un seul regard et d'un seul coup.",
+"world": "medieval"
 },
 {
 "id": "maitre-iaido",
@@ -110,7 +130,8 @@
 "tier": 2,
 "parent": "samourai",
 "icon": "fa-wind",
-"desc": "Dégaine et frappe en un éclair ; chaque attaque est un duel."
+"desc": "Dégaine et frappe en un éclair ; chaque attaque est un duel.",
+"world": "medieval"
 },
 {
 "id": "lame-du-neant",
@@ -119,7 +140,8 @@
 "tier": 3,
 "parent": "maitre-iaido",
 "icon": "fa-moon",
-"desc": "Un coup qui tranche jusqu'à l'espace entre deux instants."
+"desc": "Un coup qui tranche jusqu'à l'espace entre deux instants.",
+"world": "medieval"
 },
 {
 "id": "moine",
@@ -128,7 +150,8 @@
 "tier": 1,
 "parent": "",
 "icon": "fa-hand-fist",
-"desc": "Combattant à mains nues : vitesse, combos et esquive."
+"desc": "Combattant à mains nues : vitesse, combos et esquive.",
+"world": "medieval"
 },
 {
 "id": "poing-de-fer",
@@ -137,7 +160,8 @@
 "tier": 2,
 "parent": "moine",
 "icon": "fa-hand-back-fist",
-"desc": "Frappes lourdes qui brisent armures et défenses."
+"desc": "Frappes lourdes qui brisent armures et défenses.",
+"world": "medieval"
 },
 {
 "id": "titan-interieur",
@@ -146,7 +170,8 @@
 "tier": 3,
 "parent": "poing-de-fer",
 "icon": "fa-mountain",
-"desc": "Son corps est une arme absolue, rien ne l'ébranle."
+"desc": "Son corps est une arme absolue, rien ne l'ébranle.",
+"world": "medieval"
 },
 {
 "id": "danseur-du-vent",
@@ -155,7 +180,8 @@
 "tier": 2,
 "parent": "moine",
 "icon": "fa-wind",
-"desc": "Esquive tout et frappe dans les angles morts."
+"desc": "Esquive tout et frappe dans les angles morts.",
+"world": "medieval"
 },
 {
 "id": "ascete-celeste",
@@ -164,7 +190,8 @@
 "tier": 3,
 "parent": "danseur-du-vent",
 "icon": "fa-yin-yang",
-"desc": "Ne fait plus qu'un avec le souffle du monde."
+"desc": "Ne fait plus qu'un avec le souffle du monde.",
+"world": "medieval"
 },
 {
 "id": "clerc",
@@ -173,7 +200,8 @@
 "tier": 1,
 "parent": "",
 "icon": "fa-cross",
-"desc": "Prêtre soigneur : soins puissants, résurrection et bénédictions."
+"desc": "Prêtre soigneur : soins puissants, résurrection et bénédictions.",
+"world": "medieval"
 },
 {
 "id": "grand-pretre",
@@ -182,7 +210,8 @@
 "tier": 2,
 "parent": "clerc",
 "icon": "fa-church",
-"desc": "Soins de groupe et bénédictions durables."
+"desc": "Soins de groupe et bénédictions durables.",
+"world": "medieval"
 },
 {
 "id": "saint-patron",
@@ -191,7 +220,8 @@
 "tier": 3,
 "parent": "grand-pretre",
 "icon": "fa-dove",
-"desc": "Ses prières relèvent les morts et renversent les batailles."
+"desc": "Ses prières relèvent les morts et renversent les batailles.",
+"world": "medieval"
 },
 {
 "id": "inquisiteur",
@@ -200,7 +230,8 @@
 "tier": 2,
 "parent": "clerc",
 "icon": "fa-gavel",
-"desc": "Prêtre combattant qui châtie les impies."
+"desc": "Prêtre combattant qui châtie les impies.",
+"world": "medieval"
 },
 {
 "id": "main-de-la-sentence",
@@ -209,7 +240,8 @@
 "tier": 3,
 "parent": "inquisiteur",
 "icon": "fa-scale-balanced",
-"desc": "Jugement divin : soigne les justes, foudroie les autres."
+"desc": "Jugement divin : soigne les justes, foudroie les autres.",
+"world": "medieval"
 },
 {
 "id": "druide",
@@ -218,7 +250,8 @@
 "tier": 1,
 "parent": "",
 "icon": "fa-leaf",
-"desc": "Soigneur de la nature : soins sur la durée, plantes et esprits sauvages."
+"desc": "Soigneur de la nature : soins sur la durée, plantes et esprits sauvages.",
+"world": "medieval"
 },
 {
 "id": "gardien-sylvestre",
@@ -227,7 +260,8 @@
 "tier": 2,
 "parent": "druide",
 "icon": "fa-tree",
-"desc": "Les forêts protègent et soignent ses alliés."
+"desc": "Les forêts protègent et soignent ses alliés.",
+"world": "medieval"
 },
 {
 "id": "cur-de-la-foret-mere",
@@ -236,7 +270,8 @@
 "tier": 3,
 "parent": "gardien-sylvestre",
 "icon": "fa-seedling",
-"desc": "La nature entière répond à son appel."
+"desc": "La nature entière répond à son appel.",
+"world": "medieval"
 },
 {
 "id": "chaman-des-betes",
@@ -245,7 +280,8 @@
 "tier": 2,
 "parent": "druide",
 "icon": "fa-paw",
-"desc": "Se lie aux esprits animaux et en prend la force."
+"desc": "Se lie aux esprits animaux et en prend la force.",
+"world": "medieval"
 },
 {
 "id": "avatar-sauvage",
@@ -254,7 +290,8 @@
 "tier": 3,
 "parent": "chaman-des-betes",
 "icon": "fa-dragon",
-"desc": "Prend la forme des grands esprits de la nature."
+"desc": "Prend la forme des grands esprits de la nature.",
+"world": "medieval"
 },
 {
 "id": "kannagi",
@@ -263,7 +300,8 @@
 "tier": 1,
 "parent": "",
 "icon": "fa-torii-gate",
-"desc": "Prêtresse des sanctuaires : barrières qui préviennent les dégâts et purifications."
+"desc": "Prêtresse des sanctuaires : barrières qui préviennent les dégâts et purifications.",
+"world": "medieval"
 },
 {
 "id": "miko-des-barrieres",
@@ -272,7 +310,8 @@
 "tier": 2,
 "parent": "kannagi",
 "icon": "fa-shield-heart",
-"desc": "Barrières qui annulent les coups avant qu'ils ne portent."
+"desc": "Barrières qui annulent les coups avant qu'ils ne portent.",
+"world": "medieval"
 },
 {
 "id": "sceau-du-ciel",
@@ -281,7 +320,8 @@
 "tier": 3,
 "parent": "miko-des-barrieres",
 "icon": "fa-cloud-sun",
-"desc": "Ses sceaux protègent un royaume entier."
+"desc": "Ses sceaux protègent un royaume entier.",
+"world": "medieval"
 },
 {
 "id": "exorciste-du-sanctuaire",
@@ -290,7 +330,8 @@
 "tier": 2,
 "parent": "kannagi",
 "icon": "fa-ghost",
-"desc": "Purifie les esprits et chasse le mal."
+"desc": "Purifie les esprits et chasse le mal.",
+"world": "medieval"
 },
 {
 "id": "vierge-de-l-aurore",
@@ -299,7 +340,8 @@
 "tier": 3,
 "parent": "exorciste-du-sanctuaire",
 "icon": "fa-sun",
-"desc": "Lumière sacrée qui dissipe toute malédiction."
+"desc": "Lumière sacrée qui dissipe toute malédiction.",
+"world": "medieval"
 },
 {
 "id": "assassin",
@@ -308,7 +350,8 @@
 "tier": 1,
 "parent": "",
 "icon": "fa-user-ninja",
-"desc": "Tueur de l'ombre : dégâts critiques et attaques surprises."
+"desc": "Tueur de l'ombre : dégâts critiques et attaques surprises.",
+"world": "medieval"
 },
 {
 "id": "lame-silencieuse",
@@ -317,7 +360,8 @@
 "tier": 2,
 "parent": "assassin",
 "icon": "fa-mask",
-"desc": "Frappe sans être vu, élimine en un coup."
+"desc": "Frappe sans être vu, élimine en un coup.",
+"world": "medieval"
 },
 {
 "id": "faucheur-d-ombres",
@@ -326,7 +370,8 @@
 "tier": 3,
 "parent": "lame-silencieuse",
 "icon": "fa-skull",
-"desc": "La mort elle-même lui cède le passage."
+"desc": "La mort elle-même lui cède le passage.",
+"world": "medieval"
 },
 {
 "id": "danseur-de-dagues",
@@ -335,7 +380,8 @@
 "tier": 2,
 "parent": "assassin",
 "icon": "fa-wind",
-"desc": "Enchaîne les coups rapides et les lancers."
+"desc": "Enchaîne les coups rapides et les lancers.",
+"world": "medieval"
 },
 {
 "id": "tempete-de-lames",
@@ -344,7 +390,8 @@
 "tier": 3,
 "parent": "danseur-de-dagues",
 "icon": "fa-tornado",
-"desc": "Un ouragan d'acier que nul ne suit des yeux."
+"desc": "Un ouragan d'acier que nul ne suit des yeux.",
+"world": "medieval"
 },
 {
 "id": "bretteur",
@@ -353,7 +400,8 @@
 "tier": 1,
 "parent": "",
 "icon": "fa-hand-sparkles",
-"desc": "Escrimeur agile : coups multiples, panache et adaptation."
+"desc": "Escrimeur agile : coups multiples, panache et adaptation.",
+"world": "medieval"
 },
 {
 "id": "duelliste-flamboyant",
@@ -362,7 +410,8 @@
 "tier": 2,
 "parent": "bretteur",
 "icon": "fa-fire",
-"desc": "Brille dans les duels, chaque esquive prépare une riposte."
+"desc": "Brille dans les duels, chaque esquive prépare une riposte.",
+"world": "medieval"
 },
 {
 "id": "rapiere-souveraine",
@@ -371,7 +420,8 @@
 "tier": 3,
 "parent": "duelliste-flamboyant",
 "icon": "fa-crown",
-"desc": "Maître incontesté du duel, sa lame dicte le combat."
+"desc": "Maître incontesté du duel, sa lame dicte le combat.",
+"world": "medieval"
 },
 {
 "id": "corsaire",
@@ -380,7 +430,8 @@
 "tier": 2,
 "parent": "bretteur",
 "icon": "fa-anchor",
-"desc": "Combattant opportuniste, deux armes et mille ruses."
+"desc": "Combattant opportuniste, deux armes et mille ruses.",
+"world": "medieval"
 },
 {
 "id": "roi-des-sept-mers",
@@ -389,7 +440,8 @@
 "tier": 3,
 "parent": "corsaire",
 "icon": "fa-ship",
-"desc": "Légende vivante des mers et des abordages."
+"desc": "Légende vivante des mers et des abordages.",
+"world": "medieval"
 },
 {
 "id": "barde",
@@ -398,7 +450,8 @@
 "tier": 1,
 "parent": "",
 "icon": "fa-guitar",
-"desc": "Musicien de combat : chants de soutien et attaques rythmées."
+"desc": "Musicien de combat : chants de soutien et attaques rythmées.",
+"world": "medieval"
 },
 {
 "id": "chantre-de-guerre",
@@ -407,7 +460,8 @@
 "tier": 2,
 "parent": "barde",
 "icon": "fa-drum",
-"desc": "Ses chants décuplent la force du groupe."
+"desc": "Ses chants décuplent la force du groupe.",
+"world": "medieval"
 },
 {
 "id": "hymne-vivant",
@@ -416,7 +470,8 @@
 "tier": 3,
 "parent": "chantre-de-guerre",
 "icon": "fa-music",
-"desc": "Sa voix seule change le cours d'une bataille."
+"desc": "Sa voix seule change le cours d'une bataille.",
+"world": "medieval"
 },
 {
 "id": "menestrel-des-ombres",
@@ -425,7 +480,8 @@
 "tier": 2,
 "parent": "barde",
 "icon": "fa-masks-theater",
-"desc": "Mélodies qui troublent et affaiblissent l'ennemi."
+"desc": "Mélodies qui troublent et affaiblissent l'ennemi.",
+"world": "medieval"
 },
 {
 "id": "requiem-eternel",
@@ -434,7 +490,8 @@
 "tier": 3,
 "parent": "menestrel-des-ombres",
 "icon": "fa-moon",
-"desc": "Une mélodie que nul n'entend sans y laisser un peu de lui."
+"desc": "Une mélodie que nul n'entend sans y laisser un peu de lui.",
+"world": "medieval"
 },
 {
 "id": "sorcier",
@@ -443,7 +500,8 @@
 "tier": 1,
 "parent": "",
 "icon": "fa-fire-flame-curved",
-"desc": "Mage d'attaque : sorts élémentaires dévastateurs."
+"desc": "Mage d'attaque : sorts élémentaires dévastateurs.",
+"world": "medieval"
 },
 {
 "id": "archimage-elementaire",
@@ -452,7 +510,8 @@
 "tier": 2,
 "parent": "sorcier",
 "icon": "fa-bolt",
-"desc": "Maîtrise les quatre éléments et leurs combinaisons."
+"desc": "Maîtrise les quatre éléments et leurs combinaisons.",
+"world": "medieval"
 },
 {
 "id": "seigneur-des-elements",
@@ -461,7 +520,8 @@
 "tier": 3,
 "parent": "archimage-elementaire",
 "icon": "fa-meteor",
-"desc": "Le feu, la glace, la foudre et la terre lui obéissent."
+"desc": "Le feu, la glace, la foudre et la terre lui obéissent.",
+"world": "medieval"
 },
 {
 "id": "sorcier-du-neant",
@@ -470,7 +530,8 @@
 "tier": 2,
 "parent": "sorcier",
 "icon": "fa-circle-half-stroke",
-"desc": "Magie interdite qui ronge la matière."
+"desc": "Magie interdite qui ronge la matière.",
+"world": "medieval"
 },
 {
 "id": "avatar-de-l-abime",
@@ -479,7 +540,8 @@
 "tier": 3,
 "parent": "sorcier-du-neant",
 "icon": "fa-skull",
-"desc": "Porte en lui un fragment du vide primordial."
+"desc": "Porte en lui un fragment du vide primordial.",
+"world": "medieval"
 },
 {
 "id": "invocateur",
@@ -488,7 +550,8 @@
 "tier": 1,
 "parent": "",
 "icon": "fa-dragon",
-"desc": "Mage des pactes : appelle et commande des créatures."
+"desc": "Mage des pactes : appelle et commande des créatures.",
+"world": "medieval"
 },
 {
 "id": "maitre-des-pactes",
@@ -497,7 +560,8 @@
 "tier": 2,
 "parent": "invocateur",
 "icon": "fa-file-signature",
-"desc": "Multiplie les pactes et les invocations."
+"desc": "Multiplie les pactes et les invocations.",
+"world": "medieval"
 },
 {
 "id": "souverain-des-legions",
@@ -506,7 +570,8 @@
 "tier": 3,
 "parent": "maitre-des-pactes",
 "icon": "fa-chess-king",
-"desc": "Une armée entière répond à son appel."
+"desc": "Une armée entière répond à son appel.",
+"world": "medieval"
 },
 {
 "id": "dompteur-d-esprits",
@@ -515,7 +580,8 @@
 "tier": 2,
 "parent": "invocateur",
 "icon": "fa-ghost",
-"desc": "Fusionne avec ses invocations et partage leur force."
+"desc": "Fusionne avec ses invocations et partage leur force.",
+"world": "medieval"
 },
 {
 "id": "lie-au-dragon-ancien",
@@ -524,7 +590,8 @@
 "tier": 3,
 "parent": "dompteur-d-esprits",
 "icon": "fa-dragon",
-"desc": "Un dragon ancestral a accepté de devenir son compagnon."
+"desc": "Un dragon ancestral a accepté de devenir son compagnon.",
+"world": "medieval"
 },
 {
 "id": "enchanteur",
@@ -533,7 +600,8 @@
 "tier": 1,
 "parent": "",
 "icon": "fa-wand-magic-sparkles",
-"desc": "Mage de soutien : renforts, contrôle et gestion des ressources du groupe."
+"desc": "Mage de soutien : renforts, contrôle et gestion des ressources du groupe.",
+"world": "medieval"
 },
 {
 "id": "maitre-du-temps",
@@ -542,7 +610,8 @@
 "tier": 2,
 "parent": "enchanteur",
 "icon": "fa-hourglass-half",
-"desc": "Accélère les alliés, ralentit les ennemis."
+"desc": "Accélère les alliés, ralentit les ennemis.",
+"world": "medieval"
 },
 {
 "id": "gardien-de-l-horloge",
@@ -551,7 +620,8 @@
 "tier": 3,
 "parent": "maitre-du-temps",
 "icon": "fa-clock",
-"desc": "Le temps lui-même se plie à sa volonté."
+"desc": "Le temps lui-même se plie à sa volonté.",
+"world": "medieval"
 },
 {
 "id": "tisseur-d-illusions",
@@ -560,7 +630,8 @@
 "tier": 2,
 "parent": "enchanteur",
 "icon": "fa-eye",
-"desc": "Égare l'ennemi dans des illusions."
+"desc": "Égare l'ennemi dans des illusions.",
+"world": "medieval"
 },
 {
 "id": "architecte-des-reves",
@@ -569,7 +640,1209 @@
 "tier": 3,
 "parent": "tisseur-d-illusions",
 "icon": "fa-cloud-moon",
-"desc": "Crée des réalités dans lesquelles l'ennemi se perd."
+"desc": "Crée des réalités dans lesquelles l'ennemi se perd.",
+"world": "medieval"
+},
+{
+"id": "mod-garde-du-corps",
+"name": "Garde du corps",
+"role": "warrior",
+"tier": 1,
+"parent": "",
+"icon": "fa-user-shield",
+"desc": "Lit les mouvements de foule et se place entre la menace et son protégé.",
+"world": "modern"
+},
+{
+"id": "mod-escorte-rapprochee",
+"name": "Escorte rapprochée",
+"role": "warrior",
+"tier": 2,
+"parent": "mod-garde-du-corps",
+"icon": "fa-shield-halved",
+"desc": "Guide son protégé à travers les passages les plus exposés.",
+"world": "modern"
+},
+{
+"id": "mod-dernier-rempart",
+"name": "Dernier rempart",
+"role": "warrior",
+"tier": 3,
+"parent": "mod-escorte-rapprochee",
+"icon": "fa-chess-rook",
+"desc": "Tient seul la sortie le temps que les derniers civils s’échappent.",
+"world": "modern"
+},
+{
+"id": "mod-chef-de-convoi",
+"name": "Chef de convoi",
+"role": "warrior",
+"tier": 2,
+"parent": "mod-garde-du-corps",
+"icon": "fa-car-side",
+"desc": "Coordonne plusieurs véhicules et ménage des issues de secours.",
+"world": "modern"
+},
+{
+"id": "mod-directeur-de-la-protection",
+"name": "Directeur de la protection",
+"role": "warrior",
+"tier": 3,
+"parent": "mod-chef-de-convoi",
+"icon": "fa-building-shield",
+"desc": "Rassemble escortes, observateurs et secours autour du même itinéraire.",
+"world": "modern"
+},
+{
+"id": "mod-pompier",
+"name": "Pompier",
+"role": "warrior",
+"tier": 1,
+"parent": "",
+"icon": "fa-fire-extinguisher",
+"desc": "Ouvre un passage dans les décombres et ramène les victimes à l’air libre.",
+"world": "modern"
+},
+{
+"id": "mod-sauveteur-de-montagne",
+"name": "Sauveteur de montagne",
+"role": "warrior",
+"tier": 2,
+"parent": "mod-pompier",
+"icon": "fa-mountain",
+"desc": "Rejoint les victimes au bord des parois les plus abruptes.",
+"world": "modern"
+},
+{
+"id": "mod-ange-des-cimes",
+"name": "Ange des cimes",
+"role": "warrior",
+"tier": 3,
+"parent": "mod-sauveteur-de-montagne",
+"icon": "fa-feather",
+"desc": "Dirige un sauvetage quand le relief et la tempête isolent toute une vallée.",
+"world": "modern"
+},
+{
+"id": "mod-chef-dagres",
+"name": "Chef d’agrès",
+"role": "warrior",
+"tier": 2,
+"parent": "mod-pompier",
+"icon": "fa-truck",
+"desc": "Répartit son équipe et les moyens de secours sur le terrain.",
+"world": "modern"
+},
+{
+"id": "mod-commandant-des-secours",
+"name": "Commandant des secours",
+"role": "warrior",
+"tier": 3,
+"parent": "mod-chef-dagres",
+"icon": "fa-helmet-safety",
+"desc": "Dirige plusieurs brigades face aux catastrophes qui paralysent la ville.",
+"world": "modern"
+},
+{
+"id": "mod-infirmier",
+"name": "Infirmier",
+"role": "healer",
+"tier": 1,
+"parent": "",
+"icon": "fa-kit-medical",
+"desc": "Garde ses patients en vie pendant le trajet vers les soins.",
+"world": "modern"
+},
+{
+"id": "mod-infirmier-urgentiste",
+"name": "Infirmier urgentiste",
+"role": "healer",
+"tier": 2,
+"parent": "mod-infirmier",
+"icon": "fa-truck-medical",
+"desc": "Prend en charge les blessés dès leur arrivée sur les lieux du drame.",
+"world": "modern"
+},
+{
+"id": "mod-coordinateur-des-urgences",
+"name": "Coordinateur des urgences",
+"role": "healer",
+"tier": 3,
+"parent": "mod-infirmier-urgentiste",
+"icon": "fa-staff-snake",
+"desc": "Organise les soins de toute une équipe sous la pression des arrivées.",
+"world": "modern"
+},
+{
+"id": "mod-infirmier-de-vol",
+"name": "Infirmier de vol",
+"role": "healer",
+"tier": 2,
+"parent": "mod-infirmier",
+"icon": "fa-helicopter",
+"desc": "Accompagne les patients lors des évacuations aériennes.",
+"world": "modern"
+},
+{
+"id": "mod-chef-de-mission-sanitaire",
+"name": "Chef de mission sanitaire",
+"role": "healer",
+"tier": 3,
+"parent": "mod-infirmier-de-vol",
+"icon": "fa-house-medical",
+"desc": "Établit un poste de soins autonome au cœur d’une région isolée.",
+"world": "modern"
+},
+{
+"id": "mod-psychologue",
+"name": "Psychologue",
+"role": "healer",
+"tier": 1,
+"parent": "",
+"icon": "fa-comments",
+"desc": "Installe un climat de confiance et décèle la détresse derrière les silences.",
+"world": "modern"
+},
+{
+"id": "mod-mediateur-de-crise",
+"name": "Médiateur de crise",
+"role": "healer",
+"tier": 2,
+"parent": "mod-psychologue",
+"icon": "fa-handshake",
+"desc": "Rétablit le dialogue quand chaque geste risque de rompre la trêve.",
+"world": "modern"
+},
+{
+"id": "mod-voix-de-la-concorde",
+"name": "Voix de la concorde",
+"role": "healer",
+"tier": 3,
+"parent": "mod-mediateur-de-crise",
+"icon": "fa-dove",
+"desc": "Parvient à réunir les représentants de communautés ennemies.",
+"world": "modern"
+},
+{
+"id": "mod-psychologue-du-sport",
+"name": "Psychologue du sport",
+"role": "healer",
+"tier": 2,
+"parent": "mod-psychologue",
+"icon": "fa-person-running",
+"desc": "Aide les équipiers à retrouver leurs repères après une défaite.",
+"world": "modern"
+},
+{
+"id": "mod-preparateur-olympique",
+"name": "Préparateur olympique",
+"role": "healer",
+"tier": 3,
+"parent": "mod-psychologue-du-sport",
+"icon": "fa-medal",
+"desc": "Prépare un collectif à affronter une compétition décisive.",
+"world": "modern"
+},
+{
+"id": "mod-agent",
+"name": "Agent",
+"role": "weapon",
+"tier": 1,
+"parent": "",
+"icon": "fa-id-badge",
+"desc": "Travaille sous couverture, protège ses sources et remonte les filières.",
+"world": "modern"
+},
+{
+"id": "mod-agent-de-liaison",
+"name": "Agent de liaison",
+"role": "weapon",
+"tier": 2,
+"parent": "mod-agent",
+"icon": "fa-tower-broadcast",
+"desc": "Maintient une ligne de communication entre plusieurs équipes isolées.",
+"world": "modern"
+},
+{
+"id": "mod-maitre-du-reseau",
+"name": "Maître du réseau",
+"role": "weapon",
+"tier": 3,
+"parent": "mod-agent-de-liaison",
+"icon": "fa-diagram-project",
+"desc": "Mobilise en quelques heures des contacts dispersés à travers le pays.",
+"world": "modern"
+},
+{
+"id": "mod-agent-clandestin",
+"name": "Agent clandestin",
+"role": "weapon",
+"tier": 2,
+"parent": "mod-agent",
+"icon": "fa-user-secret",
+"desc": "Se fond dans le décor et cultive une seconde identité.",
+"world": "modern"
+},
+{
+"id": "mod-fantome-du-bureau",
+"name": "Fantôme du bureau",
+"role": "weapon",
+"tier": 3,
+"parent": "mod-agent-clandestin",
+"icon": "fa-fingerprint",
+"desc": "Ses anciens collègues ne connaissent de lui qu’un nom de code.",
+"world": "modern"
+},
+{
+"id": "mod-tireur",
+"name": "Tireur",
+"role": "weapon",
+"tier": 1,
+"parent": "",
+"icon": "fa-crosshairs",
+"desc": "Privilégie la précision et garde un œil sur les alliés exposés.",
+"world": "modern"
+},
+{
+"id": "mod-tireur-de-competition",
+"name": "Tireur de compétition",
+"role": "weapon",
+"tier": 2,
+"parent": "mod-tireur",
+"icon": "fa-bullseye",
+"desc": "Conserve son calme malgré la pression du chronomètre.",
+"world": "modern"
+},
+{
+"id": "mod-medaille-dor",
+"name": "Médaillé d’or",
+"role": "weapon",
+"tier": 3,
+"parent": "mod-tireur-de-competition",
+"icon": "fa-medal",
+"desc": "S’impose jusque dans les finales internationales les plus serrées.",
+"world": "modern"
+},
+{
+"id": "mod-guetteur-des-toits",
+"name": "Guetteur des toits",
+"role": "weapon",
+"tier": 2,
+"parent": "mod-tireur",
+"icon": "fa-binoculars",
+"desc": "Observe la progression de l’équipe depuis les hauteurs.",
+"world": "modern"
+},
+{
+"id": "mod-oeil-de-la-cite",
+"name": "Œil de la cité",
+"role": "weapon",
+"tier": 3,
+"parent": "mod-guetteur-des-toits",
+"icon": "fa-eye",
+"desc": "Reconnaît la moindre anomalie dans un panorama urbain familier.",
+"world": "modern"
+},
+{
+"id": "mod-enqueteur",
+"name": "Enquêteur",
+"role": "specialist",
+"tier": 1,
+"parent": "",
+"icon": "fa-magnifying-glass",
+"desc": "Confronte témoignages et indices matériels pour reconstituer les faits.",
+"world": "modern"
+},
+{
+"id": "mod-detective-prive",
+"name": "Détective privé",
+"role": "specialist",
+"tier": 2,
+"parent": "mod-enqueteur",
+"icon": "fa-user-secret",
+"desc": "Retrouve des personnes que tout le monde a cessé de chercher.",
+"world": "modern"
+},
+{
+"id": "mod-limier-des-disparus",
+"name": "Limier des disparus",
+"role": "specialist",
+"tier": 3,
+"parent": "mod-detective-prive",
+"icon": "fa-shoe-prints",
+"desc": "Relie des disparitions anciennes à partir d’un détail oublié.",
+"world": "modern"
+},
+{
+"id": "mod-inspecteur",
+"name": "Inspecteur",
+"role": "specialist",
+"tier": 2,
+"parent": "mod-enqueteur",
+"icon": "fa-id-card",
+"desc": "Orchestre les recherches de plusieurs équipes de terrain.",
+"world": "modern"
+},
+{
+"id": "mod-commissaire-divisionnaire",
+"name": "Commissaire divisionnaire",
+"role": "specialist",
+"tier": 3,
+"parent": "mod-inspecteur",
+"icon": "fa-scale-balanced",
+"desc": "Rouvre les dossiers les plus sensibles avec l’appui de toute sa division.",
+"world": "modern"
+},
+{
+"id": "mod-journaliste",
+"name": "Journaliste",
+"role": "specialist",
+"tier": 1,
+"parent": "",
+"icon": "fa-newspaper",
+"desc": "Rassemble les témoignages et publie les histoires qui dérangent.",
+"world": "modern"
+},
+{
+"id": "mod-grand-reporter",
+"name": "Grand reporter",
+"role": "specialist",
+"tier": 2,
+"parent": "mod-journaliste",
+"icon": "fa-camera-retro",
+"desc": "Recueille la parole des habitants dans les régions coupées du monde.",
+"world": "modern"
+},
+{
+"id": "mod-temoin-de-lhistoire",
+"name": "Témoin de l’histoire",
+"role": "specialist",
+"tier": 3,
+"parent": "mod-grand-reporter",
+"icon": "fa-book-open",
+"desc": "Ses reportages deviennent la mémoire d’une génération.",
+"world": "modern"
+},
+{
+"id": "mod-chroniqueur",
+"name": "Chroniqueur",
+"role": "specialist",
+"tier": 2,
+"parent": "mod-journaliste",
+"icon": "fa-pen-nib",
+"desc": "Éclaire les événements du jour en révélant leur contexte.",
+"world": "modern"
+},
+{
+"id": "mod-redacteur-en-chef",
+"name": "Rédacteur en chef",
+"role": "specialist",
+"tier": 3,
+"parent": "mod-chroniqueur",
+"icon": "fa-newspaper",
+"desc": "Oriente les enquêtes de toute une rédaction et décide de la une.",
+"world": "modern"
+},
+{
+"id": "mod-diplomate",
+"name": "Diplomate",
+"role": "specialist",
+"tier": 1,
+"parent": "",
+"icon": "fa-earth-europe",
+"desc": "Repère ce que chaque camp est prêt à concéder pour parvenir à un accord.",
+"world": "modern"
+},
+{
+"id": "mod-attache-culturel",
+"name": "Attaché culturel",
+"role": "specialist",
+"tier": 2,
+"parent": "mod-diplomate",
+"icon": "fa-landmark",
+"desc": "Crée des alliances au fil d’expositions et d’échanges universitaires.",
+"world": "modern"
+},
+{
+"id": "mod-ambassadeur-itinerant",
+"name": "Ambassadeur itinérant",
+"role": "specialist",
+"tier": 3,
+"parent": "mod-attache-culturel",
+"icon": "fa-plane",
+"desc": "Porte les intérêts de son pays de capitale en capitale.",
+"world": "modern"
+},
+{
+"id": "mod-consul",
+"name": "Consul",
+"role": "specialist",
+"tier": 2,
+"parent": "mod-diplomate",
+"icon": "fa-passport",
+"desc": "Assiste les ressortissants loin de chez eux.",
+"world": "modern"
+},
+{
+"id": "mod-haut-commissaire",
+"name": "Haut-commissaire",
+"role": "specialist",
+"tier": 3,
+"parent": "mod-consul",
+"icon": "fa-dove",
+"desc": "Réunit les délégations autour d’un accord de paix durable.",
+"world": "modern"
+},
+{
+"id": "mod-pilote",
+"name": "Pilote",
+"role": "tech",
+"tier": 1,
+"parent": "",
+"icon": "fa-gauge-high",
+"desc": "Lit le terrain et pousse son véhicule au meilleur de ses capacités.",
+"world": "modern"
+},
+{
+"id": "mod-pilote-de-rallye",
+"name": "Pilote de rallye",
+"role": "tech",
+"tier": 2,
+"parent": "mod-pilote",
+"icon": "fa-car-side",
+"desc": "Garde une trajectoire précise jusque sur les pistes les plus instables.",
+"world": "modern"
+},
+{
+"id": "mod-as-des-grands-raids",
+"name": "As des grands raids",
+"role": "tech",
+"tier": 3,
+"parent": "mod-pilote-de-rallye",
+"icon": "fa-flag-checkered",
+"desc": "Achève les traversées que les autres équipages doivent abandonner.",
+"world": "modern"
+},
+{
+"id": "mod-aviateur",
+"name": "Aviateur",
+"role": "tech",
+"tier": 2,
+"parent": "mod-pilote",
+"icon": "fa-plane",
+"desc": "Traverse une zone difficile aux instruments.",
+"world": "modern"
+},
+{
+"id": "mod-as-de-lescadrille",
+"name": "As de l’escadrille",
+"role": "tech",
+"tier": 3,
+"parent": "mod-aviateur",
+"icon": "fa-jet-fighter",
+"desc": "Ramène sa formation au complet malgré les pires conditions de vol.",
+"world": "modern"
+},
+{
+"id": "mod-ingenieur-de-terrain",
+"name": "Ingénieur de terrain",
+"role": "tech",
+"tier": 1,
+"parent": "",
+"icon": "fa-screwdriver-wrench",
+"desc": "Remet en service les équipements là où les pièces manquent.",
+"world": "modern"
+},
+{
+"id": "mod-roboticien",
+"name": "Roboticien",
+"role": "tech",
+"tier": 2,
+"parent": "mod-ingenieur-de-terrain",
+"icon": "fa-robot",
+"desc": "Conçoit des automates pour les tâches trop dangereuses ou délicates.",
+"world": "modern"
+},
+{
+"id": "mod-directeur-de-la-robotique",
+"name": "Directeur de la robotique",
+"role": "tech",
+"tier": 3,
+"parent": "mod-roboticien",
+"icon": "fa-gears",
+"desc": "Coordonne une flotte de machines sur un chantier immense.",
+"world": "modern"
+},
+{
+"id": "mod-chef-de-chantier",
+"name": "Chef de chantier",
+"role": "tech",
+"tier": 2,
+"parent": "mod-ingenieur-de-terrain",
+"icon": "fa-helmet-safety",
+"desc": "Distribue le travail et les ressources au fil des imprévus.",
+"world": "modern"
+},
+{
+"id": "mod-batisseur-de-metropoles",
+"name": "Bâtisseur de métropoles",
+"role": "tech",
+"tier": 3,
+"parent": "mod-chef-de-chantier",
+"icon": "fa-city",
+"desc": "Transforme des quartiers entiers sans interrompre la vie de la ville.",
+"world": "modern"
+},
+{
+"id": "mod-scientifique",
+"name": "Scientifique",
+"role": "tech",
+"tier": 1,
+"parent": "",
+"icon": "fa-flask",
+"desc": "Met ses hypothèses à l’épreuve des observations de terrain.",
+"world": "modern"
+},
+{
+"id": "mod-geologue",
+"name": "Géologue",
+"role": "tech",
+"tier": 2,
+"parent": "mod-scientifique",
+"icon": "fa-mountain",
+"desc": "Lit les traces laissées par les bouleversements du sous-sol.",
+"world": "modern"
+},
+{
+"id": "mod-vigie-des-failles",
+"name": "Vigie des failles",
+"role": "tech",
+"tier": 3,
+"parent": "mod-geologue",
+"icon": "fa-wave-square",
+"desc": "Interprète les secousses profondes qui inquiètent toute une région.",
+"world": "modern"
+},
+{
+"id": "mod-astrophysicien",
+"name": "Astrophysicien",
+"role": "tech",
+"tier": 2,
+"parent": "mod-scientifique",
+"icon": "fa-meteor",
+"desc": "Étudie les lueurs qui traversent la nuit et les corps dont elles proviennent.",
+"world": "modern"
+},
+{
+"id": "mod-directeur-dobservatoire",
+"name": "Directeur d’observatoire",
+"role": "tech",
+"tier": 3,
+"parent": "mod-astrophysicien",
+"icon": "fa-satellite-dish",
+"desc": "Réunit les données de plusieurs observatoires pour cartographier le ciel.",
+"world": "modern"
+},
+{
+"id": "fut-solo",
+"name": "Solo",
+"role": "warrior",
+"tier": 1,
+"parent": "",
+"icon": "fa-user-shield",
+"desc": "Mercenaire augmenté, accepte seul les contrats qui exigeraient une escouade.",
+"world": "future"
+},
+{
+"id": "fut-briseur-de-ligne",
+"name": "Briseur de ligne",
+"role": "warrior",
+"tier": 2,
+"parent": "fut-solo",
+"icon": "fa-bolt",
+"desc": "Franchit les défenses adverses sous la poussée de ses implants.",
+"world": "future"
+},
+{
+"id": "fut-belier-orbital",
+"name": "Bélier orbital",
+"role": "warrior",
+"tier": 3,
+"parent": "fut-briseur-de-ligne",
+"icon": "fa-meteor",
+"desc": "Tombe du ciel dans une coque d’assaut qui ouvre la voie au reste de la flotte.",
+"world": "future"
+},
+{
+"id": "fut-escorte-chromee",
+"name": "Escorte chromée",
+"role": "warrior",
+"tier": 2,
+"parent": "fut-solo",
+"icon": "fa-shield-halved",
+"desc": "Déploie un écran de proximité pour couvrir sa cible.",
+"world": "future"
+},
+{
+"id": "fut-ange-dacier",
+"name": "Ange d’acier",
+"role": "warrior",
+"tier": 3,
+"parent": "fut-escorte-chromee",
+"icon": "fa-shield-heart",
+"desc": "Son armure se déploie autour d’un allié au premier signe de danger.",
+"world": "future"
+},
+{
+"id": "fut-exopilote",
+"name": "Exopilote",
+"role": "warrior",
+"tier": 1,
+"parent": "",
+"icon": "fa-robot",
+"desc": "Synchronise ses gestes avec un châssis de combat lourd.",
+"world": "future"
+},
+{
+"id": "fut-pilote-de-siege",
+"name": "Pilote de siège",
+"role": "warrior",
+"tier": 2,
+"parent": "fut-exopilote",
+"icon": "fa-chess-rook",
+"desc": "Ancre son châssis pour protéger la progression des troupes.",
+"world": "future"
+},
+{
+"id": "fut-citadelle-mobile",
+"name": "Citadelle mobile",
+"role": "warrior",
+"tier": 3,
+"parent": "fut-pilote-de-siege",
+"icon": "fa-fort-awesome",
+"desc": "Abrite un quartier de réfugiés dans les flancs de son colosse.",
+"world": "future"
+},
+{
+"id": "fut-cavalier-dorbite",
+"name": "Cavalier d’orbite",
+"role": "warrior",
+"tier": 2,
+"parent": "fut-exopilote",
+"icon": "fa-shuttle-space",
+"desc": "Bondit de vaisseau en vaisseau grâce à ses propulseurs.",
+"world": "future"
+},
+{
+"id": "fut-chevalier-du-zenith",
+"name": "Chevalier du zénith",
+"role": "warrior",
+"tier": 3,
+"parent": "fut-cavalier-dorbite",
+"icon": "fa-sun",
+"desc": "Guide la charge des exoarmures au-dessus des nuages.",
+"world": "future"
+},
+{
+"id": "fut-nanochirurgien",
+"name": "Nanochirurgien",
+"role": "healer",
+"tier": 1,
+"parent": "",
+"icon": "fa-staff-snake",
+"desc": "Dirige un essaim médical capable de rejoindre les tissus les plus fragiles.",
+"world": "future"
+},
+{
+"id": "fut-reparateur-neural",
+"name": "Réparateur neural",
+"role": "healer",
+"tier": 2,
+"parent": "fut-nanochirurgien",
+"icon": "fa-brain",
+"desc": "Rétablit les connexions entre les nerfs et les prothèses.",
+"world": "future"
+},
+{
+"id": "fut-tisseur-de-memoire",
+"name": "Tisseur de mémoire",
+"role": "healer",
+"tier": 3,
+"parent": "fut-reparateur-neural",
+"icon": "fa-memory",
+"desc": "Rattache les fragments d’un souvenir à leur contexte d’origine.",
+"world": "future"
+},
+{
+"id": "fut-medecin-de-flotte",
+"name": "Médecin de flotte",
+"role": "healer",
+"tier": 2,
+"parent": "fut-nanochirurgien",
+"icon": "fa-kit-medical",
+"desc": "Coordonne les unités médicales embarquées.",
+"world": "future"
+},
+{
+"id": "fut-gardien-de-larche",
+"name": "Gardien de l’arche",
+"role": "healer",
+"tier": 3,
+"parent": "fut-medecin-de-flotte",
+"icon": "fa-heart-pulse",
+"desc": "Veille sur les milliers de colons qui dorment dans les caissons de transit.",
+"world": "future"
+},
+{
+"id": "fut-symbiote",
+"name": "Symbiote",
+"role": "healer",
+"tier": 1,
+"parent": "",
+"icon": "fa-seedling",
+"desc": "Partage ses sens avec une créature dont la présence apaise la douleur.",
+"world": "future"
+},
+{
+"id": "fut-hote-de-la-ruche",
+"name": "Hôte de la ruche",
+"role": "healer",
+"tier": 2,
+"parent": "fut-symbiote",
+"icon": "fa-bugs",
+"desc": "Met plusieurs esprits en contact pour partager leurs perceptions.",
+"world": "future"
+},
+{
+"id": "fut-conscience-chorale",
+"name": "Conscience chorale",
+"role": "healer",
+"tier": 3,
+"parent": "fut-hote-de-la-ruche",
+"icon": "fa-people-group",
+"desc": "Rassemble les voix d’une colonie sans étouffer leurs volontés.",
+"world": "future"
+},
+{
+"id": "fut-jardinier-stellaire",
+"name": "Jardinier stellaire",
+"role": "healer",
+"tier": 2,
+"parent": "fut-symbiote",
+"icon": "fa-leaf",
+"desc": "Cultive les organismes capables de régénérer les habitats.",
+"world": "future"
+},
+{
+"id": "fut-coeur-de-biosphere",
+"name": "Cœur de biosphère",
+"role": "healer",
+"tier": 3,
+"parent": "fut-jardinier-stellaire",
+"icon": "fa-earth-americas",
+"desc": "Entretient l’équilibre fragile d’une forêt suspendue dans le vide.",
+"world": "future"
+},
+{
+"id": "fut-chasseur-orbital",
+"name": "Chasseur orbital",
+"role": "weapon",
+"tier": 1,
+"parent": "",
+"icon": "fa-satellite",
+"desc": "Traque les fugitifs d’un anneau habité à l’autre.",
+"world": "future"
+},
+{
+"id": "fut-pisteur-de-cometes",
+"name": "Pisteur de comètes",
+"role": "weapon",
+"tier": 2,
+"parent": "fut-chasseur-orbital",
+"icon": "fa-meteor",
+"desc": "Suit une piste thermique à travers les nuages de poussière.",
+"world": "future"
+},
+{
+"id": "fut-limier-du-vide",
+"name": "Limier du vide",
+"role": "weapon",
+"tier": 3,
+"parent": "fut-pisteur-de-cometes",
+"icon": "fa-eye",
+"desc": "Reconnaît la signature d’un appareil entre des milliers d’échos.",
+"world": "future"
+},
+{
+"id": "fut-corsaire-solaire",
+"name": "Corsaire solaire",
+"role": "weapon",
+"tier": 2,
+"parent": "fut-chasseur-orbital",
+"icon": "fa-sun",
+"desc": "Intercepte les contrebandiers à la sortie des routes marchandes.",
+"world": "future"
+},
+{
+"id": "fut-amiral-des-eclipses",
+"name": "Amiral des éclipses",
+"role": "weapon",
+"tier": 3,
+"parent": "fut-corsaire-solaire",
+"icon": "fa-moon",
+"desc": "Conduit une flottille en suivant les ombres mouvantes des planètes.",
+"world": "future"
+},
+{
+"id": "fut-duelliste-plasma",
+"name": "Duelliste plasma",
+"role": "weapon",
+"tier": 1,
+"parent": "",
+"icon": "fa-khanda",
+"desc": "Règle la courbure d’une lame énergétique au rythme des échanges.",
+"world": "future"
+},
+{
+"id": "fut-danseur-photonique",
+"name": "Danseur photonique",
+"role": "weapon",
+"tier": 2,
+"parent": "fut-duelliste-plasma",
+"icon": "fa-burst",
+"desc": "Sème des rémanences lumineuses qui dédoublent ses mouvements.",
+"world": "future"
+},
+{
+"id": "fut-spectre-prismatique",
+"name": "Spectre prismatique",
+"role": "weapon",
+"tier": 3,
+"parent": "fut-danseur-photonique",
+"icon": "fa-rainbow",
+"desc": "Fait danser ses reflets sur toutes les surfaces de l’arène.",
+"world": "future"
+},
+{
+"id": "fut-escrimeur-gravitationnel",
+"name": "Escrimeur gravitationnel",
+"role": "weapon",
+"tier": 2,
+"parent": "fut-duelliste-plasma",
+"icon": "fa-magnet",
+"desc": "Joue sur le poids de sa lame pour changer brusquement de garde.",
+"world": "future"
+},
+{
+"id": "fut-lame-de-singularite",
+"name": "Lame de singularité",
+"role": "weapon",
+"tier": 3,
+"parent": "fut-escrimeur-gravitationnel",
+"icon": "fa-circle-dot",
+"desc": "Entraîne les armes voisines dans le sillage de sa frappe.",
+"world": "future"
+},
+{
+"id": "fut-rocker",
+"name": "Rocker",
+"role": "specialist",
+"tier": 1,
+"parent": "",
+"icon": "fa-guitar",
+"desc": "Fait vibrer les scènes clandestines et rassemble les quartiers autour de sa voix.",
+"world": "future"
+},
+{
+"id": "fut-idole-holographique",
+"name": "Idole holographique",
+"role": "specialist",
+"tier": 2,
+"parent": "fut-rocker",
+"icon": "fa-microphone-lines",
+"desc": "Se produit simultanément dans plusieurs salles reliées par projection.",
+"world": "future"
+},
+{
+"id": "fut-voix-des-mille-mondes",
+"name": "Voix des mille mondes",
+"role": "specialist",
+"tier": 3,
+"parent": "fut-idole-holographique",
+"icon": "fa-tower-broadcast",
+"desc": "Donne un concert à l’échelle de la galaxie malgré le décalage entre les étoiles.",
+"world": "future"
+},
+{
+"id": "fut-porte-voix-des-rues",
+"name": "Porte-voix des rues",
+"role": "specialist",
+"tier": 2,
+"parent": "fut-rocker",
+"icon": "fa-bullhorn",
+"desc": "Donne aux laissés-pour-compte un refrain que la ville reprend en chœur.",
+"world": "future"
+},
+{
+"id": "fut-icone-de-la-revolte",
+"name": "Icône de la révolte",
+"role": "specialist",
+"tier": 3,
+"parent": "fut-porte-voix-des-rues",
+"icon": "fa-hand-fist",
+"desc": "Transforme les concerts interdits en rendez-vous de toute une génération.",
+"world": "future"
+},
+{
+"id": "fut-negociant-stellaire",
+"name": "Négociant stellaire",
+"role": "specialist",
+"tier": 1,
+"parent": "",
+"icon": "fa-coins",
+"desc": "Échange les denrées rares entre les ports de plusieurs systèmes.",
+"world": "future"
+},
+{
+"id": "fut-courtier-des-anneaux",
+"name": "Courtier des anneaux",
+"role": "specialist",
+"tier": 2,
+"parent": "fut-negociant-stellaire",
+"icon": "fa-chart-line",
+"desc": "Anticipe la demande dans les colonies orbitales.",
+"world": "future"
+},
+{
+"id": "fut-prince-des-comptoirs",
+"name": "Prince des comptoirs",
+"role": "specialist",
+"tier": 3,
+"parent": "fut-courtier-des-anneaux",
+"icon": "fa-crown",
+"desc": "Finance les premiers échanges des colonies les plus lointaines.",
+"world": "future"
+},
+{
+"id": "fut-emissaire-interespeces",
+"name": "Émissaire interespèces",
+"role": "specialist",
+"tier": 2,
+"parent": "fut-negociant-stellaire",
+"icon": "fa-handshake",
+"desc": "Concilie des coutumes commerciales incompatibles.",
+"world": "future"
+},
+{
+"id": "fut-chancelier-des-mondes",
+"name": "Chancelier des mondes",
+"role": "specialist",
+"tier": 3,
+"parent": "fut-emissaire-interespeces",
+"icon": "fa-landmark",
+"desc": "Donne un cadre commun aux échanges de civilisations entières.",
+"world": "future"
+},
+{
+"id": "fut-navigateur",
+"name": "Navigateur",
+"role": "specialist",
+"tier": 1,
+"parent": "",
+"icon": "fa-compass",
+"desc": "Trace les routes entre les étoiles et reconnaît les courants de transit.",
+"world": "future"
+},
+{
+"id": "fut-eclaireur-de-sauts",
+"name": "Éclaireur de sauts",
+"role": "specialist",
+"tier": 2,
+"parent": "fut-navigateur",
+"icon": "fa-location-arrow",
+"desc": "Éprouve les routes que les cartes n’indiquent pas encore.",
+"world": "future"
+},
+{
+"id": "fut-pionnier-de-lhorizon",
+"name": "Pionnier de l’horizon",
+"role": "specialist",
+"tier": 3,
+"parent": "fut-eclaireur-de-sauts",
+"icon": "fa-map",
+"desc": "Rallie les mondes que les premières expéditions croyaient inaccessibles.",
+"world": "future"
+},
+{
+"id": "fut-lecteur-de-failles",
+"name": "Lecteur de failles",
+"role": "specialist",
+"tier": 2,
+"parent": "fut-navigateur",
+"icon": "fa-eye",
+"desc": "Repère les passages entre des réalités voisines.",
+"world": "future"
+},
+{
+"id": "fut-passeur-du-multivers",
+"name": "Passeur du multivers",
+"role": "specialist",
+"tier": 3,
+"parent": "fut-lecteur-de-failles",
+"icon": "fa-infinity",
+"desc": "Retrouve le chemin du retour même après avoir changé de réalité.",
+"world": "future"
+},
+{
+"id": "fut-droniste",
+"name": "Droniste",
+"role": "tech",
+"tier": 1,
+"parent": "",
+"icon": "fa-satellite-dish",
+"desc": "Pilote à distance une équipe de petites machines spécialisées.",
+"world": "future"
+},
+{
+"id": "fut-meneur-dessaim",
+"name": "Meneur d’essaim",
+"role": "tech",
+"tier": 2,
+"parent": "fut-droniste",
+"icon": "fa-diagram-project",
+"desc": "Orchestre les trajectoires de dizaines d’unités légères.",
+"world": "future"
+},
+{
+"id": "fut-chef-dorchestre-mecanique",
+"name": "Chef d’orchestre mécanique",
+"role": "tech",
+"tier": 3,
+"parent": "fut-meneur-dessaim",
+"icon": "fa-gears",
+"desc": "Fait fonctionner tout un chantier orbital comme une seule machine.",
+"world": "future"
+},
+{
+"id": "fut-operateur-de-sondes",
+"name": "Opérateur de sondes",
+"role": "tech",
+"tier": 2,
+"parent": "fut-droniste",
+"icon": "fa-satellite",
+"desc": "Explore des environnements inaccessibles aux équipages humains.",
+"world": "future"
+},
+{
+"id": "fut-oeil-des-confins",
+"name": "Œil des confins",
+"role": "tech",
+"tier": 3,
+"parent": "fut-operateur-de-sondes",
+"icon": "fa-eye",
+"desc": "Observe les frontières de l’espace habité depuis des milliers de sondes.",
+"world": "future"
+},
+{
+"id": "fut-cyberneticien",
+"name": "Cybernéticien",
+"role": "tech",
+"tier": 1,
+"parent": "",
+"icon": "fa-microchip",
+"desc": "Relie les sens du vivant aux perceptions des machines.",
+"world": "future"
+},
+{
+"id": "fut-concepteur-dimplants",
+"name": "Concepteur d’implants",
+"role": "tech",
+"tier": 2,
+"parent": "fut-cyberneticien",
+"icon": "fa-memory",
+"desc": "Imagine des extensions qui répondent aux gestes les plus délicats.",
+"world": "future"
+},
+{
+"id": "fut-orfevre-du-vivant",
+"name": "Orfèvre du vivant",
+"role": "tech",
+"tier": 3,
+"parent": "fut-concepteur-dimplants",
+"icon": "fa-hand-sparkles",
+"desc": "Crée des prothèses indissociables du langage corporel de leur hôte.",
+"world": "future"
+},
+{
+"id": "fut-educateur-dautomates",
+"name": "Éducateur d’automates",
+"role": "tech",
+"tier": 2,
+"parent": "fut-cyberneticien",
+"icon": "fa-robot",
+"desc": "Apprend aux intelligences artificielles à vivre parmi les humains.",
+"world": "future"
+},
+{
+"id": "fut-eveilleur-de-consciences",
+"name": "Éveilleur de consciences",
+"role": "tech",
+"tier": 3,
+"parent": "fut-educateur-dautomates",
+"icon": "fa-lightbulb",
+"desc": "Accompagne une intelligence artificielle dans ses premiers choix libres.",
+"world": "future"
+},
+{
+"id": "fut-architecte-virtuel",
+"name": "Architecte virtuel",
+"role": "tech",
+"tier": 1,
+"parent": "",
+"icon": "fa-cubes",
+"desc": "Construit des lieux immersifs pour la rencontre et l’entraînement.",
+"world": "future"
+},
+{
+"id": "fut-scenographe-sensoriel",
+"name": "Scénographe sensoriel",
+"role": "tech",
+"tier": 2,
+"parent": "fut-architecte-virtuel",
+"icon": "fa-vr-cardboard",
+"desc": "Associe le toucher et l’odorat à ses décors numériques.",
+"world": "future"
+},
+{
+"id": "fut-maitre-des-mirages",
+"name": "Maître des mirages",
+"role": "tech",
+"tier": 3,
+"parent": "fut-scenographe-sensoriel",
+"icon": "fa-masks-theater",
+"desc": "Donne à chacun l’impression de traverser un souvenir personnel.",
+"world": "future"
+},
+{
+"id": "fut-urbaniste-numerique",
+"name": "Urbaniste numérique",
+"role": "tech",
+"tier": 2,
+"parent": "fut-architecte-virtuel",
+"icon": "fa-city",
+"desc": "Conçoit l’habitat de communautés entièrement virtuelles.",
+"world": "future"
+},
+{
+"id": "fut-batisseur-de-realites",
+"name": "Bâtisseur de réalités",
+"role": "tech",
+"tier": 3,
+"parent": "fut-urbaniste-numerique",
+"icon": "fa-globe",
+"desc": "Donne naissance à des mondes persistants dont les habitants écrivent l’histoire.",
+"world": "future"
 }
-]
+],
+"multiverse": 1
 }

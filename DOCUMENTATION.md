@@ -1,4 +1,30 @@
-# Manhwa Sheet 1.13.2 — version perso (français, DA « verre »)
+# Fiche Manhwa pour Foundry VTT 13
+
+## Fiche Manhwa 1.80.0
+
+- **Navigation.** Quand le MJ masque les statistiques ou vide leur liste, la fiche ouvre le premier onglet visible dans l’ordre choisi. Les onglets restent sur toute la largeur, y compris dans le livre.
+- **Background.** Deux pages côte à côte sur grand écran, une seule dans une petite fenêtre. Les changements d’onglet et la fermeture attendent l’enregistrement. Si celui-ci échoue, le brouillon reste dans la fiche ouverte. En cas de modification concurrente détectée, la fiche demande quelle version conserver.
+- **Origines et constellations.** Dans **Configuration de la fiche → Éveil & origines → Choix des joueurs**, choisissez séparément le mode libre, une liste du MJ ou un tirage stable par personnage. Le tirage propose trois possibilités par défaut. Les révélations des constellations et les verrouillages du MJ restent prioritaires.
+- **Multivers.** 36 classes de base et 144 évolutions réparties entre trois univers, avec 242 sous-classes. Les 230 entrées existantes conservent leurs identifiants. Si vous avez personnalisé un catalogue, utilisez **Centre du MJ → Classes et sous-classes → Ajouter les nouveautés du multivers** dans chaque liste que vous souhaitez enrichir.
+- **Accès rapide.** Une barre repliable regroupe les objets épinglés dans leur ordre actuel. Le clic utilise l’objet ou l’ouvre, le clic droit ouvre sa fiche et Maj + clic retire l’épingle.
+
+Aucune migration des personnages ou des objets. Les choix déjà attribués restent enregistrés. La lecture du livre ne réécrit pas les anciens textes.
+
+[Manifeste pour The Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.80.0/system.json) · Foundry VTT 13. Sauvegardez le monde avant installation et relancez-le après la mise à jour.
+
+Tests sous Chromium avec l’hôte Foundry simulé. Le monde de jeu réel n’a pas été ouvert.
+
+## Conservation des données
+
+Le système lit le texte actuel dans `flags.manhwa-sheet.bg.html`, puis, en son absence, les anciens chapitres `book.ch` ou les textes de la section Identité. Le passage d’une à deux pages ne modifie que la mise en page. Les anciens champs sont conservés même après la première édition.
+
+L’origine et la constellation restent chacune une valeur unique. Les listes restreignent les possibilités proposées lors du choix. Le tirage reste le même tant que le personnage et les entrées éligibles restent identiques. Les origines proviennent de la configuration du monde. Pour proposer des lieux précis de la Carte Stellaire, utilisez la sélection du MJ. Une liste vide ne propose aucun nouveau choix.
+
+Les classes et sous-classes possédées restent associées au personnage lorsqu’on change de monde dans le sélecteur. Les affinités des sous-classes sont indicatives. L’étoile désigne la favorite affichée sur la fiche.
+
+## Historique
+
+### Manhwa Sheet 1.13.2 — version perso (français, DA « verre »)
 
 Cette version est celle de Bastien, pas la version Patreon : interface entièrement en français, polices en ligne (Google Fonts, repli sur les TTF embarqués),
 fond de fiche en couches, en-tête condensé (monnaies sur une ligne, jauges compactes), surfaces en verre dépoli avec reflet pour les sous-onglets,

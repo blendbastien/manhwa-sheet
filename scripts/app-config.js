@@ -1,4 +1,7 @@
 /* Manhwa Sheet — GM configuration apps (Configure Settings → Manhwa Sheet) */
+import { choiceRule, searchKey } from "./sheet-choices.js";
+import { cstData } from "./wiki.js";
+import { info as originInfo, pick as pickOrigin } from "./places.js";
 import { RES_LOOKS, SIZE_PRESETS } from "./config.js";
 const preset = (path, cur, list) => { const has = list.some(o => String(o[0]) === String(cur)); return `<select data-path="${path}">${list.map(o => `<option value="${o[0]}"${String(o[0]) === String(cur) ? " selected" : ""}>${o[1]}</option>`).join("")}${has ? "" : `<option value="${esc(cur)}" selected>Personnalisé (${esc(cur)})</option>`}</select>`; };
 import { SYS, esc, uid, getConfig, setConfig, DEFAULT_CONFIG, ITEM_FIELDS, ICONS, AWAKENING_ANIMS, costOfStep, costBetween, flattenTree, xpNeeded, xpBetween, XP_CURVES, STAT_CURVES, statCurveOf } from "./config.js";
@@ -19,6 +22,62 @@ const stageCfg = (g, i) => { const cur = g.stagePreset || ""; const labels = MAN
 const iconBtn = (path, v) => `<a class="ms-iconbtn" data-act="pickIcon" data-path="${path}" title="Choisir une icône"><i class="fa-solid ${esc(v || "fa-star")}"></i><small>${esc((v || "").replace(/^fa-/, ""))}</small></a>`;
 const color = (path, v) => `<input type="color" data-path="${path}" value="${esc(v || "#38a8ff")}">`;
 const rowBtns = (list, i, n) => `<span class="ms-rb"><a data-act="up" data-list="${list}" data-i="${i}" ${i === 0 ? "class='off'" : ""}><i class="fa-solid fa-chevron-up"></i></a><a data-act="down" data-list="${list}" data-i="${i}" ${i === n - 1 ? "class='off'" : ""}><i class="fa-solid fa-chevron-down"></i></a><a data-act="del" data-list="${list}" data-i="${i}" class="danger"><i class="fa-solid fa-xmark"></i></a></span>`;
+
+/* Le MJ prépare ses offres dans la copie de travail de la configuration.
+ * Les identifiants retirés du catalogue restent cochés et identifiables. */
+function choiceConfig(cfg) {
+  const block = (field, icon, name) => {
+    const rule = choiceRule(cfg, field), path = `sheetChoices.${field}`;
+    return `<section class="mcx-policy">
+      <label class="ms-f"><span><i class="fa-solid ${icon}"></i> ${name}</span>
+        ${preset(path + ".mode", rule.mode, [["free", "Libre"], ["list", "Sélection du MJ"], ["draw", "Tirage par personnage"]])}</label>
+      ${rule.mode === "draw" ? `<label class="ms-f"><span>Nombre de propositions</span>${inp(path + ".limit", rule.limit, "number", 'min="1" step="1"')}</label>
+        <p class="hint">Tirage stable parmi les ${field === "origin" ? "origines configurées ci-dessous" : "constellations révélées au joueur"}. Rouvrir la fiche conserve le même tirage.</p>` : ""}
+      ${rule.mode === "list" ? `<button type="button" data-act="choiceList" data-field="${field}"><i class="fa-solid fa-list-check"></i> Sélectionner · ${rule.ids.length}</button>
+        ${field === "origin" && game.modules.get("carte-stellaire-manhwa")?.active ? '<button type="button" data-act="choiceMap"><i class="fa-solid fa-hurricane"></i> Ajouter un lieu de la carte</button>' : ""}
+        <p class="hint">${rule.ids.length ? "Seules les entrées cochées peuvent être proposées." : "Aucune proposition tant que la liste est vide."}</p>` : ""}
+    </section>`;
+  };
+  return `<div class="ms-cfg-sec"><h3>Choix des joueurs</h3>
+    <p class="hint">Les restrictions s’appliquent aux nouveaux choix sur les fiches. Le MJ garde tout le catalogue. Chaque constellation doit aussi être révélée au joueur dans le registre.</p>
+    <div class="ms-grid2">${block("sponsor", "fa-star", "Constellation")}${block("origin", "fa-earth-asia", "Origine")}</div></div>`;
+}
+
+async function editChoiceList(cfg, field) {
+  const cst = field === "sponsor", selected = new Set(choiceRule(cfg, field).ids);
+  let entries;
+  if (cst) {
+    const D = await cstData();
+    const cats = new Map(D.cats.map(c => [c.id, c.nom]));
+    entries = D.list.map(d => ({ id: d.id, name: d.nom, sub: [cats.get(d.c), d.m].filter(Boolean).join(" · ") }));
+  } else entries = cfg.origins.map(o => ({ id: o.key, name: o.name, sub: "Monde" }));
+  const present = new Set(entries.map(o => o.id));
+  for (const id of selected) if (!present.has(id)) {
+    const place = !cst && id.startsWith("@") && originInfo(id);
+    entries.push({ id, name: place ? place.name : id, sub: place ? "Carte Stellaire" : "Hors catalogue" });
+  }
+  entries.sort((a, b) => Number(selected.has(b.id)) - Number(selected.has(a.id)) || a.name.localeCompare(b.name, "fr"));
+  const rows = entries.map(x => `<label><input type="checkbox" name="choice" value="${esc(x.id)}"${selected.has(x.id) ? " checked" : ""}><span>${esc(x.name)}<small>${esc(x.sub)}</small></span></label>`);
+  return DialogV2.prompt({
+    window: { title: cst ? "Proposer des constellations" : "Proposer des origines" },
+    classes: ["ms-dialog"], position: { width: Math.min(540, innerWidth - 24) }, rejectClose: false,
+    content: `<div class="mcx-choose"><input type="search" aria-label="Rechercher" placeholder="Rechercher…" autocomplete="off">
+      <output></output><div class="mcx-list">${rows.join("") || "Aucune entrée disponible."}</div></div>`,
+    ok: { label: "Appliquer", icon: "fa-solid fa-check", callback: (ev, btn) =>
+      [...btn.form.querySelectorAll('input[name="choice"]:checked')].map(e => e.value) },
+    render: (ev, dlg) => {
+      const root = (dlg.element ?? dlg).querySelector(".mcx-choose");
+      const labels = [...root.querySelectorAll("label")].map(el => [el, searchKey(el.textContent)]);
+      const count = () => { root.querySelector("output").textContent = `${root.querySelectorAll("input:checked").length} / ${labels.length}`; };
+      root.addEventListener("change", count);
+      root.querySelector("input[type=search]").addEventListener("input", e => {
+        const q = searchKey(e.target.value);
+        for (const [el, key] of labels) el.hidden = !key.includes(q);
+      });
+      count();
+    }
+  });
+}
 
 /* deux fenêtres de configuration écrivent le même réglage : chacune n'enregistre que ce qui lui appartient (l'autre fenêtre ouverte en même temps ne l'écrase pas) */
 const PROG_OWNS = ["progression", "xp.costMode", "xp.simple", "xp.formula", "xp.tiers", "xp.manual", "xp.maxLevel", "xp.curve", "xp.curveBase"];
@@ -59,7 +118,7 @@ class BaseConfigApp extends ApplicationV2 {
 export class SheetConfigApp extends BaseConfigApp {
   static DEFAULT_OPTIONS = { id: "ms-config", window: { title: "Manhwa Sheet — Configuration de la fiche", icon: "fa-solid fa-sliders" } };
   static TABS = [["sheet", "Fiche", "fa-id-card"], ["mode", "Fonctions & jauges", "fa-gamepad"], ["stats", "Stats", "fa-chart-simple"], ["resources", "Monnaies", "fa-coins"], ["ranks", "Rangs & couleurs", "fa-ranking-star"], ["states", "Éveil & origines", "fa-sun"], ["lists", "Listes", "fa-list"], ["items", "Catégories d'objets", "fa-sitemap"], ["creatures", "Types de créatures", "fa-dragon"], ["identity", "Sections d'identité", "fa-id-card"], ["locks", "Permissions", "fa-lock"], ["safety", "Sécurité", "fa-shield-halved"]];
-  static RESET = { sheet: ["window", "headerSizes", "uiSize", "portraitShape", "statsTotalBar", "statColorMode", "equipment", "rankTintsSheet", "showEmptyTabs", "itemIconSize", "itemImageSize"], stats: ["stats", "statColorMode"], resources: ["resources"], ranks: ["ranks", "rankColor", "itemRankStyle"], states: ["awakening", "origins", "epochs"], lists: ["rarities", "elements", "costs", "ranges", "executions"], items: ["items", "equipment"], creatures: ["creatures"], identity: ["identity"], mode: ["features", "gaugeDisplay", "gauges", "gaugeStyle", "xp", "dice"], locks: ["locks"], safety: [] };
+  static RESET = { sheet: ["window", "headerSizes", "uiSize", "portraitShape", "statsTotalBar", "statColorMode", "equipment", "rankTintsSheet", "showEmptyTabs", "itemIconSize", "itemImageSize"], stats: ["stats", "statColorMode"], resources: ["resources"], ranks: ["ranks", "rankColor", "itemRankStyle"], states: ["awakening", "origins", "epochs", "sheetChoices"], lists: ["rarities", "elements", "costs", "ranges", "executions"], items: ["items", "equipment"], creatures: ["creatures"], identity: ["identity"], mode: ["features", "gaugeDisplay", "gauges", "gaugeStyle", "xp", "dice"], locks: ["locks"], safety: [] };
   body() {
     const c = this.cfg;
     const simpleList = (key, title, hint, cols) => `<div class="ms-cfg-sec"><h3>${title}</h3><p class="hint">${hint}</p><table class="ms-cfg-table"><thead><tr>${cols.map(x => `<th>${x}</th>`).join("")}<th></th></tr></thead><tbody>${(c[key] || []).map((r, i) => `<tr><td>${inp(`${key}.${i}.name`, r.name)}</td>${cols.includes("Couleur") ? `<td>${color(`${key}.${i}.color`, r.color)}</td>` : ""}<td><code>${esc(r.key)}</code></td><td>${rowBtns(key, i, c[key].length)}</td></tr>`).join("")}</tbody></table><button data-act="add" data-list="${key}"><i class="fa-solid fa-plus"></i> Ajouter</button></div>`;
@@ -88,7 +147,7 @@ export class SheetConfigApp extends BaseConfigApp {
         <p class="hint">Chaque objet équipable a un champ « Places occupées » sur sa fiche : 1 par défaut, 0 pour un objet qui ne compte pas, 0,5 ou 2 pour les objets légers ou encombrants. Le compteur additionne les places des objets équipés.</p>
         <p class="hint">Quelles catégories de premier niveau peuvent être équipées sur soi :</p><div class="ms-chips">${c.items.map(r => `<label class="ms-chip${(c.equipment.roots || []).includes(r.id) ? " on" : ""}"><input type="checkbox" data-act="toggleEqRoot" data-v="${r.id}"${(c.equipment.roots || []).includes(r.id) ? " checked" : ""}>${esc(r.name)}</label>`).join("")}</div></div>`; }
       case "mode": { const F = c.features || {}; const stg = c.gaugeDisplay === "stages"; const sw = (path, cur, opts) => `<select data-path="${path}">${opts.map(o => `<option value="${o[0]}"${cur === o[0] ? " selected" : ""}>${o[1]}</option>`).join("")}</select>`;
-        return `<div class="ms-cfg-sec"><h3>Fonctions</h3><p class="hint">Chaque fonction est optionnelle : décoche ce dont ta table ne se sert pas (un JDR narratif peut garder les stats et l'inventaire sans dés ni barre d'XP).</p><div class="ms-grid2">${chk("features.gauges", F.gauges, "Jauges (santé, mana, endurance… et barres de token)")}${chk("features.xp", F.xp, "Barre d'expérience")}${chk("features.dice", F.dice, "Dés — jets de stats et formules d'objets")}${chk("features.itemStats", F.itemStats, "Bonus de stats sur les objets (appliqués une fois équipés)")}${chk("features.favorites", F.favorites !== false, "Accès rapide (objets épinglés en haut de chaque onglet)")}</div></div>
+        return `<div class="ms-cfg-sec"><h3>Fonctions</h3><p class="hint">Chaque fonction est optionnelle : décoche ce dont ta table ne se sert pas (un JDR narratif peut garder les stats et l'inventaire sans dés ni barre d'XP).</p><div class="ms-grid2">${chk("features.gauges", F.gauges, "Jauges (santé, mana, endurance… et barres de token)")}${chk("features.xp", F.xp, "Barre d'expérience")}${chk("features.dice", F.dice, "Dés — jets de stats et formules d'objets")}${chk("features.itemStats", F.itemStats, "Bonus de stats sur les objets (appliqués une fois équipés)")}${chk("features.favorites", F.favorites !== false, "Accès rapide (barre des objets épinglés, hors Background)")}</div></div>
         ${F.gauges ? `<div class="ms-cfg-sec"><h3>Jauges</h3>
         <div class="ms-modes"><label class="ms-mode${!stg ? " on" : ""}"><input type="radio" name="gaugeDisplay" data-path="gaugeDisplay" value="numbers"${!stg ? " checked" : ""}><i class="fa-solid fa-hashtag"></i><b>Nombres</b><small>Valeur / max, ex. 84 / 120, avec + / − et saisie directe.</small></label><label class="ms-mode${stg ? " on" : ""}"><input type="radio" name="gaugeDisplay" data-path="gaugeDisplay" value="stages"${stg ? " checked" : ""}><i class="fa-solid fa-signal"></i><b>Stades</b><small>Dix états nommés (Agonie → Parfait), calculés depuis la même valeur : on peut basculer à tout moment sans rien perdre.</small></label></div>
         ${stg ? `<div class="ms-grid2"><label class="ms-f"><span>Numéro du stade</span>${sw("features.stageFormat", F.stageFormat || "stage", [["stage", "« Stade 10 », « Stade 9 »…"], ["fraction", "« 10/10 », « 9/10 »…"], ["none", "Aucun (seulement le nom)"]])}</label></div>` : ""}
@@ -124,9 +183,9 @@ export class SheetConfigApp extends BaseConfigApp {
         <div class="ms-grid2">${[["header", "Fond de l'en-tête"], ["frame", "Coins du cadre & bords des cartes"], ["name", "Halo du nom"], ["fields", "Bordures des champs (néon)"], ["badge", "Hexagone de rang sur l'image"]].map(x => chk(`itemRankStyle.${x[0]}`, (c.itemRankStyle || {})[x[0]] !== false, x[1])).join("")}</div>
         <div class="ms-grid2"><label class="ms-f"><span>Effet de fond</span><select data-path="itemRankStyle.bg">${[["none", "Aucun"], ["glow", "Halo doux"], ["hatch", "Hachures"], ["scan", "Lignes de balayage"]].map(x => `<option value="${x[0]}"${(c.itemRankStyle?.bg || "glow") === x[0] ? " selected" : ""}>${x[1]}</option>`).join("")}</select></label>
         <label class="ms-f"><span>Intensité</span><input type="range" data-path="itemRankStyle.strength" min="0.3" max="2" step="0.1" value="${c.itemRankStyle?.strength ?? 1}"><output>${c.itemRankStyle?.strength ?? 1}</output></label></div></div>`;
-      case "states": return `<div class="ms-cfg-sec"><h3>États d'éveil</h3><p class="hint">Non éveillé, Éveillé, Transcendé… ou classes, royaumes de cultivation, licences de chasseur. Chaque état a une couleur et une animation sur la barre Éveil de la fiche.</p>
+      case "states": return `${choiceConfig(c)}<div class="ms-cfg-sec"><h3>États d'éveil</h3><p class="hint">Non éveillé, Éveillé, Transcendé… ou classes, royaumes de cultivation, licences de chasseur. Chaque état a une couleur et une animation sur la barre Éveil de la fiche.</p>
         <table class="ms-cfg-table"><thead><tr><th>Nom</th><th>Couleur</th><th>Animation</th><th>Clé</th><th></th></tr></thead><tbody>${c.awakening.map((r, i) => `<tr><td>${inp(`awakening.${i}.name`, r.name)}</td><td>${color(`awakening.${i}.color`, r.color)}</td><td><select data-path="awakening.${i}.anim">${Object.entries(AWAKENING_ANIMS).map(([k, v]) => `<option value="${k}"${(r.anim || "none") === k ? " selected" : ""}>${v}</option>`).join("")}</select></td><td><code>${esc(r.key)}</code></td><td>${rowBtns("awakening", i, c.awakening.length)}</td></tr>`).join("")}</tbody></table><button data-act="add" data-list="awakening"><i class="fa-solid fa-plus"></i> Ajouter</button></div>
-        ${simpleList("origins", "Origines", "Mondes, régions, nations, factions d'origine. Vide = le champ Origine est masqué sur la fiche. Cette liste sert aussi à la Boutique (filtres, tri, couleurs).", ["Nom", "Couleur", "Clé"])}
+        ${simpleList("origins", "Origines", "Mondes, régions, nations, factions d'origine. Cette liste sert aussi à la Boutique (filtres, tri, couleurs).", ["Nom", "Couleur", "Clé"])}
         ${simpleList("epochs", "Époques", "Dans l'ordre du temps. Liste commune à toute la suite : la Boutique s'en sert pour filtrer, trier et colorer les objets.", ["Nom", "Couleur", "Clé"])}`;
       case "lists": return simpleList("rarities", "Raretés", "", ["Nom", "Couleur", "Clé"]) + simpleList("elements", "Éléments", "", ["Nom", "Couleur", "Clé"]) + simpleList("costs", "Coûts des compétences", "", ["Nom", "Clé"]) + simpleList("ranges", "Portées", "", ["Nom", "Clé"]) + simpleList("executions", "Exécutions", "", ["Nom", "Clé"]);
       case "items": case "creatures": return this.itemsTab();
@@ -159,11 +218,25 @@ export class SheetConfigApp extends BaseConfigApp {
         <table class="ms-cfg-table"><thead><tr><th>Libellé</th><th>Type</th><th>Options</th><th>Clé</th><th></th></tr></thead><tbody>${s.fields.map((f, fi) => `<tr><td>${inp(`identity.${si}.fields.${fi}.label`, f.label)}</td><td><select data-path="identity.${si}.fields.${fi}.kind">${[["short", "Texte court"], ["rich", "Texte long"], ["number", "Nombre"], ["select", "Choix"]].map(k => `<option value="${k[0]}"${f.kind === k[0] ? " selected" : ""}>${k[1]}</option>`).join("")}</select></td><td>${f.kind === "select" ? `<input type="text" data-path="identity.${si}.fields.${fi}.options" data-list="1" value="${esc((f.options || []).join(", "))}" placeholder="A, B, C">` : ""}</td><td><code>${esc(f.key)}</code></td><td>${rowBtns(`identity.${si}.fields`, fi, s.fields.length)}</td></tr>`).join("")}</tbody></table><button data-act="addField" data-si="${si}"><i class="fa-solid fa-plus"></i> Ajouter un champ</button></div>`).join("")}
       <button data-act="add" data-list="identity"><i class="fa-solid fa-plus"></i> Ajouter une section</button></div>`;
   }
-  onChanged(path, el) { if (path.startsWith("descriptions.")) { const pv = this.element.querySelector(".ms-desc-prev"); if (pv) pv.innerHTML = `<b>Aperçu</b>${descCell(DESC_SAMPLE, { ...this.cfg.descriptions, collapse: true })}`; }
+  onChanged(path, el) {
+    if (path === "sheetChoices.sponsor.limit" || path === "sheetChoices.origin.limit") {
+      const field = path.split(".")[1];
+      el.value = this.cfg.sheetChoices[field].limit = choiceRule(this.cfg, field).limit;
+    }
+    if (path.startsWith("descriptions.")) { const pv = this.element.querySelector(".ms-desc-prev"); if (pv) pv.innerHTML = `<b>Aperçu</b>${descCell(DESC_SAMPLE, { ...this.cfg.descriptions, collapse: true })}`; }
     if (el.type === "range") { el.nextElementSibling.textContent = el.value; return; } if (el.type === "text" || el.type === "number" || el.type === "color") { this.element.querySelector(".ms-cfg-foot span").className = "dirty"; return; } this.render(); }
   async extraAct(act, a) {
     const c = this.cfg; const nodes = flattenTree(this.tree); const node = a.dataset.node ? nodes.find(n => n.id === a.dataset.node) : null; const real = node ? this.realNode(node.id) : null; const siblings = node ? (node.parent ? this.realNode(node.parent.id).children : this.tree) : null;
-    if (act === "pickIcon") { const v = await pickIcon(foundry.utils.getProperty(c, a.dataset.path)); if (!v) return; foundry.utils.setProperty(c, a.dataset.path, v); this.dirty = true; }
+    if (act === "choiceList") {
+      const field = a.dataset.field;
+      const ids = await editChoiceList(c, field);
+      if (Array.isArray(ids)) { c.sheetChoices[field].ids = ids; this.dirty = true; }
+    }
+    else if (act === "choiceMap") {
+      const id = await pickOrigin({ title: "Proposer une origine", noneLabel: "Annuler" });
+      if (id && !c.sheetChoices.origin.ids.includes(id)) { c.sheetChoices.origin.ids.push(id); this.dirty = true; }
+    }
+    else if (act === "pickIcon") { const v = await pickIcon(foundry.utils.getProperty(c, a.dataset.path)); if (!v) return; foundry.utils.setProperty(c, a.dataset.path, v); this.dirty = true; }
     else if (act === "pickNodeIcon" && real) { const v = await pickIcon(real.icon); if (!v) return; real.icon = v; this.dirty = true; }
     else if (act === "add") { const list = this.listAt(a.dataset.list); const name = await ask("Nouvelle entrée", "Nom"); if (!name) return; const key = slug(name); if (list.some(x => x.key === key)) return ui.notifications.warn("Cette clé existe déjà."); const base = { key, name };
       if (a.dataset.list === "stats") Object.assign(base, { abbr: name.slice(0, 4).toUpperCase(), icon: "fa-star", color: "#38a8ff", min: 1, max: 99, costMult: 1, locked: false });

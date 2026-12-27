@@ -115,6 +115,7 @@ export const DEFAULT_CONFIG = {
   xp: { mode: "auto", costMode: "simple", simple: { base: 100, perLevel: 50 }, formula: "", tiers: [{ from: 1, to: 10, cost: 300 }, { from: 11, to: 30, cost: 1000 }, { from: 31, to: 60, cost: 3000 }, { from: 61, to: 99, cost: 8000 }], manual: [], maxLevel: 100, color: "#38a8ff", hatch: true, hatchOn: "filled", style: "flat", carry: true },   /* mode: auto | manual ; style: flat | wave | liquid ; hatchOn: filled | empty */
   dice: { statFormula: "1d20 + @value", chat: true },
   locks: { level: false, rank: false, awakening: false, sponsor: false, origin: false, resources: false, stats: false, gauges: false, xp: false, bag: false },   /* true = GM only */
+  sheetChoices: { sponsor: { mode: "free", limit: 3, ids: [] }, origin: { mode: "free", limit: 3, ids: [] } },
   origins: [],
   /* 1.68 : époques — liste unique de la suite (Boutique, tris, filtres), dans l'ordre du temps ; modifiable comme les origines */
   epochs: [{ key: "antique", name: "Antique", color: "#e0a86a" }, { key: "medieval", name: "Médiéval", color: "#b9c3d6" }, { key: "renaissance", name: "Renaissance", color: "#e9cf8e" }, { key: "moderne", name: "Moderne", color: "#5ee0ff" }, { key: "futuriste", name: "Futuriste", color: "#b18cff" }, { key: "fantasy", name: "Fantasy", color: "#7bd88f" }, { key: "intemporel", name: "Intemporel", color: "#d4d8e2" }, { key: "inconnu", name: "Inconnu", color: "#9aa0b0" }],
