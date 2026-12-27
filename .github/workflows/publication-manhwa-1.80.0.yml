@@ -1,0 +1,35 @@
+name: Vérification du paquet source 1.79.0
+on:
+  push:
+    branches: ['codex/publication-v1.80.0']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 'd869d02473f6bea40c78a2d0518eac472e769a10'
+          persist-credentials: false
+      - name: Comparer le ZIP distribué et la branche principale
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 'https://github.com/blendbastien/manhwa-sheet/releases/download/v1.79.0/manhwa-sheet.zip' -o "$RUNNER_TEMP/fiche.zip"
+          echo 'b96879ca88af2790e84d88bb733c92ed55f92a90832b631ad48cbd107c769e45  '"$RUNNER_TEMP/fiche.zip" | sha256sum -c
+          unzip -tq "$RUNNER_TEMP/fiche.zip"
+          python - "$RUNNER_TEMP/fiche.zip" <<'PY'
+          import sys, pathlib, zipfile, subprocess
+          z = zipfile.ZipFile(sys.argv[1])
+          files = {f.filename.removeprefix('manhwa-sheet/'):f for f in z.infolist() if not f.is_dir()}
+          main = set(subprocess.check_output(['git', 'ls-files'], text=True).splitlines())
+          diff = set()
+          for f in sorted(main | set(files)):
+              if f not in main or f not in files or z.read(files[f]) != pathlib.Path(f).read_bytes():
+                  print('Delta',f,'main' if f in main else '', 'zip' if f in files else '')
+                  if not f.endswith('.md'): diff.add(f)
+          print('main',len(main),'ZIP',len(files),'différences hors documentation',len(diff))
+          assert not diff
+          PY
