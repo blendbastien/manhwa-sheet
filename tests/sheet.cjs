@@ -69,7 +69,7 @@ async function prepare(page) {
       await new Promise(requestAnimationFrame);
     };
     const action = async (name,t,e={})=>CharacterSheet.DEFAULT_OPTIONS.actions[name].call(sheet,e,t);
-    window.test={sheet,actor,flags,settings,host,content,cfg,draw,action,logged,opened,worlds:Object.keys(MULTIVERS)};
+    window.test={sheet,actor,flags,settings,host,content,cfg,getConfig,draw,action,logged,opened,worlds:Object.keys(MULTIVERS)};
   });
 }
 async function run() {
@@ -140,21 +140,23 @@ async function run() {
       flags.display={stats:false,identity:false,background:false,items:false,equipped:false};
       await draw(); check(!q(".ms-tabs,.ms-stats"),"Tous les onglets masqués");
       flags.display={}; sheet.tab="stats"; await draw(); check(q(".ms-stats"),"Rétablissement des statistiques");
-      const {cfg}=test;
-      const stats = cfg.stats;
-      cfg.stats=[];
+      // Simuler le remplacement du réglage par Foundry. La copie de configuration
+      // du début du test peut avoir expiré après les 97 rendus précédents.
+      const originalConfig = settings.config;
+      settings.config = {...originalConfig, stats:[]};
       await draw();
       check(!q('[data-tab="stats"]') && sheet.tab==="background","Liste de statistiques vide");
-      cfg.stats=stats;
+      settings.config = originalConfig;
       flags.display={stats:false};
       flags.sheetTheme="neon";
       for(const zoom of [60,100,125,160]) {
-        cfg.window.zoom=zoom;
+        settings.config = {...originalConfig, window:{...originalConfig.window,zoom}};
         sheet.tab="background";
         await draw(980,716);
         await action("msTab",q('[data-tab="identity"]'));
         await sheet.draw;
         const wrap=q(".ms-wrap").getBoundingClientRect(),nav=q(".ms-tabs").getBoundingClientRect();
+        check(test.getConfig().window.zoom===zoom,"Zoom appliqué "+zoom);
         check(Math.abs(wrap.height-716)<2,"Hauteur au zoom "+zoom);
         check(nav.bottom<=wrap.bottom && nav.top>=wrap.top-1,"Navigation accessible au zoom "+zoom);
       }

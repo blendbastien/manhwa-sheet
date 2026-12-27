@@ -4,9 +4,9 @@ Système Foundry VTT v13 au centre de la suite : fiche de personnage, d'objet et
 
 La documentation détaillée du module est dans `DOCUMENTATION.md`.
 
-Code de la version **1.81.0** (dernière release), pour Foundry VTT v13.
+Code de la version **1.82.0** (dernière release), pour Foundry VTT v13.
 
-[Installer la version 1.81.0 dans The Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.81.0/system.json) · [Notes de version](https://github.com/blendbastien/manhwa-sheet/releases/tag/v1.81.0)
+[Installer la version 1.82.0 dans The Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.82.0/system.json) · [Notes de version](https://github.com/blendbastien/manhwa-sheet/releases/tag/v1.82.0)
 
 **Fiches existantes.** L’installation garde les identifiants, les réglages du monde et les fiches. Le mode de choix initial est libre, dans la limite des autorisations déjà accordées. Pour appliquer un choix restreint, voir **Configuration de la fiche → Éveil & origines → Choix des joueurs**. Pour enrichir un catalogue MJ déjà personnalisé, voir **Centre du MJ → Classes et sous-classes**.
 
@@ -29,6 +29,7 @@ node tests/sheet.cjs
 node tests/book.cjs
 node tests/choices.cjs
 node tests/classes.mjs
+node tests/levels.cjs
 node tests/slots.cjs
 ```
 

@@ -77,32 +77,6 @@
 .ms-themed .wk-open:hover { color: var(--ms-tx); border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
 .ms-themed .wk-rowdet { margin: -1px 8px 0; padding: 12px; border-radius: 0 0 var(--pk-r) var(--pk-r); border: 1px solid color-mix(in srgb, var(--c) 30%, var(--ms-bd)); border-top: 0; background: var(--ms-bg); box-shadow: none; }
 
-/* ══════ NIVEAUX (paliers repliables) ══════ */
-.ms-themed .wk-tier { border-radius: var(--pk-r); }
-.ms-themed .wk-tier > header { --k: 5%; --kb: 22%; min-height: 50px; gap: 14px; padding: 6px 14px 6px 10px; border-radius: var(--pk-r);
-  border: 1px solid color-mix(in srgb, var(--c) var(--kb), var(--ms-bd)); box-shadow: none;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--c) var(--k), var(--ms-panel2)), var(--ms-panel) 74%); }
-.ms-themed .wk-tier.g1 > header { --k: 9%; --kb: 34%; }
-.ms-themed .wk-tier.g2 > header { --k: 14%; --kb: 48%; box-shadow: 0 0 12px -7px var(--c); }
-.ms-themed .wk-tier.g3 > header { --k: 20%; --kb: 64%; box-shadow: 0 0 16px -6px var(--c), inset 0 0 18px -12px var(--c); }
-.ms-themed .wk-tier.g4 > header { --k: 28%; --kb: 82%; box-shadow: 0 0 22px -5px var(--c), inset 0 0 24px -10px var(--c); }
-.ms-themed .wk-tier > header:hover { border-color: color-mix(in srgb, var(--c) 78%, var(--ms-bd)); }
-.ms-themed .wk-tier .wk-tn { width: 34px; height: 34px; clip-path: none; border-radius: var(--pk-r); background: color-mix(in srgb, var(--c) 16%, var(--ms-bg)); border: 1px solid color-mix(in srgb, var(--c) 60%, var(--ms-bd)); font: 700 14px var(--ms-title); color: color-mix(in srgb, var(--c) 40%, #fff); filter: none; }
-.ms-themed .wk-tier > header b { font: 700 17px var(--ms-title); letter-spacing: .06em; text-transform: none; color: var(--ms-tx); text-shadow: none; }
-.ms-themed .wk-tier.g3 > header b { color: #fff; text-shadow: 0 0 10px color-mix(in srgb, var(--c) 55%, transparent); }
-.ms-themed .wk-tier.g4 > header b { color: #fff; text-shadow: 0 0 12px var(--c); }
-.ms-themed .wk-tier > header small { font: 600 10.5px var(--ms-font); letter-spacing: .1em; color: var(--ms-dim); }
-.ms-themed .wk-tier .wk-cv { font-size: 12px; color: var(--ms-dim); text-shadow: none; }
-.ms-themed .wk-tier.cur > header { border-color: var(--c); box-shadow: inset 3px 0 0 var(--c), 0 0 0 1px var(--c); }
-.ms-themed .wk-tier .wk-tbody { padding: 8px 2px 2px; }
-.ms-themed .wk-lvs { gap: 6px !important; }
-.ms-themed .wk-lv { padding: 8px 2px 6px !important; border-radius: var(--pk-r) !important; border: 1px solid var(--ms-bd) !important; background: var(--ms-panel2) !important; box-shadow: none; color: var(--ms-tx) !important; }
-.ms-themed .wk-lv b { font: 700 17px var(--ms-title) !important; color: var(--ms-tx) !important; text-shadow: none !important; }
-.ms-themed .wk-lv small { font: 600 9.5px var(--ms-font) !important; color: var(--ms-dim) !important; }
-.ms-themed .wk-lv:hover { transform: none; border-color: color-mix(in srgb, var(--c) 70%, var(--ms-bd)) !important; box-shadow: none !important; }
-.ms-themed .wk-lv.on { border-color: var(--c) !important; background: color-mix(in srgb, var(--c) 14%, var(--ms-panel2)) !important; box-shadow: 0 0 0 1px var(--c) !important; }
-.ms-themed .wk-lv.on b { color: #fff !important; }
-
 /* ══════ CLASSES et SOUS-CLASSES ══════ */
 .ms-themed .mc-pick { color: var(--ms-tx); }
 .ms-themed .mc-top { background: var(--ms-bg2); border-bottom: 1px solid var(--ms-bd); }

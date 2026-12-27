@@ -241,6 +241,7 @@
 .cx-mine > span, .cx-hint { font-size: 12px; line-height: 1.55; margin: 0 6px; color: var(--cx-muted); }
 .cx-hint { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--cx-line); }
 .cx-body {
+  contain: layout paint;
   padding: 18px 20px 28px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -248,6 +249,19 @@
 }
 .cx-empty { padding-top: 40px; text-align: center; color: #c2d4eb; }
 .cx-empty button { margin: 10px auto; color: var(--cx); text-decoration: underline; }
+.cx-panel .cx-next[hidden] { display: none; }
+.cx-panel .cx-next {
+  justify-content: center;
+  width: 100%;
+  margin-top: 15px;
+  padding: 10px;
+  gap: 9px;
+  color: var(--cx);
+  border: 1px solid var(--cx-line);
+  border-radius: 3px;
+  overflow-anchor: none;
+}
+.cx-panel .cx-next:hover { background: #ffffff09; }
 .cx-group + .cx-group { margin-top: 24px; }
 .cx-heading {
   display: flex;

@@ -3,6 +3,7 @@
  * Données par défaut : data/classes.json et data/subclasses.json ; le MJ peut tout modifier (réglage monde « classDefs »).
  * Personnage : drapeaux manhwa-sheet.cls (id de la classe actuelle) et manhwa-sheet.sub (id de la sous-classe). Hook « manhwaClasses ». */
 import { WORLDS, searchKey, indexOf, worldOf, withNewWorlds } from "./class-worlds.js";
+import { fastWindow } from "./fast-window.js";
 import { moreChip } from "./morepop.js";
 import { SYS, esc, themeEl } from "./config.js";
 import { uid } from "./world.js";
@@ -29,12 +30,31 @@ function tone(hex, dh = 0, dl = 0) { const m = String(hex || "").match(/^#?([0-9
   return `hsl(${Math.round((h + dh + 360) % 360)} ${Math.round(Math.max(45, s * 100))}% ${Math.round(Math.min(78, Math.max(42, l * 100 + dl)))}%)`; }
 const HEX = v => /^#[0-9a-f]{6}$/i.test(String(v || "")) ? v : "";
 /* 1.74 : une classe (ou une sous-classe) peut avoir SA couleur (éditeur du MJ) ; une évolution sans couleur reprend celle de sa lignée */
-export function classTone(c) { if (!c) return "#8ea0c8"; if (HEX(c.color)) return c.color; const base = classPath(c.id)[0] || c; if (HEX(base.color)) return base.color; const roots = indexOf(classData()).peers.get(base.role) || []; const i = Math.max(0, roots.findIndex(x => x.id === base.id)); const n = roots.length;
-  return tone(roleOf(c).color, n > 1 ? -26 + 52 * i / (n - 1) : 0, 0); }
-export function subTone(s) { if (!s) return "#8ea0c8"; if (HEX(s.color)) return s.color; const S = subData(); const L = indexOf(S).peers.get(s.cat) || []; const i = Math.max(0, L.findIndex(x => x.id === s.id)); const n = L.length;
+function lineageColor(c, data) {
+  if (!c) return "#8ea0c8";
+  if (HEX(c.color)) return c.color;
+  const { byId, peers } = indexOf(data);
+  const base = pathIn(c.id, byId)[0] || c;
+  if (HEX(base.color)) return base.color;
+  const roots = peers.get(base.role) || [];
+  const i = Math.max(0, roots.findIndex(x => x.id === base.id));
+  return tone(data.roles?.[c.role]?.color || "#8ea0c8", roots.length > 1 ? -26 + 52 * i / (roots.length - 1) : 0, 0);
+}
+function subColor(s, S) { if (!s) return "#8ea0c8"; if (HEX(s.color)) return s.color; const L = indexOf(S).peers.get(s.cat) || []; const i = Math.max(0, L.findIndex(x => x.id === s.id)); const n = L.length;
   return tone(S.cats?.[s.cat]?.color || "#5ee0ff", n > 1 ? -18 + 36 * i / (n - 1) : 0, 6 + (i % 3) * 4); }
+export const classTone = c => lineageColor(c, classData());
+export const subTone = s => subColor(s, subData());
 /** chemin de la classe de base jusqu'à la classe actuelle */
-export function classPath(id) { const out = []; let c = classById(id); let n = 0; while (c && n++ < 10) { out.unshift(c); c = c.parent ? classById(c.parent) : null; } return out; }
+function pathIn(id, byId) {
+  const out = [];
+  let c = byId.get(id);
+  while (c && out.length < 10) {
+    out.unshift(c);
+    c = c.parent ? byId.get(c.parent) : null;
+  }
+  return out;
+}
+export const classPath = id => pathIn(id, indexOf(classData()).byId);
 export const childrenOf = id => indexOf(classData()).children.get(id || "") || [];
 export const actorClass = a => classById(a?.getFlag?.(SYS, "cls")); export const actorSub = a => subById(a?.getFlag?.(SYS, "sub"));
 async function saveDefs(patch) { if (!game.user.isGM) return; const c = { ...cfg(), ...patch }; await game.settings.set(SYS, "classDefs", c); }
@@ -57,9 +77,10 @@ export function classChips(actor, editable) {
 }
 /* ce que l'utilisateur a le droit d'ajouter : le MJ tout ; le joueur choisit (classe de base, puis une évolution d'une classe qu'il possède) */
 /* 1.47 : tout est verrouillé pour les joueurs ; le MJ débloque chaque classe / sous-classe à tous, à un groupe MJ ou à un joueur */
-const canPick = (actor, kind, target, owned = new Set()) => { if (game.user.isGM) return true; if (!actor?.isOwner) return false; if (target && !revealed(kind, target.id)) return false; const p = classPerm(); if (p === "gm") return false;
-  if (kind === "sub") return true; const t = target?.tier || 1;
-  if (t === 1) return true; return p === "all" && owned.has(target?.parent); };
+const allowed = (kind, target, owned, perm) => perm !== "gm" &&
+  (kind === "sub" || (target?.tier || 1) === 1 || (perm === "all" && owned.has(target?.parent)));
+const canPick = (actor, kind, target, owned) => game.user.isGM ||
+  (actor?.isOwner && revealed(kind, target.id) && allowed(kind, target, owned, classPerm()));
 const dlgSize = () => ({ width: Math.min(1100, window.innerWidth - 40), height: Math.min(860, window.innerHeight - 40) });
 
 /* Le filtre n'écrit jamais sur la fiche. Une sous-classe partage son univers avec
@@ -82,42 +103,63 @@ async function pickMany(actor, kind) {
   const byId = id => entries.get(id);
   const [single, all] = flagKeys(kind);
   const flags = () => [actor.getFlag(SYS, single), actor.getFlag(SYS, all) || []];
-  const before = JSON.stringify(flags());
-  const initial = ownedIds(actor, kind);
+  const [first, savedIds] = flags();
+  const before = JSON.stringify([first, savedIds]);
+  const initial = [...new Set([first, ...savedIds].filter(id => id && entries.has(id)))];
   const owned = new Set(initial);
   let fav = initial[0] || null;
   if (!gm && !actor.isOwner) return ui.notifications.warn("Cette fiche est en lecture seule.");
-  const onlyFav = !gm && classPerm() === "gm";
+  const perm = classPerm(), onlyFav = !gm && perm === "gm";
   const world = c => worldOf(c, D, defaults);
   const counts = countWorlds(D.list, world);
-  const main = isSub && actorClass(actor);
-  const preferred = fav ? world(byId(fav)) : main && worldOf(main, classData(), DEF.classes);
+  const classes = isSub ? classData() : D;
+  const classIndex = indexOf(classes).byId;
+  const main = isSub && classIndex.get(actor.getFlag(SYS, "cls"));
+  const preferred = fav ? world(byId(fav)) : main && worldOf(main, classes, DEF.classes);
   let active = counts[preferred] ? preferred : Object.keys(WORLDS).find(k => counts[k]) || "all";
-  const roots = D.list.filter(c => !c.parent);
-  const affinity = c => {
-    const id = isSub && (c.affinity ?? indexOf(defaults).byId.get(c.id)?.affinity);
-    return id && classById(id);
-  };
-  const records = new Map(D.list.map(c => {
-    const known = gm || revealed(kind, c.id);
-    const link = affinity(c);
-    const related = link && worldOf(link, classData(), DEF.classes) === world(c) ? link.name : "";
-    const search = searchKey([c.name, related, known && c.desc, WORLDS[world(c)].name].filter(Boolean).join(" "));
-    return [c.id, { known, related, search }];
-  }));
+  const roots = children.get("") || [];
   const catalog = (isSub ? D.cats : D.roles) || {};
   const groupOf = c => isSub ? c.cat : c.role;
   const branch = c => children.get(c.id) || [];
   const title = isSub ? "Sous-classes" : "Classes";
   let filter = "";
+
+  // Les fiches de recherche restent locales à cette fenêtre, sans reconstruire
+  // l’index du catalogue ni normaliser tous les textes à l’ouverture.
+  const records = new Map();
+  const record = c => {
+    if (!records.has(c.id)) {
+      const known = gm || revealed(kind, c.id);
+      const w = world(c);
+      const id = isSub && (c.affinity ?? indexOf(defaults).byId.get(c.id)?.affinity);
+      const link = id && classIndex.get(id);
+      const related = link && worldOf(link, classes, DEF.classes) === w ? link.name : "";
+      records.set(c.id, { known, related, world: WORLDS[w] });
+    }
+    return records.get(c.id);
+  };
+  const matches = (c, q) => {
+    const row = record(c);
+    row.search ??= searchKey([c.name, row.related, row.known && c.desc, row.world.name].filter(Boolean).join(" "));
+    return row.search.includes(q) || branch(c).some(child => matches(child, q));
+  };
+  const stateOf = c => {
+    const selected = owned.has(c.id);
+    const locked = !gm && !selected && (!record(c).known || !allowed(kind, c, owned, perm));
+    const favorite = fav === c.id;
+    return { selected, favorite, locked, icon: selected ? fa("fa-check") : locked ? fa("fa-lock") : "" };
+  };
   const card = c => {
-    const { known, related } = records.get(c.id);
+    const row = record(c);
+    const { known, related, world: w } = row;
+    row.color ??= esc(isSub ? subColor(c, D) : lineageColor(c, D));
     const det = known ? esc(c.desc || "") : "Pas encore débloquée par le MJ.";
-    const name = esc(c.name), w = WORLDS[world(c)];
+    const name = esc(c.name);
     const tier = isSub ? "" : ["", "I", "II", "III", "IV", "V"][c.tier] || esc(c.tier);
-    return `<article class="mc-card" data-id="${esc(c.id)}" data-tier="${isSub ? "sub" : esc(c.tier)}" style="--c:${esc(isSub ? subTone(c) : classTone(c))}">
-      <button type="button" class="cx-pick" aria-label="${name}" title="${name}">
-        <span class="cx-emblem">${fa(c.icon)}<span class="cx-state"></span></span>
+    const { selected, favorite, locked, icon } = stateOf(c);
+    return `<article class="mc-card${selected ? " own" : ""}${favorite ? " isfav" : ""}${locked ? " cx-locked" : ""}" data-id="${esc(c.id)}" data-tier="${isSub ? "sub" : esc(c.tier)}" style="--c:${row.color}">
+      <button type="button" class="cx-pick" aria-label="${name}" aria-pressed="${selected}" aria-disabled="${locked || onlyFav}">
+        <span class="cx-emblem">${fa(c.icon)}<span class="cx-state">${icon}</span></span>
         <span class="cx-identity">
           ${isSub ? "" : `<span class="cx-tier">${c.tier >= 3 ? fa("fa-crown") : ""}${tier} · ${esc(D.tiers?.[c.tier] || "")}</span>`}
           <span class="cx-name">${name}</span>
@@ -125,12 +167,12 @@ async function pickMany(actor, kind) {
         </span>
       </button>
       <div class="cx-actions">
-        <button type="button" data-fav aria-label="Afficher ${name} sur la fiche" title="Afficher sur la fiche">${fa("fa-star")}</button>
-        ${gm ? `<button type="button" class="cx-reveal" aria-label="Visibilité de ${name}" title="Visibilité pour les joueurs">${revealBtn(kind, c.id)}</button>` : ""}
-        ${!isSub && det ? `<button type="button" data-more aria-expanded="false" aria-label="Description de ${name}" title="Description">${fa("fa-chevron-down")}</button>` : ""}
+        <button type="button" data-fav aria-label="Afficher ${name} sur la fiche" aria-pressed="${favorite}"${locked ? " disabled" : ""}>${fa("fa-star")}</button>
+        ${gm ? `<button type="button" class="cx-reveal" aria-label="Visibilité de ${name}">${revealBtn(kind, c.id)}</button>` : ""}
+        ${!isSub && det ? `<button type="button" data-more aria-expanded="false" aria-label="Description de ${name}">${fa("fa-chevron-down")}</button>` : ""}
       </div>
       ${det ? `<div class="cx-text">${det}</div>` : ""}
-      ${related ? `<div class="cx-affinity" title="Affinité indicative">${fa("fa-link")} ${esc(related)}</div>` : ""}
+      ${related ? `<div class="cx-affinity">${fa("fa-link")} ${esc(related)}</div>` : ""}
     </article>`;
   };
   const tree = c => {
@@ -151,58 +193,113 @@ async function pickMany(actor, kind) {
         <div class="cx-label">${isSub ? "Catégories" : "Rôles"}</div>
         <nav class="cx-filters" aria-label="${isSub ? "Catégories" : "Rôles"}"></nav>
         <div class="cx-label">Ma sélection <span data-count></span></div>
-        <div class="cx-mine" data-mine></div>
+        <div class="cx-mine" data-mine><span>Aucune sélection</span></div>
         <div class="cx-hint">${onlyFav ? "Le MJ attribue les classes." : "Clique sur une carte pour l’ajouter ou la retirer."} ${fa("fa-star")} désigne la favorite affichée sur la fiche.${gm || isSub || onlyFav ? "" : " Chaque évolution nécessite la classe précédente."}</div>
       </aside>
-      <div class="cx-body"></div>
+      <div class="cx-body">
+        <div class="cx-results"></div>
+        <button type="button" class="cx-next" hidden>Afficher la suite ${fa("fa-chevron-down")}</button>
+      </div>
     </div>
   </div>`;
+  let observer;
+  const stopLoading = () => {
+    observer?.disconnect();
+    observer?.takeRecords();
+  };
   const r = await DialogV2.wait({ window: { title: `${title} — ${actor.name}`, icon: `fa-solid ${isSub ? "fa-briefcase" : "fa-graduation-cap"}`, resizable: true }, classes: ["ms-dialog", "ms-menu-dialog", "mc-dlg", "ms-paths", isSub ? "pk-sub" : "pk-cls"], position: dlgSize(), content, rejectClose: false,
     buttons: [{ action: "ok", label: "Enregistrer", icon: "fa-solid fa-check", default: true, callback: () => "ok" }],
     render: (ev, dlg) => {
-      const el = dlg.element ?? dlg; themeEl(el, actor);
+      const el = dlg.element ?? dlg; fastWindow(dlg); themeEl(el, actor);
       const mine = el.querySelector("[data-mine]"), body = el.querySelector(".cx-body"), query = el.querySelector("[data-q]");
-      const filters = el.querySelector(".cx-filters");
-      let groups = [];
-      let lastSelection = "";
+      const filters = el.querySelector(".cx-filters"), results = body.querySelector(".cx-results");
+      const next = body.querySelector(".cx-next"), count = el.querySelector("[data-count]");
+      let groups = [], queue = [], cursor = 0, lastQuery = "";
+      let previous = new Set(), previousFav = null;
+
+      // Seuls le choix modifié, ses évolutions directes et les deux favoris
+      // peuvent changer d’état. Les cartes non affichées liront cet état plus tard.
       const draw = () => {
-        for (const a of body.querySelectorAll(".mc-card")) {
-          const id = a.dataset.id;
-          const selected = owned.has(id);
-          const locked = !selected && !canPick(actor, kind, byId(id), owned);
-          // Lors d’un clic, ne repeindre que les cartes dont l’état a changé.
-          const status = locked ? "locked" : id === fav ? "favorite" : selected ? "owned" : "free";
-          if (a.dataset.status === status) continue;
-          a.dataset.status = status;
+        const dirty = new Set(fav === previousFav ? [] : [fav, previousFav].filter(Boolean));
+        let added = "";
+        for (const id of new Set([...owned, ...previous])) {
+          if (owned.has(id) === previous.has(id)) continue;
+          dirty.add(id);
+          if (!isSub && !gm) for (const child of children.get(id) || []) dirty.add(child.id);
+          const c = byId(id);
+          if (owned.has(id)) {
+            added += `<button type="button" data-mfav="${esc(id)}" aria-pressed="${id === fav}" aria-label="Afficher ${esc(c.name)} sur la fiche · ${WORLDS[world(c)].name}">${fa("fa-star")}<span>${esc(c.name)}</span></button>`;
+          } else mine.querySelector(`[data-mfav="${CSS.escape(id)}"]`)?.remove();
+        }
+        if (added) mine.insertAdjacentHTML("beforeend", added);
+        if (fav !== previousFav) {
+          for (const id of [fav, previousFav]) if (id && previous.has(id)) {
+            mine.querySelector(`[data-mfav="${CSS.escape(id)}"]`)?.setAttribute("aria-pressed", String(id === fav));
+          }
+        }
+        if (count.textContent !== String(owned.size)) {
+          count.textContent = owned.size;
+          mine.firstElementChild.hidden = !!owned.size;
+        }
+        for (const id of dirty) {
+          if (!cursor) break;
+          const a = results.querySelector(`.mc-card[data-id="${CSS.escape(id)}"]`);
+          if (!a) continue;
+          const { selected, favorite, locked, icon } = stateOf(byId(id));
           a.classList.toggle("own", selected);
-          a.classList.toggle("isfav", id === fav);
+          a.classList.toggle("isfav", favorite);
           a.classList.toggle("cx-locked", locked);
           const pick = a.querySelector(".cx-pick"), star = a.querySelector("[data-fav]");
           pick.setAttribute("aria-pressed", String(selected));
           pick.setAttribute("aria-disabled", String(locked || onlyFav));
-          star.setAttribute("aria-pressed", String(id === fav));
+          star.setAttribute("aria-pressed", String(favorite));
           star.disabled = locked;
-          const state = a.querySelector(".cx-state");
-          const icon = selected ? "fa-check" : locked ? "fa-lock" : "";
-          state.innerHTML = icon ? fa(icon) : "";
+          a.querySelector(".cx-state").innerHTML = icon;
         }
-        const selection = JSON.stringify([fav, ...owned]);
-        if (selection === lastSelection) return;
-        lastSelection = selection;
-        el.querySelector("[data-count]").textContent = owned.size;
-        const focused = mine.contains(document.activeElement) && document.activeElement.dataset.mfav;
-        mine.innerHTML = owned.size ? [...owned].map(id => {
-          const c = byId(id);
-          return `<button type="button" data-mfav="${esc(id)}" aria-pressed="${id === fav}" title="${WORLDS[world(c)].name} · Afficher sur la fiche">${fa("fa-star")}<span>${esc(c.name)}</span></button>`;
-        }).join("") : "<span>Aucune sélection</span>";
-        if (focused) mine.querySelector(`[data-mfav="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+        previous = new Set(owned);
+        previousFav = fav;
       };
-      // La recherche conserve la lignée complète. Les filtres ne modifient pas les choix.
-      const show = () => {
+
+      // Une page de lignées complètes ou de sous-classes à la fois. Les lots
+      // suivants se greffent sur la grille sans redessiner les choix existants.
+      const append = (focus = false) => {
+        if (cursor >= queue.length) return;
+        stopLoading();
+        const firstId = queue[cursor].item.id;
+        const end = Math.min(cursor + (isSub ? 18 : 3), queue.length);
+        while (cursor < end) {
+          const { g } = queue[cursor];
+          if (queue[cursor - 1]?.g !== g) {
+            results.insertAdjacentHTML("beforeend", `<section class="cx-group" style="--c:${HEX(g.color) || "var(--cx)"}">
+              <div class="cx-heading">${fa(g.icon)}<strong>${esc(g.name)}</strong>${g.desc ? `<span>${esc(g.desc)}</span>` : ""}</div>
+              <div class="${isSub ? "cx-grid" : "cx-trees"}"></div>
+            </section>`);
+          }
+          let html = "";
+          while (cursor < end && queue[cursor].g === g) {
+            const c = queue[cursor++].item;
+            html += isSub ? card(c) : tree(c);
+          }
+          results.lastElementChild.lastElementChild.insertAdjacentHTML("beforeend", html);
+        }
+        next.hidden = cursor >= queue.length;
+        if (!next.hidden) observer?.observe(next);
+        if (focus) results.querySelector(`[data-id="${CSS.escape(firstId)}"] .cx-pick`)?.focus();
+      };
+      stopLoading();
+      if (window.IntersectionObserver) {
+        observer = new IntersectionObserver(entries => {
+          if (next.isConnected && document.activeElement !== next && entries.some(e => e.isIntersecting)) append();
+        }, { root: body, rootMargin: "0px 0px 64px" });
+      }
+      next.addEventListener("click", () => append(true));
+
+      // La recherche porte sur tout le catalogue, y compris les cartes non rendues.
+      const show = (q = searchKey(query.value)) => {
+        stopLoading();
         closeRevealPop();
-        const q = searchKey(query.value);
-        const matches = c => records.get(c.id).search.includes(q) || branch(c).some(matches);
-        // Ne pas reconstruire les filtres à chaque caractère saisi.
+        if (cursor) body.scrollTop = 0;
+        lastQuery = q;
         if (filters.dataset.renderedWorld !== active) {
           filters.dataset.renderedWorld = active;
           const visible = roots.filter(c => active === "all" || world(c) === active);
@@ -210,23 +307,25 @@ async function pickMany(actor, kind) {
             k, g, items: visible.filter(c => groupOf(c) === k)
           })).filter(group => group.items.length);
           const tabs = [{ k: "", g: { name: isSub ? "Toutes" : "Tous les rôles", icon: "fa-layer-group" }, items: visible }, ...groups];
-          filters.innerHTML = tabs.map(({ k, g, items }) => `<button type="button" data-group="${esc(k)}" style="--c:${HEX(g.color) || "var(--cx)"}">${fa(g.icon)}<span>${esc(g.name)}</span><small title="${isSub ? "Sous-classes" : "Lignées"}">${items.length}</small></button>`).join("");
+          filters.innerHTML = tabs.map(({ k, g, items }) => `<button type="button" data-group="${esc(k)}" style="--c:${HEX(g.color) || "var(--cx)"}">${fa(g.icon)}<span>${esc(g.name)}</span><small>${items.length}</small></button>`).join("");
+          for (const btn of el.querySelectorAll(".mc-worlds button")) btn.setAttribute("aria-pressed", String(btn.dataset.world === active));
         }
         for (const btn of filters.children) btn.setAttribute("aria-pressed", String(btn.dataset.group === filter));
-        body.innerHTML = groups.filter(({ k }) => !filter || k === filter).map(({ g, items }) => {
-          const results = q ? items.filter(matches) : items;
-          if (!results.length) return "";
-          return `<section class="cx-group" style="--c:${HEX(g.color) || "var(--cx)"}">
-            <div class="cx-heading">${fa(g.icon)}<strong>${esc(g.name)}</strong>${g.desc ? `<span>${esc(g.desc)}</span>` : ""}</div>
-            <div class="${isSub ? "cx-grid" : "cx-trees"}">${results.map(isSub ? card : tree).join("")}</div>
-          </section>`;
-        }).join("") || `<div class="cx-empty">Aucun résultat.${active !== "all" || filter ? ' <button type="button" data-world="all">Chercher dans tout le multivers</button>' : ""}</div>`;
-        for (const btn of el.querySelectorAll(".mc-worlds button")) btn.setAttribute("aria-pressed", String(btn.dataset.world === active));
-        body.scrollTop = 0;
-        draw();
+        queue = [];
+        for (const { k, g, items } of groups) {
+          if (filter && k !== filter) continue;
+          for (const item of items) if (!q || matches(item, q)) queue.push({ g, item });
+        }
+        cursor = 0;
+        results.replaceChildren();
+        if (queue.length) append();
+        else {
+          next.hidden = true;
+          results.innerHTML = `<div class="cx-empty">Aucun résultat.${active !== "all" || filter ? ' <button type="button" data-world="all">Chercher dans tout le multivers</button>' : ""}</div>`;
+        }
       };
       body.addEventListener("scroll", closeRevealPop, { passive: true });
-      el.addEventListener("click", e => {
+      el.querySelector(".cx-panel").addEventListener("click", e => {
         const tab = e.target.closest("button[data-world]");
         if (tab) { e.preventDefault(); if (active !== tab.dataset.world || filter) { active = tab.dataset.world; filter = ""; show(); } return; }
         const group = e.target.closest("[data-group]");
@@ -257,7 +356,7 @@ async function pickMany(actor, kind) {
         if (!gm && classPerm() === "gm") return ui.notifications.warn("Le MJ attribue les classes. Clique sur l’étoile pour choisir ta favorite.");
         if (owned.has(id)) {
           owned.delete(id);
-          if (!isSub && !gm) for (const child of owned) if (classPath(child).some(x => x.id === id)) owned.delete(child);
+          if (!isSub && !gm) for (const child of owned) if (pathIn(child, entries).some(x => x.id === id)) owned.delete(child);
           if (!owned.has(fav)) fav = [...owned][0] || null;
         } else {
           if (!canPick(actor, kind, byId(id), owned)) return ui.notifications.warn(isSub ? "Réservé au MJ." : "Possède d’abord la classe précédente ou demande au MJ.");
@@ -266,9 +365,13 @@ async function pickMany(actor, kind) {
         }
         draw();
       });
-      query.addEventListener("input", show);
-      show(); query.focus({ preventScroll: true });
+      query.addEventListener("input", () => {
+        const q = searchKey(query.value);
+        if (q !== lastQuery) show(q);
+      });
+      draw(); show(); query.focus({ preventScroll: true });
     } });
+  stopLoading();
   closeRevealPop();
   if (r !== "ok" || (fav === (initial[0] || null) && owned.size === initial.length && initial.every(id => owned.has(id)))) return;
   if (before !== JSON.stringify(flags())) return ui.notifications.warn("Les choix ont changé depuis l’ouverture. Rouvre la liste pour les actualiser.");
@@ -296,6 +399,7 @@ export class ClassesEditor extends ApplicationV2 {
   tab = "cls"; q = ""; cat = ""; world = "all";
   async _renderHTML() {
     const D = classData(), S = subData();
+    const { byId, children } = indexOf(D);
     const isSub = this.tab === "sub", current = isSub ? S : D, defaults = isSub ? DEF.subs : DEF.classes;
     const world = c => worldOf(c, current, defaults);
     const visible = c => this.world === "all" || this.world === world(c);
@@ -303,9 +407,9 @@ export class ClassesEditor extends ApplicationV2 {
     /* 1.74 : tout se règle ici, du contenu à la couleur — rôles (icône, nom, couleur, description), noms des trois paliers, catégories de sous-classes,
        et une couleur propre par classe ou sous-classe (« auto » = la nuance tirée du rôle ou de la catégorie) */
     const colCell = (own, fallback) => `<span class="cl"><input type="color" data-f="color" value="${esc(HEX(own) || HEX(fallback) || "#5ee0ff")}"><a data-a="autoColor" class="au${HEX(own) ? "" : " on"}">auto</a></span>`;
-    const row = c => `<div class="ce-row t${c.tier}" data-id="${esc(c.id)}" style="--c:${esc(classTone(c))}"><span class="ind">${["", "I", "II", "III"][c.tier] || esc(c.tier)}</span><input class="ic" data-f="icon" value="${esc(c.icon)}" placeholder="fa-…">${fa(c.icon)}<input class="nm" data-f="name" value="${esc(c.name)}">${c.parent ? `<em>${esc(D.tiers?.[c.tier] || "")}</em>` : worldSelect(world(c))}<input class="ds" data-f="desc" value="${esc(c.desc || "")}" placeholder="Description">
-      ${colCell(c.color, HEX(classPath(c.id)[0]?.color) || roleOf(c).color)}${c.tier < 3 ? `<a data-a="addKid" title="Ajouter une évolution">${fa("fa-code-branch")}</a>` : `<span></span>`}<a class="x" data-a="del" title="Supprimer cette classe et ses évolutions">${fa("fa-trash")}</a></div>`;
-    const tree = id => childrenOf(id).map(c => row(c) + tree(c.id)).join("");
+    const row = c => `<div class="ce-row t${c.tier}" data-id="${esc(c.id)}" style="--c:${esc(lineageColor(c, D))}"><span class="ind">${["", "I", "II", "III"][c.tier] || esc(c.tier)}</span><input class="ic" data-f="icon" value="${esc(c.icon)}" placeholder="fa-…">${fa(c.icon)}<input class="nm" data-f="name" value="${esc(c.name)}">${c.parent ? `<em>${esc(D.tiers?.[c.tier] || "")}</em>` : worldSelect(world(c))}<input class="ds" data-f="desc" value="${esc(c.desc || "")}" placeholder="Description">
+      ${colCell(c.color, HEX(pathIn(c.id, byId)[0]?.color) || D.roles?.[c.role]?.color || "#8ea0c8")}${c.tier < 3 ? `<a data-a="addKid" aria-label="Ajouter une évolution">${fa("fa-code-branch")}</a>` : `<span></span>`}<a class="x" data-a="del" aria-label="Supprimer cette classe et ses évolutions">${fa("fa-trash")}</a></div>`;
+    const tree = id => (children.get(id) || []).map(c => row(c) + tree(c.id)).join("");
     const cls = isSub ? "" : `<div class="ce-perm"><label>Qui choisit la classe ?<select data-perm>${Object.entries(PERMS).map(([k, v]) => `<option value="${k}"${classPerm() === k ? " selected" : ""}>${v}</option>`).join("")}</select></label></div>
       <div class="ce-tiers"><b>${fa("fa-layer-group")} Nom des paliers</b>${[1, 2, 3].map(t => `<label><span>${["", "I", "II", "III"][t]}</span><input data-tier="${t}" value="${esc(D.tiers?.[t] || "")}"></label>`).join("")}</div>
       ${Object.entries(D.roles || {}).map(([rk, r]) => `<section class="ce-role" data-role="${esc(rk)}" style="--c:${esc(r.color)}"><header><input class="ic" data-rf="icon" value="${esc(r.icon || "")}" placeholder="fa-…">${fa(r.icon)}<input class="nm" data-rf="name" value="${esc(r.name || "")}" placeholder="Nom du rôle"><input type="color" data-rf="color" value="${esc(HEX(r.color) || "#5ee0ff")}"><input class="ds" data-rf="desc" value="${esc(r.desc || "")}" placeholder="Description du rôle"><a class="ms-mbtn" data-a="addBase" data-role="${esc(rk)}">${fa("fa-plus")} Classe de base</a><a class="x" data-a="delRole">${fa("fa-trash")}</a></header>
@@ -314,7 +418,7 @@ export class ClassesEditor extends ApplicationV2 {
     const list = !isSub ? [] : S.list.filter(s => visible(s) && (!this.cat || s.cat === this.cat) && (!this.q || `${s.name} ${s.desc}`.toLowerCase().includes(this.q)));
     const sub = !isSub ? "" : `<div class="ce-cats"><b>${fa("fa-tags")} Catégories</b>${Object.entries(S.cats || {}).map(([k, c]) => `<div class="ce-cat" data-cat="${esc(k)}" style="--c:${esc(c.color)}"><input class="ic" data-cf="icon" value="${esc(c.icon || "")}" placeholder="fa-…">${fa(c.icon)}<input class="nm" data-cf="name" value="${esc(c.name || "")}" placeholder="Nom"><input type="color" data-cf="color" value="${esc(HEX(c.color) || "#5ee0ff")}"><a class="x" data-a="delCat">${fa("fa-trash")}</a></div>`).join("")}<a class="ms-mbtn" data-a="addCat">${fa("fa-plus")} Catégorie</a></div>
       <div class="ce-top"><input type="search" data-q value="${esc(this.q)}" placeholder="Rechercher…"><div class="scl-cats"><a class="${this.cat ? "" : "on"}" data-c="">Toutes</a>${Object.entries(S.cats || {}).map(([k, c]) => `<a class="${this.cat === k ? "on" : ""}" data-c="${esc(k)}" style="--c:${esc(c.color)}">${fa(c.icon)} ${esc(c.name)}</a>`).join("")}</div><a class="ms-mbtn" data-a="addSub">${fa("fa-plus")} Sous-classe</a></div>
-      <div class="ce-subs">${list.map(s => `<div class="ce-row sub" data-sid="${esc(s.id)}" style="--c:${esc(subTone(s))}"><input class="ic" data-f="icon" value="${esc(s.icon)}" placeholder="fa-…">${fa(s.icon)}<input class="nm" data-f="name" value="${esc(s.name)}">${worldSelect(world(s))}<select data-f="cat">${Object.entries(S.cats || {}).map(([k, c]) => `<option value="${k}"${s.cat === k ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select><input class="ds" data-f="desc" value="${esc(s.desc || "")}" placeholder="Description">${colCell(s.color, S.cats?.[s.cat]?.color)}<a class="x" data-a="delSub" title="Supprimer cette sous-classe">${fa("fa-trash")}</a></div>`).join("")}</div>`;
+      <div class="ce-subs">${list.map(s => `<div class="ce-row sub" data-sid="${esc(s.id)}" style="--c:${esc(subColor(s, S))}"><input class="ic" data-f="icon" value="${esc(s.icon)}" placeholder="fa-…">${fa(s.icon)}<input class="nm" data-f="name" value="${esc(s.name)}">${worldSelect(world(s))}<select data-f="cat">${Object.entries(S.cats || {}).map(([k, c]) => `<option value="${k}"${s.cat === k ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select><input class="ds" data-f="desc" value="${esc(s.desc || "")}" placeholder="Description">${colCell(s.color, S.cats?.[s.cat]?.color)}<a class="x" data-a="delSub" aria-label="Supprimer cette sous-classe">${fa("fa-trash")}</a></div>`).join("")}</div>`;
     return `<div class="ce-wrap"><div class="cx-banner"><span class="cx-kicker">Maître du jeu</span><strong>Catalogue</strong></div><nav class="ce-tabs"><a data-a="tab" data-k="cls" class="${this.tab === "cls" ? "on" : ""}">${fa("fa-sitemap")} Classes <em>${D.list.length}</em></a><a data-a="tab" data-k="sub" class="${this.tab === "sub" ? "on" : ""}">${fa("fa-briefcase")} Sous-classes <em>${S.list.length}</em></a><span class="sp"></span><a class="ms-mbtn ghost" data-a="reset">${fa("fa-rotate-left")} Revenir aux listes d'origine</a></nav>
       ${worldTabs(this.world, countWorlds(current.list, world), true)}
       ${addWorlds ? `<div class="ce-worlds-import"><span>Ton catalogue personnalisé est conservé.</span><a class="ms-mbtn" data-a="addWorlds">${fa("fa-plus")} Ajouter les nouveautés du multivers</a></div>` : ""}

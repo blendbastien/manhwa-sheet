@@ -1,5 +1,17 @@
 # Fiche Manhwa pour Foundry VTT 13
 
+## Fiche Manhwa 1.82.0
+
+- **Classes et sous-classes** — Les premières lignées et cartes s’affichent à l’ouverture. Les suivantes apparaissent au fil du défilement ou avec le bouton « Afficher la suite ». La recherche couvre immédiatement tout le catalogue, y compris les cartes encore invisibles. Changer de favorite actualise seulement les cartes concernées.
+- **Niveaux** — Le menu s’ouvre sur le palier du personnage et reprend le bandeau illustré des classes. Les flèches et « Aller au niveau » permettent de consulter les autres paliers sans rien attribuer. Seul un clic sur une carte applique le niveau, selon les permissions du MJ. Un clic sur le niveau actuel ramène à son palier.
+- **Réactivité** — Une seule lecture des réglages de paliers à l’ouverture. La sélection du niveau conserve la fenêtre en place. Les trois menus se ferment sans animation et la fermeture n’interrompt pas la sauvegarde d’un niveau déjà choisi.
+
+Aucune migration des personnages ni du catalogue. Les permissions, les noms de paliers personnalisés et les choix existants sont conservés.
+
+[Manifeste pour The Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.82.0/system.json) · Foundry VTT 13. Sauvegardez le monde avant installation et relancez-le après la mise à jour.
+
+Vérifications sous Chromium avec Foundry simulé. Le monde de jeu réel n’a pas été ouvert.
+
 ## Fiche Manhwa 1.81.0
 
 - **Classes** — Le nouveau bandeau réunit les trois mondes. Chaque lignée relie la classe de base à ses évolutions et à ses classes ultimes. Les filtres isolent un rôle et la recherche conserve toute la lignée. La flèche de chaque carte déplie sa description.

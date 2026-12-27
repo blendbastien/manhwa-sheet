@@ -3,6 +3,8 @@
  * Rangs et constellations : détails cachés aux joueurs jusqu'à ce que le MJ les révèle (à tous, à un groupe MJ ou à un joueur).
  * Constellations : registre complet repris de « Re:Write — Registre des Constellations » (data/constellations.json). */
 import { SYS, esc, getConfig, rankBadge, themeEl, gradeOf, SOLAR_ORIGINS } from "./config.js";
+import { LevelPicker, levelRules } from "./level-picker.js";
+import { fastWindow } from "./fast-window.js";
 import { choiceRule, offered, fillChoiceMenu } from "./sheet-choices.js";
 import { info as originInfo, pick as pickOrigin } from "./places.js";
 import { gmGroups, gmGroupsOfUser } from "./gmgroups.js";
@@ -13,7 +15,7 @@ const fx = g => `${g >= 3 ? `<span class="wk-shine"></span>` : ""}${g >= 4 ? `<s
 
 /* ── réglages monde ── */
 Hooks.once("init", () => {
-  const W = (k, d) => game.settings.register(SYS, k, { scope: "world", config: false, type: Object, default: d, onChange: () => { if (k === "cstDefs") cstData(); if (k !== "wiki") closeWikiPop(); WikiApp.refreshAll(); } });
+  const W = (k, d) => game.settings.register(SYS, k, { scope: "world", config: false, type: Object, default: d, onChange: () => { if (k === "cstDefs") cstData(); if (k !== "wiki") closeWikiPop(); WikiApp.refreshAll(k); } });
   W("wiki", {});       /* { aw: { key: texte }, rk: { key: texte }, tiers: [{ name, note }], tierSize: 10 } */
   W("reveals", {});    /* { rk: { key: { all, groups: [], users: [] } }, cst: { id: {...} } } */
   W("cstDefs", {});    /* { list: [...] } : registre modifié par le MJ (sinon celui par défaut) */
@@ -38,8 +40,10 @@ export async function toggleReveal(kind, id, mode, v) { await setW("reveals", R 
   if (mode === "all") r.all = !r.all; else { const k = mode === "g" ? "groups" : "users"; r[k] ||= []; const i = r[k].indexOf(v); i >= 0 ? r[k].splice(i, 1) : r[k].push(v); } }); }
 
 /* 1.74 : « Révélé à » compact — un œil sur la carte (caché / en partie / tous) ; un clic ouvre un petit panneau de cases à cocher, enregistré tout de suite */
-export const revealState = (kind, id) => { const r = revOf(kind, id); return r.all ? "all" : (r.groups.length || r.users.length) ? "part" : "none"; };
-export function revealBtn(kind, id) { const st = revealState(kind, id); const r = revOf(kind, id);
+const stateOfReveal = r => r.all ? "all" : (r.groups.length || r.users.length) ? "part" : "none";
+export const revealState = (kind, id) => stateOfReveal(revOf(kind, id));
+export function revealBtn(kind, id) {
+  const r = revOf(kind, id), st = stateOfReveal(r);
   /* un <span> : la carte est déjà un lien, et un lien dans un lien casse la carte */
   return `<span class="rv-btn s-${st}" data-revbtn data-rk="${kind}" data-rid="${esc(id)}">${fa(st === "none" ? "fa-eye-slash" : "fa-eye")}${st === "part" ? `<em>${r.groups.length + r.users.length}</em>` : ""}</span>`; }
 let RVP = null;
@@ -67,12 +71,9 @@ export function openRevealPop(anchor, kind, id, { actor = null, name = "", after
 }
 
 /* ── niveaux : paliers nommés (pas d'XP affichée) ── */
-const TIER_DEF = ["Initié", "Débutant", "Apprenti", "Aguerri", "Confirmé", "Expert", "Élite", "Maître", "Grand Maître", "Légende"];
-export const tierSize = () => Math.max(2, Number(get("wiki").tierSize) || 10);
-export const tiers = () => { const T = get("wiki").tiers; return Array.isArray(T) && T.length ? T : TIER_DEF.map(name => ({ name, note: "" })); };
-/** nom du niveau : « Initié », « Initié + » (seconde moitié du palier) ; au-delà du dernier palier, le dernier est répété */
-export function levelName(lv) { lv = Math.max(1, Number(lv) || 1); const n = tierSize(); const T = tiers(); const ti = Math.min(T.length - 1, Math.floor((lv - 1) / n)); const pos = (lv - 1) - ti * n;
-  return `${T[ti]?.name || ""}${pos >= Math.ceil(n / 2) ? " +" : ""}`; }
+export const tierSize = () => levelRules(read("wiki")).size;
+export const tiers = () => foundry.utils.deepClone(levelRules(read("wiki")).names);
+export const levelName = lv => levelRules(read("wiki")).label(lv);
 
 /* ── constellations ── */
 let CST = null;
@@ -187,12 +188,21 @@ async function identityPop(actor, anchor, kind) {
 /* ── fenêtre générique ── */
 export class WikiApp extends ApplicationV2 {
   static DEFAULT_OPTIONS = { classes: ["ms-dialog", "ms-menu-dialog", "mc-dlg", "ms-wiki"], window: { resizable: true }, position: { width: 1000, height: 760 } };
-  static refreshAll() { for (const a of foundry.applications.instances.values()) if (a instanceof WikiApp && a.rendered) a.render(); }
-  constructor(opts, actor, kind) { super(opts); this.actor = actor; this.kind = kind; this.open = new Set(); this.q = ""; this.edit = null; }
+  static refreshAll(key) {
+    for (const a of foundry.applications.instances.values()) {
+      if (!(a instanceof WikiApp) || !a.rendered) continue;
+      if (a.levelPicker && key && key !== "config" && key !== "wiki") continue;
+      a.render();
+    }
+  }
+  constructor(opts, actor, kind) { super(opts); this.actor = actor; this.kind = kind; this.open = new Set(); this.q = ""; this.edit = null;
+    if (kind === "lv") { this.levelPicker = new LevelPicker(this); fastWindow(this); }
+  }
   get title() { return `${{ aw: "Éveil", rk: "Rangs", lv: "Niveaux", cst: "Constellations" }[this.kind]} — ${this.actor?.name || "Wiki"}`; }
   get canSet() { const cfg = getConfig(); const k = { aw: "awakening", rk: "rank", lv: "level", cst: "sponsor" }[this.kind]; return !!this.actor?.isOwner && (game.user.isGM || !cfg.locks?.[k]); }
-  async _renderHTML() { const gm = game.user.isGM;
-    const body = this.kind === "cst" ? await this.#cst() : this.kind === "aw" ? this.#aw() : this.kind === "rk" ? this.#rk() : this.#lv();
+  async _renderHTML() {
+    if (this.levelPicker) return this.levelPicker.html(read("wiki"));
+    const body = this.kind === "cst" ? await this.#cst() : this.kind === "aw" ? this.#aw() : this.#rk();
     /* 1.48 : plus de recherche ni de phrase pour les rangs et les niveaux ; la constellation a son propre bandeau (DA des menus Titres / Sacs) */
     const top = this.kind === "aw" ? `<div class="mc-top"><p class="ms-mhint">${this.canSet ? "Clique pour <b>choisir</b>" : "Consultation"} · la flèche <i class="fa-solid fa-chevron-down"></i> ouvre les <b>détails</b>.</p></div>` : "";
     return `<div class="mc-pick wk-pick wk-${this.kind}">${top}<div class="mc-body">${body}</div></div>`; }
@@ -217,13 +227,6 @@ export class WikiApp extends ApplicationV2 {
     return `<div class="wk-rows wk-rks">${cfg.ranks.map((r, i) => { const rv = rankOpen(r.key) || r.key === cur;
       const detail = rv ? `${this.#note("rk", r.key, W[r.key])}${gm && r.key !== cfg.ranks[0]?.key ? revealTools("rk", r.key) : ""}` : `<div class="wk-txt wk-hidden">${fa("fa-lock")} Ce rang n'a pas encore été révélé.</div>`;
       return this.#row({ id: r.key, name: rv ? r.name : "???", sub: gm ? (r.key === cfg.ranks[0]?.key ? "Toujours visible (premier rang)" : this.#state("rk", r.key)) : rv ? "" : "Verrouillé", color: rv ? r.color : "#5a6688", on: r.key === cur, locked: !rv, detail, g: gradeOf(i, cfg.ranks.length), badge: rankBadge(rv ? r : { name: "?", color: "#5a6688" }, { size: "lg" }) }); }).join("")}</div>`; }
-  #lv() { const cfg = getConfig(); const max = Number(cfg.xp?.maxLevel) || 100; const n = tierSize(); const T = tiers(); const cur = Number(this.actor?.system?.level) || 0; const gm = game.user.isGM; const out = [];
-    for (let ti = 0; ti * n < max; ti++) { const from = ti * n + 1, to = Math.min(max, (ti + 1) * n); const t = T[Math.min(T.length - 1, ti)] || { name: "" }; const hasCur = cur >= from && cur <= to; const closed = !hasCur && !this.open.has(`t${ti}`) && !this.q;
-      const lvls = []; for (let l = from; l <= to; l++) lvls.push(`<a class="wk-lv${l === cur ? " on" : ""}" data-lv="${l}" data-n="${esc(`${l} ${levelName(l)}`.toLowerCase())}"><b>${l}</b><small>${esc(levelName(l))}</small></a>`);
-      const g = gradeOf(ti, Math.ceil(max / n));
-      out.push(`<section class="wk-tier g${g}${closed ? " closed" : ""}${hasCur ? " cur" : ""}" data-tier="${ti}" style="--c:hsl(${190 + ti * 17} 95% 62%)"><header data-tog="t${ti}">${fx(g)}<em class="wk-tn">${ti + 1}</em><b>${esc(t.name)}</b><small>Niveaux ${from} à ${to}</small>${hasCur ? `<span class="wk-cur">${fa("fa-check")} Niveau ${cur}</span>` : ""}<i class="fa-solid fa-chevron-down wk-cv"></i></header>
-        <div class="wk-tbody"><div class="wk-lvs">${lvls.join("")}</div></div></section>`); }
-    return out.join(""); }
   /* 1.48 : constellations dans la DA des menus de la fiche (bandeau, sections par catégorie, une ligne par constellation, coche) */
   async #cst() {
     const all = await cstData(), gm = game.user.isGM;
@@ -263,7 +266,14 @@ export class WikiApp extends ApplicationV2 {
       <label>Surnoms (un par ligne)</label><textarea data-f="alias">${esc((d.alias || []).join("\n"))}</textarea><label>Lore</label><textarea data-f="lore">${esc(d.lore || "")}</textarea><label>Pouvoir</label><textarea data-f="power">${esc(d.power || "")}</textarea><label>Stigma</label><textarea data-f="stigma">${esc(d.stigma || "")}</textarea>
       <div class="cc-edit-btns"><button class="mini" data-csave="${esc(d.id)}">Enregistrer</button><button class="mini" data-ccancel>Annuler</button></div></div></div>`; }
 
-  _replaceHTML(html, c) { if (this.kind !== "cst") themeEl(this.element, this.actor); const b0 = c.querySelector(".mc-body"); const keep = b0?.scrollTop || 0; const fq = document.activeElement?.matches?.("[data-q]");
+  _replaceHTML(html, c) { if (this.kind !== "cst") themeEl(this.element, this.actor);
+    if (this.levelPicker) {
+      this.element.classList.add("ms-paths", "ms-levels");
+      c.innerHTML = html;
+      this.levelPicker.mount(c.querySelector(".lv-panel"));
+      return;
+    }
+    const b0 = c.querySelector(".mc-body"); const keep = b0?.scrollTop || 0; const fq = document.activeElement?.matches?.("[data-q]");
     c.innerHTML = html; const b = c.querySelector(".mc-body"); if (b) b.scrollTop = keep; if (fq) { const i = c.querySelector("[data-q]"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
     if (c.dataset.bound) return; c.dataset.bound = "1";
     c.addEventListener("input", ev => { if (!ev.target.matches("[data-q]")) return; clearTimeout(this._qt); this._qt = setTimeout(() => { this.q = ev.target.value; this.render(); }, 220); });
@@ -272,14 +282,12 @@ export class WikiApp extends ApplicationV2 {
       if (t.dataset.wtier !== undefined) return setW("wiki", W => { const T = Array.isArray(W.tiers) && W.tiers.length ? W.tiers : tiers(); T[+t.dataset.wtier] = { ...(T[+t.dataset.wtier] || { name: "" }), note: t.value }; W.tiers = T; }); });
     c.addEventListener("click", async ev => { const t = ev.target; const gm = game.user.isGM;
       const rev = t.closest("[data-rev]"); if (rev) { ev.preventDefault(); const box = rev.closest("[data-rk]"); return toggleReveal(box.dataset.rk, box.dataset.rid, rev.dataset.rev, rev.dataset.v); }
-      const tog = t.closest("[data-tog]"); if (tog) { const k = tog.dataset.tog; const sec = tog.closest(".wk-tier"); const isOpen = !sec.classList.contains("closed"); isOpen ? this.open.delete(k) : this.open.add(k); sec.classList.toggle("closed", isOpen); return; }
       const jump = t.closest("[data-jump]"); if (jump) { if (this.kind === "cst" && !this.cOpen?.has(jump.dataset.jump)) { this.cOpen.add(jump.dataset.jump); await this.render(); } const b = c.querySelector(".mc-body"); const sec = c.querySelector(`#cst-${jump.dataset.jump}`); const st = c.querySelector(".cst-sticky"); if (b && sec) b.scrollTo({ top: b.scrollTop + sec.getBoundingClientRect().top - b.getBoundingClientRect().top - (st?.offsetHeight || 0) - 8, behavior: "smooth" }); return; }
       const ct = t.closest("[data-ctog]"); if (ct && !t.closest("[data-cadd]")) { const k = ct.dataset.ctog; this.cOpen.has(k) ? this.cOpen.delete(k) : this.cOpen.add(k); return this.render(); }
       const ca = t.closest("[data-call]"); if (ca) { const D = await cstData(); this.cOpen = new Set(ca.dataset.call === "1" ? [...D.cats.map(x => x.id), "__autres"] : []); return this.render(); }
       const more = t.closest("[data-more]"); if (more) { ev.preventDefault(); const card = more.closest("[data-id], [data-cid]"); const id = card.dataset.id || card.dataset.cid; this.open.has(id) ? this.open.delete(id) : this.open.add(id); return this.render(); }
       if (this.kind === "cst") return this.#cstClick(t, c);
       if (t.closest(".mc-wiki, textarea")) return;
-      const lv = t.closest("[data-lv]"); if (lv) { if (!this.canSet) return; await this.actor.update({ "system.level": +lv.dataset.lv }); return this.render(); }
       const card = t.closest(".wk-row[data-id]") || t.closest(".mc-card[data-id]"); if (!card || !this.canSet) return; if (t.closest(".wk-rowdet")) return; if (card.classList.contains("wk-lock") && !gm) return ui.notifications.info("Pas encore révélé par le MJ.");
       const path = this.kind === "aw" ? "system.awakening" : "system.rank"; await this.actor.update({ [path]: card.dataset.id }); this.render(); });
   }
@@ -300,14 +308,25 @@ export class WikiApp extends ApplicationV2 {
     if (row.classList.contains("on")) { await setSponsor(this.actor, ""); return this.render(); }
     await setSponsor(this.actor, d.id); this.render(); }
 }
-export function openWiki(actor, kind) { const id = `ms-wiki-${kind}-${actor?.id || "x"}`; const big = kind === "cst"; const app = foundry.applications.instances.get(id) ?? new WikiApp({ id, classes: big ? ["wk-cstwin", "ms-eqdlg"] : [], position: { width: big ? Math.min(720, innerWidth - 40) : 1000, height: Math.min(big ? 860 : 760, innerHeight - 60) } }, actor, kind); app.render({ force: true }); return app; }
+export function openWiki(actor, kind) {
+  const id = `ms-wiki-${kind}-${actor?.id || "x"}`;
+  const big = kind === "cst", levels = kind === "lv";
+  const position = {
+    width: big ? Math.min(720, innerWidth - 40) : levels ? Math.min(940, innerWidth - 32) : 1000,
+    height: Math.min(big ? 860 : levels ? 666 : 760, innerHeight - 60)
+  };
+  const classes = big ? ["wk-cstwin", "ms-eqdlg"] : levels ? ["ms-paths", "ms-levels"] : [];
+  const app = foundry.applications.instances.get(id) ?? new WikiApp({ id, classes, position }, actor, kind);
+  app.render({ force: true });
+  return app;
+}
 
 /* ── 1.71 : rang et éveil — fenêtre contextuelle juste sous la case (DA des rangs) ; le wiki complet reste à un clic ── */
 let POP = null;
 Hooks.on("updateSetting", st => {
   if (st.key === `${SYS}.config` || st.key === `${SYS}.gmGroups`) {
     closeWikiPop();
-    WikiApp.refreshAll();
+    WikiApp.refreshAll(st.key === `${SYS}.config` ? "config" : "gmGroups");
   }
 });
 export function closeWikiPop() { if (!POP) return; const p = POP; POP = null; p.el.classList.remove("on"); p.el.classList.add("out"); setTimeout(() => p.el.remove(), 160); document.removeEventListener("pointerdown", p.away, true); document.removeEventListener("keydown", p.esc, true); window.removeEventListener("resize", p.place); }

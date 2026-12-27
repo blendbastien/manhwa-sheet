@@ -55,8 +55,16 @@ try {
       el.innerHTML = '<div class="window-content"><form class="dialog-form"><div class="dialog-content">' + opts.content +
         '</div><footer class="form-footer"><button type="button">Enregistrer</button></footer></form></div>';
       document.body.append(el);
-      opts.render(null, { element: el });
-      return new Promise(resolve => { test.close = value => { el.remove(); resolve(value); }; });
+      return new Promise(resolve => {
+        const dialog = { element: el, close(options) {
+          if (options.animate !== false || options.submitted !== (options.value === "ok")) throw Error("Fermeture de la fenêtre");
+          el.remove();
+          resolve(options.value);
+        } };
+        opts.render(null, dialog);
+        test.firstBatch = el.querySelectorAll(".mc-card").length;
+        test.close = value => dialog.close({ value, submitted: value === "ok" });
+      });
     };
     test.pick = kind => { test.waiting = (kind === "sub" ? mod.pickSub : mod.pickClass)(actor); };
     test.save = async (value = "ok") => { test.close(value); await test.waiting; };
@@ -68,6 +76,22 @@ try {
   });
   const select = world => page.locator('.mc-worlds button[data-world="' + world + '"]').click();
   const card = id => page.locator('.mc-card[data-id="' + id + '"]');
+  const search = page.locator("[data-q]");
+  const next = page.locator(".cx-next");
+  const scrollAll = async total => {
+    const body = page.locator(".cx-body");
+    const cards = body.locator(".mc-card");
+    let count = await cards.count();
+    assert.ok(count < total);
+    for (let i = 0; count < total && i < 20; i++) {
+      await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
+      await page.waitForFunction(n => document.querySelectorAll(".mc-card").length > n, count, { timeout: 3000 });
+      count = await cards.count();
+    }
+    assert.equal(count, total);
+    assert.equal(await cards.evaluateAll(els => new Set(els.map(el => el.dataset.id)).size), total);
+    assert.equal(await next.isVisible(), false);
+  };
   const checkResponsive = async () => {
     for (const width of [400, 768, 970, 1100]) {
       await page.setViewportSize({ width, height: 800 });
@@ -79,7 +103,14 @@ try {
       assert.deepEqual(overflow, [], "Débordement à " + width + " px");
     }
   };
-  assert.equal(await page.locator(".mc-card").count(), 60);
+  assert.equal(await page.evaluate(() => test.firstBatch), 15);
+  assert.equal(await page.locator(".cx-panel [title]").count(), 0);
+  await select("all");
+  assert.ok(await page.locator(".mc-card").count() <= 30);
+  await next.press("Enter");
+  assert.equal(await page.evaluate(() => document.activeElement.matches(".cx-pick")), true);
+  await scrollAll(180);
+  await select("medieval");
   await checkResponsive();
   await page.locator('[data-group="warrior"]').click();
   assert.equal(await page.locator(".cx-trees > .cx-node").count(), 3);
@@ -96,13 +127,19 @@ try {
   await page.locator("[data-q]").fill("");
   assert.equal(await page.evaluate(() => test.logged.length), 0);
   await select("modern");
+  await search.fill("agent");
   assert.equal(await card("mod-agent").count(), 1);
+  await search.fill("");
   await card("mod-infirmier").click();
   await select("future");
+  await search.fill("rocker");
   await card("fut-rocker").locator("[data-fav]").evaluate(el => el.click());
   assert.equal(await card("fut-rocker").evaluate(el => el.classList.contains("isfav")), true);
   await select("medieval");
+  await search.fill("barde");
   assert.equal(await card("barde").evaluate(el => el.classList.contains("own")), true);
+  assert.equal(await page.locator('[data-mfav="fut-rocker"]').getAttribute("aria-pressed"), "true");
+  assert.equal(await page.locator('[data-mfav="barde"]').getAttribute("aria-pressed"), "false");
   await page.evaluate(() => test.save());
   const { cls, clsAll } = await page.evaluate(() => test.flags);
   assert.equal(cls, "fut-rocker");
@@ -113,10 +150,16 @@ try {
   assert.match(await card("fut-solo").locator(".cx-text").textContent(), /Pas encore débloquée/);
   await card("fut-solo").click();
   await page.locator('[data-mfav="clerc"]').click();
+  assert.equal(await page.locator('[data-mfav="fut-rocker"]').getAttribute("aria-pressed"), "false");
+  assert.equal(await page.locator('[data-mfav="clerc"]').getAttribute("aria-pressed"), "true");
   await page.evaluate(() => test.save());
   assert.equal(await page.evaluate(() => test.flags.cls), "clerc");
   assert.deepEqual(new Set(await page.evaluate(() => test.flags.clsAll)), new Set(clsAll));
   await page.evaluate(() => { game.user.isGM = true; test.pick("sub"); });
+  assert.equal(await page.evaluate(() => test.firstBatch), 18);
+  await select("all");
+  await scrollAll(242);
+  await select("medieval");
   await checkResponsive();
   await page.locator('[data-group="production"]').click();
   assert.equal(await card("alchimiste").locator(".cx-affinity").textContent().then(s => s.trim()), "Sorcier");
@@ -140,6 +183,9 @@ try {
   assert.equal(await card("rempart").locator("[data-fav]").isDisabled(), true);
   await card("gardien").locator(".cx-pick").click();
   assert.equal(await card("rempart").locator("[data-fav]").isDisabled(), false);
+  await search.fill("rempart");
+  assert.equal(await card("rempart").locator("[data-fav]").isDisabled(), false);
+  assert.equal(await card("gardien").locator(".cx-pick").getAttribute("aria-pressed"), "true");
   await card("rempart").locator("[data-fav]").click();
   await card("gardien").locator(".cx-pick").click();
   assert.equal(await card("rempart").locator(".cx-pick").getAttribute("aria-pressed"), "false");
@@ -175,7 +221,7 @@ try {
   await checkResponsive();
   assert.equal(await page.evaluate(() => test.logged.length), 2);
   assert.deepEqual(errors, []);
-  console.log("Classes, lignées, affinités, conservation du catalogue et favoris vérifiés.");
+  console.log("Classes et sous-classes vérifiées, chargement progressif de 180 et 242 cartes, clavier, filtres, droits, catalogue et favoris.");
 } finally {
   await browser.close();
 }
