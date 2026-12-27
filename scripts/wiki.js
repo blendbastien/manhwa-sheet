@@ -2,7 +2,9 @@
  * Même DA que le sélecteur de classes ; chaque carte s'ouvre vers le bas pour montrer ses détails.
  * Rangs et constellations : détails cachés aux joueurs jusqu'à ce que le MJ les révèle (à tous, à un groupe MJ ou à un joueur).
  * Constellations : registre complet repris de « Re:Write — Registre des Constellations » (data/constellations.json). */
-import { SYS, esc, getConfig, rankBadge, themeEl, gradeOf } from "./config.js";
+import { SYS, esc, getConfig, rankBadge, themeEl, gradeOf, SOLAR_ORIGINS } from "./config.js";
+import { choiceRule, offered, fillChoiceMenu } from "./sheet-choices.js";
+import { info as originInfo, pick as pickOrigin } from "./places.js";
 import { gmGroups, gmGroupsOfUser } from "./gmgroups.js";
 const { ApplicationV2 } = foundry.applications.api;
 const fa = i => `<i class="fa-solid ${esc(i || "fa-circle")}"></i>`;
@@ -11,21 +13,22 @@ const fx = g => `${g >= 3 ? `<span class="wk-shine"></span>` : ""}${g >= 4 ? `<s
 
 /* ── réglages monde ── */
 Hooks.once("init", () => {
-  const W = (k, d) => game.settings.register(SYS, k, { scope: "world", config: false, type: Object, default: d, onChange: () => WikiApp.refreshAll() });
+  const W = (k, d) => game.settings.register(SYS, k, { scope: "world", config: false, type: Object, default: d, onChange: () => { if (k === "cstDefs") cstData(); if (k !== "wiki") closeWikiPop(); WikiApp.refreshAll(); } });
   W("wiki", {});       /* { aw: { key: texte }, rk: { key: texte }, tiers: [{ name, note }], tierSize: 10 } */
   W("reveals", {});    /* { rk: { key: { all, groups: [], users: [] } }, cst: { id: {...} } } */
   W("cstDefs", {});    /* { list: [...] } : registre modifié par le MJ (sinon celui par défaut) */
 });
-const get = k => { try { return foundry.utils.deepClone(game.settings.get(SYS, k) || {}); } catch (e) { return {}; } };
+const read = k => { try { return game.settings.get(SYS, k) || {}; } catch (e) { return {}; } };
+const get = k => foundry.utils.deepClone(read(k));
 async function setW(k, fn) { if (!game.user.isGM) return; const v = get(k); if (fn(v) === false) return; await game.settings.set(SYS, k, v); }
 
 /* ── révélations ── */
-export function revealed(kind, id, user = game.user) { if (user?.isGM) return true; const r = get("reveals")?.[kind]?.[id]; if (!r) return false; if (r.all) return true;
-  if ((r.users || []).includes(user.id)) return true; const mine = gmGroupsOfUser(user).map(g => g.id); return (r.groups || []).some(g => mine.includes(g)); }
+export function revealed(kind, id, user = game.user) { if (user?.isGM) return true; const r = read("reveals")?.[kind]?.[id]; if (!r) return false; if (r.all) return true;
+  if ((r.users || []).includes(user.id)) return true; if (!r.groups?.length) return false; const mine = gmGroupsOfUser(user).map(g => g.id); return (r.groups || []).some(g => mine.includes(g)); }
 /** 1.48 : rangs verrouillés pour les joueurs, sauf le premier (F) */
 export const rankOpen = (key, user = game.user) => key === getConfig().ranks?.[0]?.key || revealed("rk", key, user);
-const cstAny = id => { const r = get("reveals")?.cst?.[id]; return !!(r && (r.all || r.groups?.length || r.users?.length)); };
-const revOf = (kind, id) => { const r = get("reveals")?.[kind]?.[id] || {}; return { all: !!r.all, groups: r.groups || [], users: r.users || [] }; };
+const cstAny = id => { const r = read("reveals")?.cst?.[id]; return !!(r && (r.all || r.groups?.length || r.users?.length)); };
+const revOf = (kind, id) => { const r = read("reveals")?.[kind]?.[id] || {}; return { all: !!r.all, groups: r.groups || [], users: r.users || [] }; };
 export function revealTools(kind, id) { const r = revOf(kind, id); const players = game.users.filter(u => !u.isGM);
   return `<div class="wk-rev" data-rk="${kind}" data-rid="${esc(id)}"><b>${fa("fa-eye")} Révélé à</b>
     <span class="wk-tg${r.all ? " on" : ""}" data-rev="all">${fa("fa-users")} Tout le monde</span>
@@ -72,12 +75,114 @@ export function levelName(lv) { lv = Math.max(1, Number(lv) || 1); const n = tie
   return `${T[ti]?.name || ""}${pos >= Math.ceil(n / 2) ? " +" : ""}`; }
 
 /* ── constellations ── */
-let CST = null; const cstDefault = async () => { if (!CST) { try { const r = await fetch(`systems/${SYS}/data/constellations.json`); CST = await r.json(); } catch (e) { CST = { ranks: [], myths: {}, cats: [], list: [] }; } } return CST; };
+let CST = null;
+const cstDefault = () => CST ??= fetch(`systems/${SYS}/data/constellations.json`)
+  .then(r => r.json()).catch(() => { CST = null; return { ranks: [], myths: {}, cats: [], list: [] }; });
 /* nom montré aux joueurs (le titre, ou un surnom choisi par le MJ) et surnoms visibles ou non */
-export const cstShown = d => { const r = get("reveals")?.cst?.[d.id] || {}; const al = d.alias || []; return { name: r.as && (r.as === d.nom || al.includes(r.as)) ? r.as : d.nom, aliases: !!r.al }; };
+export const cstShown = d => { const r = read("reveals")?.cst?.[d.id] || {}; const al = d.alias || []; return { name: r.as && (r.as === d.nom || al.includes(r.as)) ? r.as : d.nom, aliases: !!r.al }; };
 let CACHE = null; export const cstCached = () => CACHE;
 Hooks.once("ready", () => { cstData().then(D => CACHE = D); });
-export async function cstData() { const D = await cstDefault(); const own = get("cstDefs"); CACHE = { ...D, list: Array.isArray(own.list) ? own.list : D.list }; return CACHE; }
+export async function cstData() { const D = await cstDefault(); const own = read("cstDefs"); CACHE = { ...D, list: Array.isArray(own.list) ? own.list : D.list }; return CACHE; }
+
+/* Le registre et le menu compact appliquent le même filtre. Les révélations
+ * passent avant le tirage pour ne jamais offrir une entrée encore verrouillée. */
+function sponsorList(D, actor, rule) {
+  if (game.user.isGM) return D.list;
+  const records = read("reveals").cst || {};
+  let groups;
+  const eligible = D.list.filter(d => {
+    const r = records[d.id];
+    if (!r) return false;
+    if (r.all || r.users?.includes(game.user.id)) return true;
+    if (!r.groups?.length) return false;
+    groups ??= new Set(gmGroupsOfUser().map(g => g.id));
+    return r.groups.some(id => groups.has(id));
+  });
+  return offered(eligible, rule, actor?.uuid || actor?.id || "");
+}
+function sponsorName(actor, D) {
+  const id = actor?.getFlag?.(SYS, "cst");
+  const d = id && D.list.find(x => x.id === id);
+  return d && !revealed("cst", id) ? cstShown(d).name : actor?.system?.sponsor || "";
+}
+function canChange(actor, field) {
+  return actor?.isOwner && (game.user.isGM || !getConfig().locks?.[field]);
+}
+const choiceChanged = () => ui.notifications.warn("Les choix ont changé. Rouvre la liste pour voir les propositions actuelles.");
+async function setSponsor(actor, id, freeName = "") {
+  if (!canChange(actor, "sponsor") || (freeName && !game.user.isGM)) return;
+  if (!id) return actor.update({ "system.sponsor": freeName, [`flags.${SYS}.-=cst`]: null });
+  const D = await cstData();
+  const rule = choiceRule(getConfig(), "sponsor", game.user.isGM);
+  const d = sponsorList(D, actor, rule).find(x => x.id === id);
+  if (!d || !canChange(actor, "sponsor")) return choiceChanged();
+  if (actor.getFlag(SYS, "cst") === id && actor.system.sponsor === d.nom) return;
+  return actor.update({ "system.sponsor": d.nom, [`flags.${SYS}.cst`]: id });
+}
+function originList(actor, rule) {
+  const worlds = getConfig().origins.map(o => ({ id: o.key, name: o.name, color: o.color,
+    icon: SOLAR.has(o.key) ? "fa-globe" : "fa-earth-asia", sub: SOLAR.has(o.key) ? "Système solaire" : "Monde" }));
+  if (rule.mode === "list") for (const id of rule.ids) {
+    if (!id.startsWith("@")) continue;
+    const i = originInfo(id);
+    worlds.push({ id, name: i.name, color: i.color, icon: i.icon, sub: i.path.slice(0, -1).join(" › ") || i.kindLabel });
+  }
+  return offered(worlds, rule, actor.uuid || actor.id);
+}
+const SOLAR = new Set(SOLAR_ORIGINS.map(o => o.key));
+async function setOrigin(actor, id, anchor, fromMap) {
+  if (id === undefined || actor.system.origin === id || !canChange(actor, "origin")) return;
+  const rule = choiceRule(getConfig(), "origin", game.user.isGM);
+  if (id && !(fromMap && rule.mode === "free") && !originList(actor, rule).some(x => x.id === id)) return choiceChanged();
+  const button = anchor.querySelector("[data-ms-origin]");
+  await actor.update({ "system.origin": id });
+  button?.dispatchEvent(new CustomEvent("ms-origin", { bubbles: true, detail: { value: id } }));
+}
+
+async function identityPop(actor, anchor, kind) {
+  const cst = kind === "cst";
+  const field = cst ? "sponsor" : "origin";
+  const D = cst ? await cstData() : null;
+  if (!anchor.isConnected || POP) return;
+  const rule = choiceRule(getConfig(), field, game.user.isGM);
+  const canSet = canChange(actor, field) && (cst || !anchor.querySelector("[data-ms-origin]")?.disabled);
+  const more = cst || (canSet && rule.mode === "free" && game.modules.get("carte-stellaire-manhwa")?.active);
+  const currentName = cst ? sponsorName(actor, D) : originInfo(actor.system.origin)?.name;
+  const current = cst ? actor.getFlag(SYS, "cst") || D.list.find(x => x.nom === actor.system.sponsor)?.id : actor.system.origin;
+  let items;
+  if (cst) {
+    const cats = new Map(D.cats.map(c => [c.id, c]));
+    const ranks = new Map(D.ranks.map((r, i) => [r.id, { ...r, grade: gradeOf(i, D.ranks.length) }]));
+    items = sponsorList(D, actor, rule).map(d => {
+      const rank = ranks.get(d.r);
+      return { id: d.id, name: d.nom, color: rank?.col, grade: rank?.grade,
+        glyph: cats.get(d.c)?.ic, sub: [cats.get(d.c)?.nom, rank?.nom].filter(Boolean).join(" · "),
+        search: [d.real, d.m, ...(d.alias || [])].join(" ") };
+    });
+  } else items = originList(actor, rule);
+  const el = document.createElement("div");
+  el.className = `wk-pop wk-pop-${kind} ms-choice`;
+  fillChoiceMenu(el, { field, items, current, currentName, canSet, more, mode: rule.mode });
+  mountPop(el, actor, anchor);
+  el.addEventListener("click", async ev => {
+    if (POP?.el !== el || !anchor.isConnected) return closeWikiPop();
+    const details = more && ev.target.closest("[data-details]");
+    const row = ev.target.closest("[data-choice]");
+    if (!details && !row && !ev.target.closest("[data-clear]")) return;
+    closeWikiPop();
+    if (details && cst) return openWiki(actor, "cst");
+    if (!canSet) return;
+    try {
+      const id = details ? await pickOrigin({ value: actor.system.origin }) : row?.dataset.choice || "";
+      if (id === undefined || id === current) return;
+      if (cst) await setSponsor(actor, id);
+      else await setOrigin(actor, id, anchor, !!details);
+    } catch (e) {
+      console.error(SYS, field, e);
+      ui.notifications.error("Ce choix n’a pas pu être enregistré.");
+    }
+  });
+}
 
 /* ── fenêtre générique ── */
 export class WikiApp extends ApplicationV2 {
@@ -120,10 +225,17 @@ export class WikiApp extends ApplicationV2 {
         <div class="wk-tbody"><div class="wk-lvs">${lvls.join("")}</div></div></section>`); }
     return out.join(""); }
   /* 1.48 : constellations dans la DA des menus de la fiche (bandeau, sections par catégorie, une ligne par constellation, coche) */
-  async #cst() { const D = await cstData(); const gm = game.user.isGM; const cur = this.actor?.system?.sponsor || ""; const curId = this.actor?.getFlag?.(SYS, "cst") || ""; const q = this.q.trim().toLowerCase();
+  async #cst() {
+    const all = await cstData(), gm = game.user.isGM;
+    const cur = sponsorName(this.actor, all);
+    const rule = choiceRule(getConfig(), "sponsor", gm);
+    const visible = sponsorList(all, this.actor, rule);
+    const openIds = new Set(visible.map(d => d.id));
+    const D = rule.mode === "free" ? all : { ...all, list: visible };
+    const curId = this.actor?.getFlag?.(SYS, "cst") || ""; const q = this.q.trim().toLowerCase();
     const rkById = id => D.ranks.find(r => r.id === id) || D.ranks[0] || { nom: "", col: "#8a93a8", bg: "transparent" }; const myth = m => D.myths?.[m] || { i: "✶", c: "#b3a0ff" };
     const isCur = d => curId ? curId === d.id : !!cur && cur === d.nom;
-    const row = (d, cat) => { const rv = revealed("cst", d.id); const on = isCur(d); const locked = !gm && !rv && !on; const rk = rkById(d.r); const mi = myth(d.m); const o = this.open.has(d.id); const sh = cstShown(d);
+    const row = (d, cat) => { const rv = openIds.has(d.id); const on = isCur(d); const locked = !gm && !rv && !on; const rk = rkById(d.r); const mi = myth(d.m); const o = this.open.has(d.id); const sh = cstShown(d);
       if (this.edit === d.id && gm) return `<div class="ms-cst cst-editbox">${this.#cstEdit(d, D)}</div>`;
       const name = gm || rv ? d.nom : sh.name; const als = gm || rv ? (d.alias || []) : sh.aliases ? (d.alias || []).filter(x => x !== sh.name) : [];
       const chips = `${rv || gm ? `<span class="eq-rk" style="--k:${esc(rk.col)}">${esc(rk.nom)}</span><span class="eq-rar" style="--k:${esc(mi.c)}">${mi.i} ${esc(d.m || "")}</span>` : ""}${locked ? `<span class="eq-sub">${fa("fa-lock")} Verrouillée</span>` : ""}${gm && !cstAny(d.id) ? `<span class="eq-sub gmh">${fa("fa-eye-slash")} Cachée aux joueurs${sh.name !== d.nom ? ` · vue « ${esc(sh.name)} »` : ""}</span>` : ""}`;
@@ -135,11 +247,11 @@ export class WikiApp extends ApplicationV2 {
       return `<div class="cst-row${on ? " on" : ""}${locked ? " lock" : ""}${o ? " open" : ""}" data-cid="${esc(d.id)}" style="--rc:${esc(cat.col)};--rk:${esc(rk.col)}"><div class="cst-bar" data-cpick><span class="im">${cat.ic}${rv || gm ? `<em class="rk">${esc(String(rk.nom || "").slice(0, 3))}</em>` : ""}</span>
         <span class="tx"><b>${esc(name)}</b><span class="eq-chips">${chips}</span></span><a class="cst-more" data-more title="Détails">${fa(o ? "fa-chevron-up" : "fa-chevron-down")}</a><span class="ck">${locked ? fa("fa-lock") : fa("fa-check")}</span></div>${det}</div>`; };
     const catIds = new Set(D.cats.map(c => c.id)); const cats = D.list.some(d => !catIds.has(d.c)) ? [...D.cats, { id: "__autres", fam: "Autres", nom: "Sans catégorie", col: "#b3a0ff", ic: "✶" }] : D.cats;
-    const hay = (d, cat) => { const rv = gm || revealed("cst", d.id); const sh = cstShown(d); return ((rv ? `${d.nom} ${d.real || ""} ${(d.alias || []).join(" ")} ${d.m || ""}` : `${sh.name} ${sh.aliases ? (d.alias || []).join(" ") : ""}`) + ` ${cat.nom}`).toLowerCase(); };
+    const hay = (d, cat) => { const rv = openIds.has(d.id); const sh = cstShown(d); return ((rv ? `${d.nom} ${d.real || ""} ${(d.alias || []).join(" ")} ${d.m || ""}` : `${sh.name} ${sh.aliases ? (d.alias || []).join(" ") : ""}`) + ` ${cat.nom}`).toLowerCase(); };
     const curCat = (D.list.find(d => isCur(d)) || {}).c; if (!this.cstInit) { this.cstInit = true; this.cOpen = new Set(curCat ? [curCat] : []); }
     let shown = 0; const blocks = cats.map(cat => { const items = D.list.filter(d => cat.id === "__autres" ? !catIds.has(d.c) : d.c === cat.id).filter(d => !q || hay(d, cat).includes(q)); if (!items.length) return ""; shown += items.length; const shut = !q && !this.cOpen.has(cat.id);
       return `<section class="ms-eqgrp cst-grp${shut ? " shut" : ""}" id="cst-${cat.id}" style="--gc:${esc(cat.col)}"><header data-ctog="${cat.id}"><span class="cg">${cat.ic}</span><b>${esc(cat.nom)}</b><small>${esc(cat.fam || "")}</small><em>${items.length}</em>${gm ? `<a class="cst-add" data-cadd="${cat.id}" title="Ajouter une constellation">${fa("fa-plus")}</a>` : ""}<i class="fa-solid fa-chevron-down eq-cv"></i></header>${shut ? "" : `<div class="eq-gl">${items.map(d => row(d, cat)).join("")}</div>`}</section>`; }).join("");
-    const nOpen = D.list.filter(d => revealed("cst", d.id)).length;
+    const nOpen = visible.length;
     const head = `<div class="cst-sticky"><div class="ms-eqhead cst-head" style="--c:#b48cff"><i class="fa-solid fa-star-of-life"></i><div><b>Constellations</b></div>${cur ? `<span class="cst-curchip">${fa("fa-check")} ${esc(cur)}${this.canSet ? `<a data-cnone title="Retirer">${fa("fa-xmark")}</a>` : ""}</span>` : ""}<span class="n"><b>${gm ? D.list.length : nOpen}</b>${gm ? "" : ` / ${D.list.length}`}</span></div>
       <div class="mc-q"><i class="fa-solid fa-magnifying-glass"></i><input type="search" data-q placeholder="Rechercher une constellation…" value="${esc(this.q)}"></div>
       <div class="cst-jump">${cats.map(c => `<a data-jump="${c.id}" style="--k:${esc(c.col)}">${c.ic} ${esc(c.nom)}</a>`).join("")}</div>
@@ -172,8 +284,8 @@ export class WikiApp extends ApplicationV2 {
       const path = this.kind === "aw" ? "system.awakening" : "system.rank"; await this.actor.update({ [path]: card.dataset.id }); this.render(); });
   }
   async #cstClick(t, c) { const gm = game.user.isGM; const D = await cstData(); const save = list => setW("cstDefs", X => { X.list = list; });
-    if (t.closest("[data-cfreeok]")) { const v = c.querySelector("[data-cfree]")?.value.trim(); if (v && gm) { await this.actor.update({ "system.sponsor": v }); await this.actor.unsetFlag(SYS, "cst"); this.render(); } return; }
-    if (t.closest("[data-cnone]")) { if (this.canSet) { await this.actor.update({ "system.sponsor": "" }); await this.actor.unsetFlag(SYS, "cst"); this.render(); } return; }
+    if (t.closest("[data-cfreeok]")) { const v = c.querySelector("[data-cfree]")?.value.trim(); if (v && gm) { await setSponsor(this.actor, "", v); this.render(); } return; }
+    if (t.closest("[data-cnone]")) { if (this.canSet) { await setSponsor(this.actor, ""); this.render(); } return; }
     if (gm) { const as = t.closest("[data-cas]"); if (as) { const id = as.closest("[data-cid]").dataset.cid; return setW("reveals", R => { R.cst ||= {}; const r = R.cst[id] ||= { all: false, groups: [], users: [] }; r.as = as.dataset.cas; }); }
       const al = t.closest("[data-cal]"); if (al) { const id = al.closest("[data-cid]").dataset.cid; return setW("reveals", R => { R.cst ||= {}; const r = R.cst[id] ||= { all: false, groups: [], users: [] }; r.al = !r.al; }); }
       const e = t.closest("[data-cedit]"); if (e) { this.edit = e.dataset.cedit; return this.render(); }
@@ -185,17 +297,24 @@ export class WikiApp extends ApplicationV2 {
       if (t.closest("[data-creset]")) { const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: "Registre d'origine" }, content: "<p>Remettre le registre des constellations d'origine ? Tes modifications seront perdues (les révélations sont gardées).</p>" }); if (ok) await game.settings.set(SYS, "cstDefs", {}); return; } }
     const bar = t.closest("[data-cpick]"); if (!bar) return; const row = bar.closest("[data-cid]"); const d = D.list.find(x => x.id === row.dataset.cid); if (!d || !this.canSet) return;
     if (row.classList.contains("lock")) return ui.notifications.info("Constellation verrouillée : le MJ ne l'a pas encore débloquée.");
-    if (row.classList.contains("on")) { await this.actor.update({ "system.sponsor": "" }); await this.actor.unsetFlag(SYS, "cst"); return this.render(); }
-    await this.actor.update({ "system.sponsor": (gm || revealed("cst", d.id)) ? d.nom : cstShown(d).name }); await this.actor.setFlag(SYS, "cst", d.id); this.render(); }
+    if (row.classList.contains("on")) { await setSponsor(this.actor, ""); return this.render(); }
+    await setSponsor(this.actor, d.id); this.render(); }
 }
 export function openWiki(actor, kind) { const id = `ms-wiki-${kind}-${actor?.id || "x"}`; const big = kind === "cst"; const app = foundry.applications.instances.get(id) ?? new WikiApp({ id, classes: big ? ["wk-cstwin", "ms-eqdlg"] : [], position: { width: big ? Math.min(720, innerWidth - 40) : 1000, height: Math.min(big ? 860 : 760, innerHeight - 60) } }, actor, kind); app.render({ force: true }); return app; }
 
 /* ── 1.71 : rang et éveil — fenêtre contextuelle juste sous la case (DA des rangs) ; le wiki complet reste à un clic ── */
 let POP = null;
-export function closeWikiPop() { if (!POP) return; const p = POP; POP = null; p.el.classList.add("out"); setTimeout(() => p.el.remove(), 160); document.removeEventListener("pointerdown", p.away, true); document.removeEventListener("keydown", p.esc, true); }
+Hooks.on("updateSetting", st => {
+  if (st.key === `${SYS}.config` || st.key === `${SYS}.gmGroups`) {
+    closeWikiPop();
+    WikiApp.refreshAll();
+  }
+});
+export function closeWikiPop() { if (!POP) return; const p = POP; POP = null; p.el.classList.remove("on"); p.el.classList.add("out"); setTimeout(() => p.el.remove(), 160); document.removeEventListener("pointerdown", p.away, true); document.removeEventListener("keydown", p.esc, true); window.removeEventListener("resize", p.place); }
 export function wikiPop(actor, anchor, kind) {
-  if (!["rk", "aw"].includes(kind)) return openWiki(actor, kind);
+  if (!["rk", "aw", "cst", "origin"].includes(kind)) return openWiki(actor, kind);
   if (POP?.anchor === anchor) return closeWikiPop(); closeWikiPop();
+  if (kind === "cst" || kind === "origin") return identityPop(actor, anchor, kind);
   const cfg = getConfig(); const gm = game.user.isGM; const key = kind === "aw" ? "awakening" : "rank"; const cur = actor?.system?.[key];
   const canSet = !!actor?.isOwner && (gm || !cfg.locks?.[key]);
   const list = kind === "aw" ? cfg.awakening : cfg.ranks;
@@ -205,19 +324,31 @@ export function wikiPop(actor, anchor, kind) {
     return `<div class="wk-row g${g}${on ? " on" : ""}${rv ? "" : " wk-lock"}" data-id="${esc(x.key)}" style="--c:${esc(rv ? x.color : "#5a6688")}"><div class="wk-rowbar">${fx(g)}<span class="wk-bdg">${badge}</span><span class="wk-nm"><b>${esc(rv ? x.name : "???")}</b>${rv ? "" : "<small>Verrouillé</small>"}</span>${on ? `<span class="wk-cur">${fa("fa-check")} Actuel</span>` : ""}${rv ? "" : `<span class="wk-lk">${fa("fa-lock")}</span>`}</div></div>`; }).join("");
   const el = document.createElement("div"); el.className = `wk-pop wk-pop-${kind}`;
   el.innerHTML = `<header><b>${fa(kind === "aw" ? "fa-sun" : "fa-ranking-star")} ${kind === "aw" ? "Éveil" : "Rang"}</b>${canSet ? "" : `<small>${fa("fa-eye")} Consultation</small>`}${gm ? `<a data-wiki>${fa("fa-eye")}</a>` : ""}</header><div class="wk-rows ${kind === "aw" ? "wk-aws" : "wk-rks"}">${rows || `<p class="wk-txt"><em>Liste vide (Configuration de la fiche).</em></p>`}</div>`;
-  themeEl(el, actor); document.body.appendChild(el);
-  /* 1.74 : la liste entière reste visible. Sous la case s'il y a la place ; sinon au-dessus ; sinon elle remonte autant qu'il faut (et ne défile que si l'écran est plus petit qu'elle) */
-  const place = () => { const r = anchor.getBoundingClientRect(); const w = Math.min(420, innerWidth - 16); el.style.width = w + "px"; el.style.maxHeight = "none"; const left = Math.max(8, Math.min(innerWidth - w - 8, r.left)); const h = el.offsetHeight; const room = innerHeight - 16;
-    let top = r.bottom + 6; if (top + h > innerHeight - 8) top = r.top - 6 - h >= 8 ? r.top - 6 - h : Math.max(8, innerHeight - 8 - h);
-    el.style.maxHeight = room + "px"; el.style.left = left + "px"; el.style.top = top + "px"; };
-  place(); requestAnimationFrame(() => { el.classList.add("on"); el.querySelector(".wk-row.on")?.scrollIntoView({ block: "nearest" }); });
+  mountPop(el, actor, anchor);
   el.addEventListener("click", async ev => { const t = ev.target;
     if (t.closest("[data-wiki]")) { closeWikiPop(); return openWiki(actor, kind); }   /* 1.73 : MJ seulement (œil) : c'est là qu'il révèle les rangs et les états aux joueurs */
     const row = t.closest(".wk-row[data-id]"); if (!row) return; if (!canSet) return;
     if (row.classList.contains("wk-lock") && !gm) return ui.notifications.info("Pas encore révélé par le MJ.");
     closeWikiPop(); if (row.dataset.id !== cur) await actor.update({ [`system.${key}`]: row.dataset.id }); });
+}
+function mountPop(el, actor, anchor) {
+  themeEl(el, actor); document.body.appendChild(el);
+  /* 1.74 : la liste entière reste visible. Sous la case s'il y a la place ; sinon au-dessus ; sinon elle remonte autant qu'il faut (et ne défile que si l'écran est plus petit qu'elle) */
+  const place = () => { const r = anchor.getBoundingClientRect(); const w = Math.min(420, innerWidth - 16); el.style.width = w + "px"; el.style.maxHeight = "none"; const left = Math.max(8, Math.min(innerWidth - w - 8, r.left)); const room = el.classList.contains("ms-choice") ? Math.min(540, innerHeight - 16) : innerHeight - 16; const h = Math.min(el.offsetHeight, room);
+    let top = r.bottom + 6; if (top + h > innerHeight - 8) top = r.top - 6 - h >= 8 ? r.top - 6 - h : Math.max(8, innerHeight - 8 - h);
+    el.style.maxHeight = room + "px"; el.style.left = left + "px"; el.style.top = top + "px"; };
+  place(); requestAnimationFrame(() => { if (POP?.el !== el) return; el.classList.add("on");
+    el.querySelector(".wk-row.on")?.scrollIntoView({ block: "nearest" });
+    if (el.classList.contains("ms-choice")) el.querySelector("input, button:enabled")?.focus({ preventScroll: true });
+  });
   const away = ev => { if (!el.contains(ev.target) && !anchor.contains(ev.target)) closeWikiPop(); };
-  const esc2 = ev => { if (ev.key === "Escape") { ev.stopPropagation(); closeWikiPop(); } };
+  const esc2 = ev => {
+    if (ev.key !== "Escape") return;
+    ev.stopPropagation();
+    closeWikiPop();
+    if (el.classList.contains("ms-choice")) (anchor.querySelector("button") || anchor).focus({ preventScroll: true });
+  };
   document.addEventListener("pointerdown", away, true); document.addEventListener("keydown", esc2, true);
-  POP = { el, anchor, away, esc: esc2 };
+  window.addEventListener("resize", place);
+  POP = { el, anchor, away, esc: esc2, place };
 }

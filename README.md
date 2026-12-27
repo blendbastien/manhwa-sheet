@@ -4,7 +4,11 @@ Système Foundry VTT v13 au centre de la suite : fiche de personnage, d'objet et
 
 La documentation détaillée du module est dans `DOCUMENTATION.md`.
 
-Code de la version **1.79.0** (dernière release), pour Foundry VTT v13.
+Code de la version **1.80.0** (dernière release), pour Foundry VTT v13.
+
+[Installer la version 1.80.0 dans The Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.80.0/system.json) · [Notes de version](https://github.com/blendbastien/manhwa-sheet/releases/tag/v1.80.0)
+
+**Fiches existantes.** L’installation garde les identifiants, les réglages du monde et les fiches. Le mode de choix initial est libre, dans la limite des autorisations déjà accordées. Pour appliquer un choix restreint, voir **Configuration de la fiche → Éveil & origines → Choix des joueurs**. Pour enrichir un catalogue MJ déjà personnalisé, voir **Centre du MJ → Classes et sous-classes**.
 
 ## Liens avec la suite Manhwa
 
@@ -16,14 +20,25 @@ La suite compte un système (Fiche - Manhwa) et 11 modules. La Fiche est le cent
 - Utilise, s'ils sont actifs : Horlogia (saison, fêtes du jour ; écoute `horlogiaChange`), la Boutique, les Notifications (montées de niveau).
 - Règle commune : un module ne plante jamais si un autre est absent (vérifier `game.modules.get(id)?.active` avant d'appeler son API).
 
+## Vérifications locales
+
+Les tests s’exécutent à la racine du dépôt sous Node.js 24 avec Playwright et Chromium. Ils simulent les services de Foundry sur des personnages fictifs et bloquent les requêtes externes. La variable facultative `CHROMIUM_PATH` désigne un navigateur déjà installé.
+
+```bash
+node tests/sheet.cjs
+node tests/book.cjs
+node tests/choices.cjs
+node tests/classes.mjs
+```
+
 ## Livraison
 
-1. Augmenter `version` dans `system.json` (jamais deux livraisons au même numéro).
+1. Mettre à jour `version` et le numéro de version de `download` dans `system.json` (jamais deux livraisons au même numéro).
 2. Construire le zip, qui doit contenir le dossier `manhwa-sheet/` :
    ```bash
    mkdir -p build/manhwa-sheet && git archive HEAD | tar -x -C build/manhwa-sheet
    cd build && zip -qr manhwa-sheet.zip manhwa-sheet
    ```
-3. Créer la release GitHub `vX.Y.Z` avec **exactement 2 fichiers** : `system.json` et `manhwa-sheet.zip`. Le manifeste pointe vers `releases/latest/download/…`.
+3. Créer la release GitHub `vX.Y.Z` avec **exactement 2 fichiers** : `system.json` et `manhwa-sheet.zip`. Le lien `manifest` reste sur `releases/latest/download/system.json`. Le lien `download` désigne le ZIP de la version publiée.
 4. The Forge : Bazaar → *Install From Manifest* avec l'URL versionnée `https://github.com/blendbastien/manhwa-sheet/releases/download/vX.Y.Z/system.json`. Ne jamais utiliser *Update All Packages*.
 5. Redémarrer le monde de test, vérifier la version installée et tester.

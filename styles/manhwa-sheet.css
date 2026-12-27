@@ -540,11 +540,6 @@ html.ms-anim-off .ms-xp .fill::before, html.ms-anim-off .ms-xp .fill u, html.ms-
 .ms-stat-h .bonus { margin-left: auto; font-family: var(--ms-mono); font-size: 11px; color: var(--ms-ok2); border: 1px solid color-mix(in srgb, var(--ms-ok2) 50%, transparent); padding: 0 5px; border-radius: 3px; background: #0006; } .ms-stat-h .bonus.neg { color: var(--ms-warn); border-color: color-mix(in srgb, var(--ms-warn) 50%, transparent); }
 .ms-stat-h a.roll { cursor: pointer; display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 4px; border: 1px solid transparent; transition: all .15s; } .ms-stat-h a.roll:hover { border-color: var(--sc); background: color-mix(in srgb, var(--sc) 20%, transparent); box-shadow: 0 0 10px -3px var(--sc); transform: rotate(-12deg); }
 /* quick access */
-.ms-favs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; padding: 6px 8px; border: 1px dashed color-mix(in srgb, var(--tc) 45%, transparent); border-radius: 4px; background: color-mix(in srgb, var(--tc) 5%, transparent); }
-.ms-favs .lb { font-family: var(--ms-title); font-size: 9px; letter-spacing: .16em; color: var(--tc); margin-right: 4px; display: inline-flex; align-items: center; gap: 5px; }
-.ms-favchip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 4px 0 2px; border-radius: 4px; background: var(--ms-panel2); border: 1px solid color-mix(in srgb, var(--rc) 55%, var(--ms-bd2)); box-shadow: 0 0 10px -6px var(--rc); }
-.ms-favchip img { width: 24px; height: 24px; border-radius: 3px; object-fit: cover; cursor: pointer; } .ms-favchip .nm { display: flex; flex-direction: column; line-height: 1; cursor: pointer; } .ms-favchip .nm b { font-size: 12px; color: #fff; } .ms-favchip .nm small { font-size: 9px; color: var(--rc); font-family: var(--ms-mono); margin-top: 2px; }
-.ms-favchip a:not(.nm) { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 3px; font-size: 10px; color: var(--ms-dim); cursor: pointer; } .ms-favchip a:not(.nm):hover { color: #fff; background: #ffffff14; } .ms-favchip a.eq.on { color: var(--ms-ok2); } .ms-favchip a.rl { color: var(--ms-acc); }
 .ms-table .c-act a.fv { border-color: color-mix(in srgb, var(--ms-warm) 35%, transparent); color: color-mix(in srgb, var(--ms-warm) 55%, var(--ms-dim)); } .ms-table .c-act a.fv.on, .ms-table .c-act a.fv:hover { color: var(--ms-warm); border-color: var(--ms-warm); background: color-mix(in srgb, var(--ms-warm) 18%, var(--ms-panel2)); box-shadow: 0 0 10px -3px var(--ms-warm); }
 .ms-table .c-act a.rl { border-color: color-mix(in srgb, var(--ms-acc2) 45%, transparent); color: var(--ms-acc2); } .ms-table .c-act a.rl:hover { background: color-mix(in srgb, var(--ms-acc2) 18%, var(--ms-panel2)); border-color: var(--ms-acc2); box-shadow: 0 0 10px -3px var(--ms-acc2); }
 .ms-ibonus { display: inline-flex; flex-wrap: wrap; gap: 3px; } .ms-ibonus b { font-family: var(--ms-mono); font-size: 10px; color: var(--sc); border: 1px solid color-mix(in srgb, var(--sc) 45%, transparent); padding: 0 4px; border-radius: 3px; background: #0006; white-space: nowrap; }
@@ -727,7 +722,6 @@ html.ms-anim-off .ms-gauge .fill::after, html.ms-anim-off .ms-gauge .fill u, htm
 .ms-table td { border-bottom: 1px solid rgba(255,255,255,.06); }
 .ms-table tr:hover td { background: linear-gradient(90deg, color-mix(in srgb, var(--tc, var(--ms-acc)) 10%, transparent), rgba(255,255,255,.03)); }
 .ms-eq { border: 1px solid var(--ms-glass-bd); background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 14%, rgba(255,255,255,.06)), rgba(255,255,255,.02)); box-shadow: var(--ms-glass-hi); }
-.ms-favs { border: 1px solid var(--ms-glass-bd); background: var(--ms-glass); }
 .ms-btn, .ms-btn.new { border: 1px solid var(--ms-glass-bd); background: var(--ms-glass), color-mix(in srgb, var(--tc, var(--ms-acc)) 12%, var(--ms-panel2)); box-shadow: var(--ms-glass-hi); }
 .ms-sheet input, .ms-sheet select, .ms-sheet textarea { background: rgba(0,0,0,.35); border-color: rgba(255,255,255,.14); }
 .ms-sheet input:focus, .ms-sheet select:focus { border-color: color-mix(in srgb, var(--ms-acc) 70%, #fff); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ms-acc) 25%, transparent); }
@@ -872,7 +866,9 @@ html.ms-anim-off .ms-subtabs a, html.ms-anim-off .ms-card, html.ms-anim-off .ms-
 @keyframes ms-fx-holo { 0%, 100% { background-position: 0 0; opacity: .95; } 50% { background-position: 0 6px; opacity: .75; } }
 @keyframes ms-fx-cursed { 0%, 80%, 100% { transform: none; } 82% { transform: translateX(1px) skewX(-6deg); } 86% { transform: translateX(-1px); } }
 @keyframes ms-fx-glitch { 0%, 90%, 100% { filter: drop-shadow(0 0 0 transparent); transform: none; } 92% { filter: drop-shadow(2px 0 0 #ff2bd6) drop-shadow(-2px 0 0 #38e0ff); transform: translateX(1px); } 96% { filter: drop-shadow(-2px 0 0 #ff2bd6) drop-shadow(2px 0 0 #38e0ff); transform: translateX(-1px); } }
-.ms-wrap { height: calc(100% / var(--ms-zoom, 1)); }
+/* Le zoom CSS redimensionne déjà les pourcentages dans la fenêtre. */
+.ms-sheet.ms-character .ms-wrap { height: 100%; }
+.ms-sheet:not(.ms-character) .ms-wrap { height: calc(100% / var(--ms-zoom, 1)); }
 @container ms (max-width: 860px) {
   .ms-gauges { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
   .ms-tabs { flex-wrap: wrap; overflow: visible; row-gap: 3px; } .ms-tabsep { display: none; }
@@ -2111,3 +2107,34 @@ body[data-ms-theme="neon"], .ms-sheet[data-ms-theme="neon"], .ms-themed[data-ms-
 .ms-wrap .ms-table table { overflow: visible; }
 @container ms (max-width: 900px) { .ms-wrap .ms-table td.c-act { position: sticky; right: 0; z-index: 1; background: linear-gradient(90deg, transparent, var(--ms-bg) 14px); } }
 /* 1.74.2 */ .ms-catpick .ms-catpath small { margin-left: auto; color: #8ea0c8; font-size: 12px; white-space: nowrap; } .ms-catpick .ms-catpath .p { min-width: 0; }
+
+/* Fiche 1.80. La navigation occupe toute la ligne même si l’onglet initial
+   est masqué. Les onglets restent entiers et reviennent à la ligne. */
+.ms-sheet.ms-character .ms-wrap > .ms-tabs {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  flex: none;
+  align-self: stretch;
+  align-items: center;
+  justify-content: flex-start;
+}
+.ms-sheet.ms-character .ms-wrap:not(.bgm) > .ms-tabs {
+  flex-wrap: wrap;
+  max-height: 23%;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.ms-sheet.ms-character .ms-wrap > .ms-tabs::-webkit-scrollbar { display: block; width: 5px; height: 5px; }
+.ms-sheet.ms-character .ms-wrap > .ms-tabs > a {
+  margin-inline: 0;
+  flex: 0 0 auto;
+  max-width: 100%;
+  min-height: 26px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.ms-sheet.ms-character .ms-wrap :is(.ms-tabs, .ms-qa) [role="button"]:focus-visible {
+  outline: 2px solid var(--ms-acc);
+  outline-offset: -2px;
+}

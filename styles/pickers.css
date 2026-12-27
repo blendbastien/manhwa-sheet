@@ -282,3 +282,37 @@
 /* fenêtre d'une garde-robe */
 .ms-wdroom .wd-f { display: flex; flex-direction: column; gap: 5px; font-size: 13px; } .ms-wdroom .wd-icons { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; margin-top: 10px; } .ms-wdroom .wd-icons label { display: grid; place-items: center; height: 36px; border: 1px solid var(--ms-bd); border-radius: var(--pk-r); background: var(--ms-panel2); color: var(--ms-dim); cursor: pointer; }
 .ms-wdroom .wd-icons input { position: absolute; opacity: 0; pointer-events: none; } .ms-wdroom .wd-icons label:has(input:checked) { border-color: var(--ms-acc); color: var(--ms-tx); background: color-mix(in srgb, var(--ms-acc) 20%, var(--ms-panel2)); } .ms-wdroom .wd-icons label:has(input:focus-visible) { outline: 2px solid var(--ms-acc); }
+
+/* Origines et constellations, sur la même grille que les rangs. */
+.ms-themed.wk-pop.ms-choice { box-sizing: border-box; }
+.ms-choice.out { pointer-events: none; }
+.ms-choice > :is(header,footer,.mcx-current,.mcx-search) { flex: none; }
+.ms-choice .mcx-count { font: 700 12px var(--ms-font); color: var(--ms-acc); letter-spacing: .04em; }
+.ms-choice .mcx-current { display: flex; align-items: baseline; gap: 12px; padding: 9px 12px 0; font-size: 13px; overflow-wrap: anywhere; max-height: 18vh; overflow-y: auto; }
+.ms-choice .mcx-current span { color: var(--ms-dim); font-size: 10px; text-transform: uppercase; letter-spacing: .12em; }
+.ms-choice .mcx-search { display: flex; align-items: center; gap: 8px; padding: 0 10px; margin: 10px 10px 0; background: var(--ms-bg); border: 1px solid var(--ms-bd2); border-radius: var(--pk-r); color: var(--ms-dim); }
+.ms-choice .mcx-search:focus-within { border-color: var(--ms-acc); }
+.ms-choice .mcx-search input { width: 100%; height: 32px; border: 0; outline: 0; color: var(--ms-tx); font: 500 13px var(--ms-font); background: transparent; box-shadow: none; }
+.ms-choice .wk-rows { overscroll-behavior: contain; }
+.ms-choice .wk-row { flex: none; }
+.ms-choice .wk-rowbar { width: 100%; height: auto; text-align: left; white-space: normal; }
+.ms-choice .wk-rowbar:disabled { cursor: default; opacity: 1; }
+.ms-choice .wk-bdg { color: var(--c); font: 23px system-ui, sans-serif; background: radial-gradient(circle, color-mix(in srgb, var(--c) 16%, transparent), transparent 70%); }
+.ms-choice .wk-bdg i { font-size: 19px; }
+.ms-choice .wk-nm b, .ms-choice .wk-nm small { white-space: normal; overflow-wrap: anywhere; }
+.ms-choice footer { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--ms-bd); }
+.ms-choice footer button, .ms-choice [data-next] { cursor: pointer; flex: none; padding: 6px 10px; width: auto; border: 1px solid var(--ms-bd2); border-radius: var(--pk-r); background: var(--ms-panel); font: 600 12px var(--ms-font); color: var(--ms-tx); }
+.ms-choice footer button i { color: var(--ms-acc); margin-right: 5px; }
+.ms-choice footer [data-clear] { margin-left: auto; color: var(--ms-dim); }
+.ms-choice footer button:hover, .ms-choice [data-next]:hover { color: var(--ms-tx); border-color: var(--ms-acc); }
+.ms-choice button:focus-visible { outline: 2px solid var(--ms-acc); outline-offset: 1px; }
+.ms-cfg .mcx-policy { padding: 12px; border: 1px solid #82beff33; border-radius: 8px; display: flex; flex-direction: column; gap: 8px; background: #599eff08; }
+.ms-cfg .mcx-policy > * { margin: 0; }
+.mcx-choose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.mcx-choose output { font-weight: 700; font-variant-numeric: tabular-nums; }
+.mcx-choose .mcx-list { grid-column: 1 / -1; max-height: min(50vh, 480px); overflow-y: auto; overscroll-behavior: contain; }
+.mcx-choose .mcx-list label:not([hidden]) { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 7px; border-radius: 6px; overflow-wrap: anywhere; }
+.mcx-choose .mcx-list label[hidden] { display: none; }
+.mcx-choose .mcx-list label:has(input:checked) { background: #5dafff21; }
+.mcx-choose .mcx-list label:hover { background: #95c7ff28; }
+.mcx-choose .mcx-list small { display: block; opacity: .7; }

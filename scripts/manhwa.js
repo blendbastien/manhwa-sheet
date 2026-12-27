@@ -131,7 +131,7 @@ Hooks.once("init", () => {
 
 function rerenderAll() { for (const app of foundry.applications.instances.values()) if (app.actor || app.item) app.render(); }
 /* 1.79 : une feuille de style ajoutée par une mise à jour n'est lue par Foundry qu'au redémarrage du monde ; en attendant, on la charge nous-mêmes */
-function lateStyles() { try { const have = [...(game.system.styles ?? [])].map(s => String(s?.src ?? s)); for (const f of ["multivers.css"]) { if (have.some(s => s.split("?")[0].endsWith(`/${f}`)) || document.getElementById(`ms-late-${f}`)) continue;
+function lateStyles() { try { const have = [...(game.system.styles ?? [])].map(s => String(s?.src ?? s)); for (const f of ["multivers.css", "class-worlds.css"]) { if (have.some(s => s.split("?")[0].endsWith(`/${f}`)) || document.getElementById(`ms-late-${f}`)) continue;
   const st = document.createElement("style"); st.id = `ms-late-${f}`; st.textContent = `@import url("${new URL(`../styles/${f}`, import.meta.url).href}") layer(system);`; document.head.append(st); } } catch (e) { console.warn(SYS, e); } }
 Hooks.once("setup", lateStyles);
 Hooks.once("ready", async () => { applyTheme(); await migrateConfig(); Hooks.callAll("manhwaSheetReady", api); });

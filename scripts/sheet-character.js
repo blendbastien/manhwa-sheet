@@ -42,12 +42,8 @@ import { onlyChanged, deferRender, snapFlash, historyOf } from "./sheetguard.js"
 import { ChapterEditor } from "./bookeditor.js";
 import { tx } from "./tx.js";
 
-/* 1.58 : accès rapide — mode et repli choisis par chaque joueur (ce navigateur), objets récents par fiche */
-const QA_MODES = [["bar", "fa-grip-lines", "Barre compacte : les épinglés sur une ligne"], ["pills", "fa-circle-dot", "Pastilles par catégorie, tiroir au clic"], ["side", "fa-table-columns", "Colonne latérale repliable, sur tous les onglets"], ["smart", "fa-wand-magic-sparkles", "Intelligent : épinglés, récents et équipés"]];
-const qaMode = () => { try { const m = localStorage.getItem("ms-qa-mode"); return QA_MODES.some(x => x[0] === m) ? m : "bar"; } catch (e) { return "bar"; } };
+/* Une seule barre pour les favoris, avec le repli local déjà choisi par le joueur. */
 const qaFolded = () => { try { return localStorage.getItem("ms-qa-fold") === "1"; } catch (e) { return false; } };
-const qaRecent = a => { try { return JSON.parse(localStorage.getItem(`ms-qa-recent.${a.uuid}`) || "[]"); } catch (e) { return []; } };
-const qaTouch = (a, id) => { try { localStorage.setItem(`ms-qa-recent.${a.uuid}`, JSON.stringify([id, ...qaRecent(a).filter(x => x !== id)].slice(0, 8))); } catch (e) { /* rien */ } };
 /* 1.58 : Background — drapeau « book » { ch: { id: { title, html, order } } } ; sans livre, l'ancien champ Identité › Personnel devient le chapitre I */
 const ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX"];
 /* 1.63 : polices et dégradés de l'éditeur du background (chaque police est chargée à part : une police absente n'empêche pas les autres) */
@@ -60,21 +56,26 @@ const BG_GRADS = [["Feu", "#ffd23d, #ff6a1f, #ff2d55"], ["Or", "#fff3b0, #ffc63d
 function bgFontLoad(f) { if (!f) return; const id = `ms-bgf-${f.replace(/\W+/g, "-")}`; if (document.getElementById(id)) return; const l = document.createElement("link"); l.id = id; l.rel = "stylesheet"; l.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(f).replace(/%20/g, "+")}&display=swap`; document.head.append(l); }
 function bgFontsIn(html) { for (const m of String(html || "").matchAll(/font-family:\s*'([^']+)'/g)) bgFontLoad(m[1]); }
 /* 1.62 : HTML du background nettoyé avant d'être enregistré (pas de script, pas d'attribut on…, pas de lien javascript:) */
-function bgClean(html) { try { const d = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html"); const root = d.body.firstElementChild;
+function bgClean(html) { const d = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html"); const root = d.body.firstElementChild;
   root.querySelectorAll("script, style, iframe, object, embed, link, meta, form, input, button, textarea, select").forEach(n => n.remove());
   root.querySelectorAll("*").forEach(n => { for (const at of [...n.attributes]) { const k = at.name.toLowerCase(); if (k.startsWith("on") || ((k === "href" || k === "src") && /^\s*javascript:/i.test(at.value)) || k === "contenteditable") n.removeAttribute(at.name); } });
   root.querySelectorAll("section.secret").forEach(s => { if (!s.id) s.id = bgSecId(); for (const at of [...s.attributes]) if (!["class", "id"].includes(at.name)) s.removeAttribute(at.name); });
-  const txt = root.textContent.replace(/\s+/g, ""); if (!txt && !root.querySelector("img, hr, section.secret")) return ""; return root.innerHTML; } catch (e) { return ""; } }
+  const txt = root.textContent.replace(/\s+/g, ""); if (!txt && !root.querySelector("img, hr, section.secret, .msw-pop, .msw-pop-h")) return ""; return root.innerHTML; }
 /* 1.65.0 : blocs « Secret » du background, au format Foundry <section class="secret" id="secret-…">.
  * Le MJ les voit (cadre rouge pointillé) et les révèle d'un clic sur l'étiquette ; les joueurs ne reçoivent qu'un repère vide et invisible,
  * et quand ils enregistrent, chaque secret est remis à sa place (ceux qu'ils auraient effacés avec leur texte sont remis à la fin). */
 function bgSecId() { return `secret-${foundry.utils.randomID()}`; }
-function bgForViewer(html) { if (game.user.isGM || !/class="[^"]*secret|data-pop-gm/.test(String(html || ""))) return html; try { const d = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html"); const root = d.body.firstElementChild;
-  root.querySelectorAll("section.secret").forEach(s => { if (s.classList.contains("revealed")) return; const ph = d.createElement("section"); ph.className = "secret ms-sec-ph"; ph.id = s.id || ""; ph.setAttribute("contenteditable", "false"); s.replaceWith(ph); });
+function bgForViewer(html) { if (game.user.isGM || !/secret|data-pop-gm/i.test(String(html || ""))) return html; try { const d = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html"); const root = d.body.firstElementChild;
+  root.querySelectorAll("section.secret").forEach((s, i) => { if (s.classList.contains("revealed")) return; const ph = d.createElement("section"); ph.className = "secret ms-sec-ph"; ph.id = s.id || `ms-legacy-secret-${i}`; ph.setAttribute("contenteditable", "false"); s.replaceWith(ph); });
   root.querySelectorAll("span.msw-pop[data-pop-gm]").forEach(sp => { for (const k of ["data-pop", "data-pop-t", "data-pop-u", "data-pop-n", "data-pop-gm"]) sp.removeAttribute(k); sp.className = "msw-pop-h"; });
   return root.innerHTML; } catch (e) { return ""; } }
-function bgMergeSecrets(html, old) { try { const P = new DOMParser(); const od = P.parseFromString(`<div>${old || ""}</div>`, "text/html").body.firstElementChild; const keep = new Map();
-  od.querySelectorAll("section.secret").forEach(s => { if (!s.classList.contains("revealed") && s.id) keep.set(s.id, s.outerHTML); });
+function bgMergeSecrets(html, old) { const P = new DOMParser(); const od = P.parseFromString(`<div>${old || ""}</div>`, "text/html").body.firstElementChild; const keep = new Map();
+  od.querySelectorAll("section.secret").forEach((s, i) => {
+    if (s.classList.contains("revealed")) return;
+    const key = s.id || `ms-legacy-secret-${i}`;
+    if (!s.id || keep.has(key)) s.id = bgSecId();
+    keep.set(keep.has(key) ? s.id : key, s.outerHTML);
+  });
   const nd = P.parseFromString(`<div>${html || ""}</div>`, "text/html"); const root = nd.body.firstElementChild;
   root.querySelectorAll("section.secret").forEach(s => { if (s.classList.contains("revealed") && !s.classList.contains("ms-sec-ph")) return; const h = keep.get(s.id); if (h) { const t = nd.createElement("template"); t.innerHTML = h; s.replaceWith(t.content); keep.delete(s.id); } else s.replaceWith(...s.childNodes); });
   for (const h of keep.values()) root.insertAdjacentHTML("beforeend", h);
@@ -83,7 +84,7 @@ function bgMergeSecrets(html, old) { try { const P = new DOMParser(); const od =
   root.querySelectorAll("span.msw-pop-h, span.msw-pop").forEach(sp => { const o = gmPop.get(sp.dataset.popId);
     if (o) { sp.className = "msw-pop"; for (const k of ["pop", "popT", "popU", "popN", "popGm"]) { if (o.dataset[k] != null) sp.dataset[k] = o.dataset[k]; } }
     else if (sp.classList.contains("msw-pop-h")) sp.replaceWith(...sp.childNodes); else delete sp.dataset.popGm; });
-  return root.innerHTML; } catch (e) { return old || ""; } }
+  return root.innerHTML; }
 /* ═══ 1.66.0 : MOTS CLIQUABLES du background — bulle au clic, texte + lien vers une fiche ═══ */
 function popMd(x) { const lines = esc(String(x || "")).split(/\r?\n/); let out = "", ul = false;
   const inl = t => t.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*(?!\s)(.+?)\*/g, "$1<i>$2</i>");
@@ -248,7 +249,7 @@ export class CharacterSheet extends ActorSheetV2 {
   static DEFAULT_OPTIONS = {
     classes: ["ms-sheet", "ms-character"], position: { width: 980, height: 760 }, window: { resizable: true, icon: "fa-solid fa-id-card" },
     form: { submitOnChange: true, closeOnSubmit: false },
-    actions: { cropPic: CharacterSheet.#cropPic, outfits: CharacterSheet.#outfits, pickClass: CharacterSheet.#pickClass, pickSub: CharacterSheet.#pickSub, statPlus: CharacterSheet.#stat, statMinus: CharacterSheet.#stat, msTab: CharacterSheet.#tab, sub: CharacterSheet.#sub, eqGroup: CharacterSheet.#eqGroup, itemCreate: CharacterSheet.#itemCreate, reassignTo: CharacterSheet.#reassignTo, itemEdit: CharacterSheet.#itemEdit, itemDelete: CharacterSheet.#itemDelete, itemEquip: CharacterSheet.#itemEquip, itemQty: CharacterSheet.#itemQty, equipTitle: CharacterSheet.#equipTitle, titles: CharacterSheet.#titles, unlockStat: CharacterSheet.#unlockStat, tabAdd: CharacterSheet.#tabAdd, gauge: CharacterSheet.#gauge, gaugeSet: CharacterSheet.#gaugeSet, rollStat: CharacterSheet.#rollStat, rollItem: CharacterSheet.#rollItem, fav: CharacterSheet.#fav, levelUp: CharacterSheet.#levelUp, reassign: CharacterSheet.#reassign, carnet: CharacterSheet.#carnet, itemAmmo: CharacterSheet.#itemAmmo, sheetDisp: CharacterSheet.#sheetDisp, sheetHist: CharacterSheet.#sheetHist, bags: CharacterSheet.#bags, titlePick: CharacterSheet.#titlePick, qaUse: CharacterSheet.#qaUse, qaMode: CharacterSheet.#qaMode, qaCat: CharacterSheet.#qaCat, qaFold: CharacterSheet.#qaFold, bkTurn: CharacterSheet.#bkTurn, bkGo: CharacterSheet.#bkGo, bkEdit: CharacterSheet.#bkEdit, bkAdd: CharacterSheet.#bkAdd, bkMove: CharacterSheet.#bkMove, bkDel: CharacterSheet.#bkDel, bkSel: CharacterSheet.#bkSel, bkSpec: CharacterSheet.#bkSpec, bkQuick: CharacterSheet.#bkQuick, bkQuickClose: CharacterSheet.#bkQuickClose, bkStyle: CharacterSheet.#bkStyle, bkAccReset: CharacterSheet.#bkAccReset }
+    actions: { cropPic: CharacterSheet.#cropPic, outfits: CharacterSheet.#outfits, pickClass: CharacterSheet.#pickClass, pickSub: CharacterSheet.#pickSub, statPlus: CharacterSheet.#stat, statMinus: CharacterSheet.#stat, msTab: CharacterSheet.#tab, sub: CharacterSheet.#sub, eqGroup: CharacterSheet.#eqGroup, itemCreate: CharacterSheet.#itemCreate, reassignTo: CharacterSheet.#reassignTo, itemEdit: CharacterSheet.#itemEdit, itemDelete: CharacterSheet.#itemDelete, itemEquip: CharacterSheet.#itemEquip, itemQty: CharacterSheet.#itemQty, equipTitle: CharacterSheet.#equipTitle, titles: CharacterSheet.#titles, unlockStat: CharacterSheet.#unlockStat, tabAdd: CharacterSheet.#tabAdd, gauge: CharacterSheet.#gauge, gaugeSet: CharacterSheet.#gaugeSet, rollStat: CharacterSheet.#rollStat, rollItem: CharacterSheet.#rollItem, fav: CharacterSheet.#fav, levelUp: CharacterSheet.#levelUp, reassign: CharacterSheet.#reassign, carnet: CharacterSheet.#carnet, itemAmmo: CharacterSheet.#itemAmmo, sheetDisp: CharacterSheet.#sheetDisp, sheetHist: CharacterSheet.#sheetHist, bags: CharacterSheet.#bags, titlePick: CharacterSheet.#titlePick, qaUse: CharacterSheet.#qaUse, qaFold: CharacterSheet.#qaFold, bkTurn: CharacterSheet.#bkTurn, bkGo: CharacterSheet.#bkGo, bkEdit: CharacterSheet.#bkEdit, bkAdd: CharacterSheet.#bkAdd, bkMove: CharacterSheet.#bkMove, bkDel: CharacterSheet.#bkDel, bkSel: CharacterSheet.#bkSel, bkSpec: CharacterSheet.#bkSpec, bkQuick: CharacterSheet.#bkQuick, bkQuickClose: CharacterSheet.#bkQuickClose, bkStyle: CharacterSheet.#bkStyle, bkAccReset: CharacterSheet.#bkAccReset }
   };
   /* 1.59 : pas de rendu pendant qu'on écrit (mise à jour venue d'ailleurs) ; seul le champ modifié est envoyé */
   render(options, _options) { if (deferRender(this, options, _options)) return this; return super.render(options, _options); }
@@ -264,12 +265,16 @@ export class CharacterSheet extends ActorSheetV2 {
   }
   setPosition(position) {
     const r = super.setPosition(position);
-    if (this.rendered && this.tab === "background" && (position?.width || position?.height)) { clearTimeout(this._bkT); this._bkT = setTimeout(() => this.#bgHead(), 60); }
     try { if (this.rendered && getConfig().window?.remember !== false && (position?.width || position?.height)) { const p = this.position; localStorage.setItem(`ms-size.${this.document.uuid}`, JSON.stringify({ width: Math.round(p.width), height: Math.round(p.height) })); } } catch (e) { /* rien */ }
     return r;
   }
   get title() { return this.actor.name; }
-  async close(o) { try { await this.#bgSave(); } catch (e) { /* rien */ } try { this._bgRO?.disconnect(); this._fitRO?.disconnect(); this._fitRO = null; } catch (e) { /* rien */ } this.bookEditing = false; this.bookQuick = null; clearTimeout(this._gpT); try { await this.#gCommit(); } catch (e) { /* rien */ } return super.close(o); }
+  async close(o) {
+    if (!await this.#bgSave()) return this;
+    clearTimeout(this._bgSc); cancelAnimationFrame(this._bgRA);
+    if (this._bgSelH) document.removeEventListener("selectionchange", this._bgSelH);
+    this._bgTurn?.cancel(); this._bgSelH = this._bgTurn = this._bgRange = null;
+    try { this._bgRO?.disconnect(); this._fitRO?.disconnect(); this._fitRO = null; } catch (e) { /* rien */ } this.bookEditing = false; this.bookQuick = null; clearTimeout(this._gpT); try { await this.#gCommit(); } catch (e) { /* rien */ } return super.close(o); }
 
   /* ───────── render ───────── */
   async _renderHTML() {
@@ -310,8 +315,8 @@ export class CharacterSheet extends ActorSheetV2 {
         <div class="ms-rows">
           <label class="ms-chip ms-lvchip pick" title="Niveau ${s.level} — ${esc(levelName(s.level))}"><i class="fa-solid fa-angles-up"></i><span>Niv</span><b class="lvv">${Number(s.level) || 0}</b></label>
           <div class="ms-chip aw anim full pick aw-${esc(aw?.anim || "none")}" style="--c:${esc(aw?.color || "#7ad7ff")}"><i class="fa-solid fa-sun"></i><span>Éveil</span><b>${esc(aw?.name || "—")}</b></div>
-          ${compact ? "" : `<div class="ms-chip sp anim full pick"><i class="fa-solid fa-star"></i><span>Constellation</span><b>${s.sponsor ? esc((() => { const id = a.getFlag(SYS, "cst"); const d = id && cstCached()?.list.find(x => x.id === id); return d && !revealed("cst", d.id) ? cstShown(d).name : s.sponsor; })()) : "<em>aucune</em>"}</b></div>`}
-          ${(cfg.origins.length || originOn()) && !compact ? `<div class="ms-chip or full"><i class="fa-solid fa-earth-asia"></i><span>Origine</span>${originButton({ value: s.origin, uuid: a.uuid, path: "system.origin", disabled: !!dis("origin") })}</div>` : ""}
+          ${compact ? "" : `<div class="ms-chip sp anim full pick" role="button" tabindex="0" aria-haspopup="dialog"><i class="fa-solid fa-star"></i><span>Constellation</span><b>${s.sponsor ? esc((() => { const id = a.getFlag(SYS, "cst"); const d = id && cstCached()?.list.find(x => x.id === id); return d && !revealed("cst", d.id) ? cstShown(d).name : s.sponsor; })()) : "<em>aucune</em>"}</b></div>`}
+          ${(s.origin || cfg.origins.length || originOn() || cfg.sheetChoices?.origin?.mode === "list" && cfg.sheetChoices.origin.ids?.some(x => String(x).startsWith("@"))) && !compact ? `<div class="ms-chip or full"><i class="fa-solid fa-earth-asia"></i><span>Origine</span>${originButton({ value: s.origin, uuid: a.uuid, path: "system.origin", disabled: !!dis("origin") })}</div>` : ""}
           ${cfg.classesOn !== false && !compact ? classChips(a, game.user.isGM || a.isOwner) : ""}
           ${resources}
           <div class="ms-tbs"><div class="ms-chip ti anim${titles.length > 1 ? " many" : ""}" ${editable ? 'data-action="titlePick" title="Choisir les titres équipés"' : titles.length > 1 ? 'data-action="titles" title="Voir les titres équipés"' : `title="Équiper un titre : onglet Titres, bouton couronne sur la ligne du titre. Plusieurs titres en même temps : Paramètres du système › Configuration › page Fiche › « Titres équipables en même temps » (actuellement ${Number(cfg.equipment.titles) || 1}). Créer un titre : onglet Titres, bouton +."`}><i class="fa-solid fa-crown"></i><span>Titre${titles.length > 1 ? "s" : ""}</span><b>${title ? `<span class="mq"><span class="mq-in">${esc(title.name)}</span></span>` : "<em>aucun titre équipé</em>"}</b>${moreChip(titles.slice(1).filter(Boolean).map(t => ({ n: t.name, img: t.img, c: rankOf(cfg, t.system.rank)?.color, s: rankOf(cfg, t.system.rank)?.name ? `Rang ${rankOf(cfg, t.system.rank).name}` : "" })), "Autres titres équipés")}</div>
@@ -319,30 +324,52 @@ export class CharacterSheet extends ActorSheetV2 {
           ${cfg.equipment.enabled && cfg.equipment.slotsInHeader !== false ? `<div class="ms-chip slots${maxSlots && used > maxSlots ? " over" : ""}" title="Places occupées par l'équipement${bagSlots ? ` (sacs : +${bagSlots})` : ""}"><i class="fa-solid fa-boxes-stacked"></i><span>Places</span><b><u>${fmtSlots(used)}</u> / ${maxSlots ? fmtSlots(maxSlots) : "∞"}</b><i class="bar" style="--p:${maxSlots ? Math.min(100, used / maxSlots * 100) : 0}%"></i></div>` : ""}</div>
         </div>${gauges}${xp}
       </div></header>`;
-    /* tabs */
-    const owned = r => a.items.some(i => rootOf(cfg, i.system.category)?.id === r.id);
-    const roots = cfg.showEmptyTabs ? cfg.items : cfg.items.filter(r => owned(r) || r.id === this.tab || this.shownRoots?.has(r.id));
-    const hidden = cfg.items.filter(r => !roots.includes(r));
-    const tabs = [...(show("background") ? [["background", "Background", "fa-book-open", "var(--ms-warm, #ffd070)"]] : []), ...(show("stats") ? [["stats", "Statistiques", "fa-chart-simple", "var(--ms-acc)"]] : []), ...(show("identity") ? [["identity", "Identité", "fa-id-card", "var(--ms-acc2)"]] : []), ...(show("items") ? roots.map(r => [r.id, r.name, r.icon, r.color || "var(--ms-acc)"]) : []), ...(npc && gm ? [["gmnotes", "Notes MJ", "fa-user-secret", "var(--ms-warm)"]] : [])];
-    if (!tabs.some(t => t[0] === this.tab) && this.tab !== "equipped") this.tab = tabs[0]?.[0] || "stats";
-    const addTab = hidden.length && editable ? `<a data-action="tabAdd" class="ms-tab-add" title="Ouvrir un onglet de catégorie (${hidden.map(r => r.name).join(", ")})"><i class="fa-solid fa-plus"></i></a>` : "";
-    const eqTab = cfg.equipment.enabled && show("equipped") ? `<a data-action="msTab" data-tab="equipped" class="ms-tab-eq ${this.tab === "equipped" ? "on" : ""}"><i class="fa-solid fa-user-shield"></i>Équipé<b>${a.items.filter(i => i.system.equipped).length}</b></a>` : "";
-    const rootCount = id => a.items.filter(i => rootOf(cfg, i.system.category)?.id === id).length;
-    const tabA = t => { const n = cfg.items.some(r => r.id === t[0]) ? rootCount(t[0]) : 0; return `<a data-action="msTab" data-tab="${t[0]}" class="${this.tab === t[0] ? "on" : ""}" style="--tc:${t[3]}"><i class="fa-solid ${t[2]}"></i>${esc(t[1])}${n ? `<b class="ms-tcnt" title="${n} objet${n > 1 ? "s" : ""}">${n}</b>` : ""}</a>`; };
-    const firstK = (["stats", "background"].includes(disp.firstTab) ? disp.firstTab : firstTabDefault()) === "stats" ? ["stats", "background", "identity"] : ["background", "stats", "identity"]; /* 1.58.3 : œil › Onglets › onglet en premier */
-    const first = firstK.map(k => tabs.find(t => t[0] === k)).filter(Boolean), rest = tabs.filter(t => !firstK.includes(t[0]));
-    if (!this._tabInit) { this._tabInit = true; if (first[0] && this.tab === "stats") this.tab = first[0][0]; }
-    const cnt = t => { let n = 0; const w = l => { for (const x of l || []) { if (x.folder) w(x.children); else n++; } }; w(t); return n; }; const nf = cnt(s.carnet?.friends) + cnt(s.carnet?.places) + cnt(s.carnet?.notes);
-    const carnet = "";
-    /* 1.72 : ordre des onglets choisi dans les Paramètres de la fiche (sinon : l'ordre habituel, avec son séparateur) */
-    let nav; const firstDraw = !this._tabInit2; this._tabInit2 = true;   /* l'onglet d'ouverture ne se choisit qu'au premier affichage (pas quand on change l'ordre fiche ouverte) */
-    if (look.tabs.length) { const all = [...first.map(t => [t[0], tabA(t)]), ...(eqTab ? [["equipped", eqTab]] : []), ...rest.map(t => [t[0], tabA(t)])]; const rank = k => { const i = look.tabs.indexOf(k); return i < 0 ? 1e6 : i; };
-      const sorted = all.map((x, i) => [x, rank(x[0]), i]).sort((x, y) => x[1] - y[1] || x[2] - y[2]).map(x => x[0]);
-      if (firstDraw) { const f = sorted[0]?.[0]; if (f && f !== "equipped" && this.tab !== f) { this.tab = f; return this._renderHTML(...arguments); } }
-      nav = `<nav class="ms-tabs">${sorted.map(x => x[1]).join("")}${addTab}${carnet}</nav>`; }
-    else nav = `<nav class="ms-tabs">${first.map(tabA).join("")}${eqTab}<span class="ms-tabsep"></span>${rest.map(tabA).join("")}${addTab}${carnet}</nav>`;
+    /* Un seul parcours de l’inventaire pour la visibilité, les compteurs et les objets à reclasser. */
+    const counts = new Map(), orphans = [];
+    let equippedCount = 0;
+    for (const item of a.items) {
+      const root = rootOf(cfg, item.system.category);
+      if (root) counts.set(root.id, (counts.get(root.id) || 0) + 1);
+      else orphans.push(item);
+      if (item.system.equipped) equippedCount++;
+    }
+    const first = ["stats", "background"].includes(disp.firstTab) ? disp.firstTab : firstTabDefault();
+    const tabs = [], hidden = [];
+    const add = (id, name, icon, color, count = 0) => {
+      tabs.push({ id, name, icon, color, count });
+    };
+    for (const k of first === "stats" ? ["stats", "background"] : ["background", "stats"]) {
+      if (!show(k) || (k === "stats" && !cfg.stats.length)) continue;
+      if (k === "stats") add(k, "Statistiques", "fa-chart-simple", "var(--ms-acc)");
+      else add(k, "Background", "fa-book-open", "var(--ms-warm, #ffd070)");
+    }
+    if (show("identity")) add("identity", "Identité", "fa-id-card", "var(--ms-acc2)");
+    if (cfg.equipment.enabled && show("equipped")) add("equipped", "Équipé", "fa-user-shield", "var(--ms-ok2)", equippedCount);
+    if (show("items")) for (const r of cfg.items) {
+      if (cfg.showEmptyTabs || counts.has(r.id) || r.id === this.tab || this.shownRoots?.has(r.id)) {
+        add(r.id, r.name, r.icon, r.color || "var(--ms-acc)", counts.get(r.id));
+      } else hidden.push(r.name);
+    }
+    if (npc && gm) add("gmnotes", "Notes MJ", "fa-user-secret", "var(--ms-warm)");
+
+    /* Choisir après le filtrage ET le tri. Un onglet masqué ne peut jamais rester actif. */
+    if (look.tabs.length) {
+      const order = new Map(look.tabs.map((id, i) => [id, i]));
+      tabs.sort((x, y) => (order.get(x.id) ?? order.size) - (order.get(y.id) ?? order.size));
+    }
+    if ((!this._tabInit && this.tab === "stats") || !tabs.some(t => t.id === this.tab)) {
+      this.tab = tabs[0]?.id || "";
+    }
+    this._tabInit = true;
+    const addTab = hidden.length && editable ? `<a data-action="tabAdd" class="ms-tab-add" title="Ouvrir un onglet de catégorie (${esc(hidden.join(", "))})"><i class="fa-solid fa-plus"></i></a>` : "";
+    const links = tabs.map(({ id, name, icon, color, count }) => {
+      const eq = id === "equipped", active = this.tab === id;
+      const badge = eq ? `<b>${count}</b>` : count ? `<b class="ms-tcnt" title="${count} objet${count > 1 ? "s" : ""}">${count}</b>` : "";
+      return `<a data-action="msTab" data-tab="${esc(id)}" class="${eq ? "ms-tab-eq " : ""}${active ? "on" : ""}"${active ? ' aria-current="page"' : ""} tabindex="0" role="button" style="--tc:${esc(color)}"><i class="fa-solid ${esc(icon)}"></i>${esc(name)}${badge}</a>`;
+    }).join("");
+    const nav = links || addTab ? `<nav class="ms-tabs" aria-label="Onglets du personnage">${links}${addTab}</nav>` : "";
     /* items whose category no longer exists in the tree are never lost : they are listed here until reassigned */
-    const all = flattenTree(cfg.items); const orphans = a.items.filter(i => !all.some(n => n.id === i.system.category));
+    const all = orphans.length ? flattenTree(cfg.items) : [];
     const orphanBox = orphans.length ? `<div class="ms-orphans"><div class="ttl"><i class="fa-solid fa-triangle-exclamation"></i> ${orphans.length} objet${orphans.length > 1 ? "s" : ""} pointe${orphans.length > 1 ? "nt" : ""} vers une catégorie retirée de la configuration — rien n'a été supprimé, choisis une nouvelle catégorie pour chacun.</div>${orphans.map(i => `<div class="row" data-item="${i.id}"><img src="${esc(i.img)}"><b>${esc(i.name)}</b><small>était : <code>${esc(i.system.category || "—")}</code></small><a data-action="itemEdit" class="ms-btn small"><i class="fa-solid fa-pen"></i> Ouvrir</a>${editable && guessCat(i.system.category, all) ? `<a data-action="reassignTo" data-cat="${esc(guessCat(i.system.category, all).id)}" class="ms-btn small ok"><i class="fa-solid fa-wand-magic-sparkles"></i> Ranger dans « ${esc(guessCat(i.system.category, all).name)} »</a>` : ""}${editable ? `<a data-action="reassign" class="ms-btn small"><i class="fa-solid fa-sitemap"></i> Choisir une catégorie</a>` : ""}</div>`).join("")}</div>` : "";
     let body = "";
     if (this.tab === "stats") body = this.#statsHTML(cfg, s, gm, editable, payRes);
@@ -350,29 +377,63 @@ export class CharacterSheet extends ActorSheetV2 {
     else if (this.tab === "background") body = this.#bgHTML(editable);
     else if (this.tab === "equipped") body = this.#equippedHTML(cfg, editable);
     else if (this.tab === "gmnotes") body = gm ? `<div class="ms-band" style="--tc:var(--ms-warm)"><i class="fa-solid fa-user-secret"></i><span class="t">Notes MJ</span></div><div class="ms-card">${richEditor("system.gmNotes", s.gmNotes, editable)}</div>` : "";
-    else body = this.#itemsHTML(cfg, this.tab, editable);
+    else body = this.tab ? this.#itemsHTML(cfg, this.tab, editable) : `<div class="ms-empty">Aucun onglet visible.</div>`;
     const hs = cfg.headerSizes || {}, win = cfg.window || {}; const px = (v, d) => `${Math.max(16, Number(v) || d)}px`;
     const vars = `--rk:${esc(rk?.color || "#38a8ff")};--rk0:${esc(rk?.color || "#38a8ff")};--isz:${Number(cfg.itemIconSize) || 40}px;--hs-res:${px(hs.res, 38)};--hs-ti:${px(hs.title, 34)};--hs-bg:${px(hs.bag, 34)};--hs-aw:${px(hs.awakening, 32)};--hs-f:${(Number(hs.font) || 100) / 100};--ms-zoom:${Math.min(1.6, Math.max(0.6, (Number(win.zoom) || 100) / 100))};--pw:${Math.min(320, Math.max(80, Number(win.portrait) || 150))}px`;
     /* palier de rang (0 = bas de l'échelle … 4 = sommet) et palier de niveau (tous les 10 niveaux, 0 … 6) : la fiche change d'habit avec eux */
     const ri = Math.max(0, cfg.ranks.findIndex(r => r.key === s.rank)); const rTier = cfg.ranks.length > 1 ? Math.round(ri / (cfg.ranks.length - 1) * 4) : 0;
     const lTier = Math.min(6, Math.floor((Number(s.level) || 0) / 10));
     const rPow = rankPower(cfg, s.rank);
-    const qa = show("qa") && featureOn(cfg, "favorites") && this.tab !== "background" ? this.#qaHTML(cfg) : { top: "", side: "" };
+    const qa = show("qa") && featureOn(cfg, "favorites") && this.tab !== "background" ? this.#qaHTML(cfg) : "";
     const hideCls = ["lv", "aw", "sp", "or", "cl", "res", "ti", "bag", "slots", "menu"].filter(k => !show(k)).map(k => ` hide-${k}`).join("") + (["lv", "aw", "sp", "or", "cl", "res", "ti", "bag", "slots"].some(k => !show(k)) || cfg.resources.some(r => r.inHeader && !show(`r:${r.key}`)) ? " packed" : "");   /* 1.71 : en-tête recomposé dès que l'œil masque une case */
-    return `<div class="ms-wrap${hideCls}${this.tab === "background" ? " bgm" : ""} portrait-${["rect", "square"].includes(look.shape) ? look.shape : (cfg.portraitShape || "rect")}${look.nameFont ? " nf" : ""}${look.tabFont ? " tf" : ""}${look.bg ? " bgimg" : ""}${cfg.rankTintsSheet !== false ? " rank-tint" : ""}${npc ? " npc" : ""} rk-t${rTier} lv-t${lTier} rk-pow${rPow} sz-${esc(cfg.uiSize || "m")}" data-rank="${esc(s.rank)}" style="${vars}${PORTRAIT_SIZES[look.pw] ? `;--pw:${PORTRAIT_SIZES[look.pw][1]}px` : ""}${look.nameFont ? `;--ms-name-font:${sheetFontCss(look.nameFont)}` : ""}${look.tabFont ? `;--ms-tab-font:${sheetFontCss(look.tabFont)}` : ""}${look.bg ? `;--ms-bgimg:url('${String(look.bg).replace(/['\\()]/g, encodeURIComponent)}');--ms-bgdim:${Math.max(0, Math.min(95, look.bgDim || 55)) / 100}` : ""}">${header}${nav}${qa.top}<div class="ms-mid${qa.side ? " qa-side-on" : ""}"><section class="ms-body">${orphanBox}${body}</section>${qa.side}</div></div>`;
+    return `<div class="ms-wrap${hideCls}${this.tab === "background" ? " bgm" : ""} portrait-${["rect", "square"].includes(look.shape) ? look.shape : (cfg.portraitShape || "rect")}${look.nameFont ? " nf" : ""}${look.tabFont ? " tf" : ""}${look.bg ? " bgimg" : ""}${cfg.rankTintsSheet !== false ? " rank-tint" : ""}${npc ? " npc" : ""} rk-t${rTier} lv-t${lTier} rk-pow${rPow} sz-${esc(cfg.uiSize || "m")}" data-rank="${esc(s.rank)}" style="${vars}${PORTRAIT_SIZES[look.pw] ? `;--pw:${PORTRAIT_SIZES[look.pw][1]}px` : ""}${look.nameFont ? `;--ms-name-font:${sheetFontCss(look.nameFont)}` : ""}${look.tabFont ? `;--ms-tab-font:${sheetFontCss(look.tabFont)}` : ""}${look.bg ? `;--ms-bgimg:url('${String(look.bg).replace(/['\\()]/g, encodeURIComponent)}');--ms-bgdim:${Math.max(0, Math.min(95, look.bgDim || 55)) / 100}` : ""}">${header}${nav}${qa}<div class="ms-mid"><section class="ms-body">${orphanBox}${body}</section></div></div>`;
   }
   _replaceHTML(result, content) {
     /* 1.53 : on garde la position de défilement de chaque zone (boutons + / − des quantités, cases…) */
     const keep = []; const pathOf = e => { const p = []; while (e && e !== content) { p.unshift(Array.prototype.indexOf.call(e.parentElement.children, e)); e = e.parentElement; } return p; };
-    for (const e of content.querySelectorAll("*")) if (e.scrollTop > 0 || e.scrollLeft > 0) keep.push([pathOf(e), e.scrollTop, e.scrollLeft]);
+    // Au changement de page, ne pas appliquer le défilement d'un ancien tableau
+    // ou du livre à un autre élément situé au même indice dans le nouvel onglet.
+    const areas = this._tabJump ? ".ms-wrap, .ms-wrap > .ms-tabs, .qa-row" : "*";
+    for (const e of content.querySelectorAll(areas)) if (e.scrollTop > 0 || e.scrollLeft > 0) keep.push([pathOf(e), e.scrollTop, e.scrollLeft]);
     const top0 = content.scrollTop;
+    this._bgTurn?.cancel(); this._bgTurn = this._bgRange = null;
     keepPics(content, result);   /* 1.67 : le portrait reste affiché (pas rechargé) */
+    /* Un rafraîchissement (réglages, jet, mise à jour distante) peut tomber entre
+       deux frappes ou en pleine sauvegarde. Garder le vrai texte en cours. */
+    if (this._bgDraft) {
+      const flow = content.querySelector("[data-bgflow][contenteditable]");
+      if (flow) {
+        flow.replaceWith(this._bgDraft);
+        const st = content.querySelector("[data-bgst]");
+        if (st) { st.classList.add("dirty"); st.textContent = this._bgSaving ? "Enregistrement…" : "Non enregistré"; }
+      }
+    }
     for (const [p, t, l] of keep) { let e = content; for (const i of p) { e = e?.children?.[i]; if (!e) break; } if (e) { e.scrollTop = t; e.scrollLeft = l; } }
     if (top0) content.scrollTop = top0;
-    /* 1.72.1 : en changeant d'onglet depuis le bas d'une liste, le nouvel onglet commence à son début (les onglets restent collés en haut) ;
-       l'onglet Background ne défile pas : sans ça l'en-tête gardait un grand vide et les onglets passaient sur le nom */
-    { const w = content.querySelector(".ms-wrap"); if (w) { if (w.classList.contains("bgm")) w.scrollTop = 0; else if (this._tabJump) { const h = w.querySelector(":scope > .ms-head"); const lim = h ? h.offsetTop + h.offsetHeight : 0; if (w.scrollTop > lim) w.scrollTop = lim; } } this._tabJump = false; }
     setSheetTheme(this.element, this.actor);
+    const wrap = content.querySelector(".ms-wrap");
+    const nav = wrap?.querySelector(":scope > .ms-tabs");
+    if (wrap?.classList.contains("bgm")) {
+      if (this._tabJump) wrap.scrollTop = 0;
+    } else if (wrap && this._tabJump && nav) {
+      // Si l’en-tête déplié remplit la fenêtre, garder le nouvel onglet et
+      // le début de son contenu visibles. Le portrait reste accessible au-dessus.
+      const head = wrap.querySelector(":scope > .ms-head");
+      const limit = head ? head.offsetTop + head.offsetHeight : 0;
+      if (wrap.scrollTop > limit || limit + nav.offsetHeight - wrap.scrollTop > wrap.clientHeight * .74) wrap.scrollTop = limit;
+    }
+    this._tabJump = false;
+    if (nav && (nav.scrollWidth > nav.clientWidth || nav.scrollHeight > nav.clientHeight)) {
+      const current = nav.querySelector(".on");
+      if (current) {
+        const box = nav.getBoundingClientRect(), link = current.getBoundingClientRect();
+        const scale = box.width / nav.offsetWidth || 1;
+        if (link.top < box.top) nav.scrollTop -= (box.top - link.top) / scale + 4;
+        else if (link.bottom > box.bottom) nav.scrollTop += (link.bottom - box.bottom) / scale + 4;
+        if (link.left < box.left) nav.scrollLeft -= (box.left - link.left) / scale + 8;
+        else if (link.right > box.right) nav.scrollLeft += (link.right - box.right) / scale + 8;
+      }
+    }
     /* 1.58 : livre (flèches du clavier), accès rapide (clic droit = ouvrir, molette = défiler la ligne) */
     if (!this.element.dataset.bkb) { this.element.dataset.bkb = "1";
       /* 1.58.8 : la disquette de l'éditeur rapide enregistre ET ramène au livre (un seul clic) */
@@ -382,15 +443,33 @@ export class CharacterSheet extends ActorSheetV2 {
       this.element.addEventListener("change", ev => { const c = ev.target.closest?.("[data-bkset]"); if (!c) return; ev.stopPropagation(); if (c.closest(".bk-ecur")?.querySelector("prose-mirror")) { if (c.type === "radio") c.closest(".bk-icons")?.querySelectorAll("input").forEach(x => { x.checked = x === c; x.parentElement.classList.toggle("on", x === c); }); (this._bkPend ||= {})[c.dataset.bkset] = c.value; return; } this.actor.update({ [c.dataset.bkset]: c.value }); }, true);
       this.element.addEventListener("keydown", ev => { if (!ev.target.closest?.(".bk[tabindex]") || ev.target.closest("input, textarea, select, [contenteditable], prose-mirror") || !this._bk) return;
         const m = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[ev.key]; if (m) { ev.preventDefault(); this.#bookTurn((this.bookPg || 0) + m); } else if (ev.key === "Home") { ev.preventDefault(); this.#bookTurn(0); } else if (ev.key === "End") { ev.preventDefault(); this.#bookTurn(this._bk.spreads - 1); } });
-      this.element.addEventListener("contextmenu", ev => { const q = ev.target.closest?.(".qa-i"); if (!q) return; ev.preventDefault(); ev.stopPropagation(); const it = this.actor.items.get(q.dataset.item); if (it) { qaTouch(this.actor, it.id); it.sheet.render(true); } });
-      this.element.addEventListener("wheel", ev => { const r = ev.target.closest?.(".qa-bar .qa-row, .qa-smart .qa-row, .qa-pills .qa-row, .qa-drawer"); if (r && Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && r.scrollWidth > r.clientWidth + 2) { r.scrollLeft += ev.deltaY; ev.preventDefault(); } }, { passive: false }); }
+      this.element.addEventListener("contextmenu", ev => {
+        const q = ev.target.closest?.(".qa-i");
+        if (!q) return;
+        ev.preventDefault(); ev.stopPropagation();
+        this.actor.items.get(q.dataset.item)?.sheet.render(true);
+      });
+      this.element.addEventListener("keydown", ev => {
+        const btn = ev.target.closest?.(".ms-tabs [data-tab], .ms-qa [data-action]");
+        if (!btn || ev.repeat || !["Enter", " "].includes(ev.key)) return;
+        ev.preventDefault();
+        btn.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: ev.shiftKey }));
+      });
+      this.element.addEventListener("wheel", ev => {
+        const row = ev.target.closest?.(".qa-row, .ms-wrap > .ms-tabs");
+        if (!row || ev.ctrlKey || Math.abs(ev.deltaY) <= Math.abs(ev.deltaX) || row.scrollWidth <= row.clientWidth + 2) return;
+        const before = row.scrollLeft;
+        row.scrollLeft += ev.deltaY * (ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? row.clientWidth : 1);
+        if (before !== row.scrollLeft) ev.preventDefault();
+      }, { passive: false });
+    }
     this.#bgBind();
     if (!this.element.dataset.relb) { this.element.dataset.relb = "1"; this.element.addEventListener("change", ev => relInput(ev, this.actor), true); }
     /* 1.46 : nom de sac trop long → il défile au survol */
     if (!this.element.dataset.mqb) { this.element.dataset.mqb = "1"; this.element.addEventListener("mouseover", ev => { const m = ev.target.closest?.(".mq"); if (!m || m.dataset.mqOn) return; const inn = m.firstElementChild; const d = inn.scrollWidth - m.clientWidth; if (d <= 2) return; m.dataset.mqOn = "1"; m.style.setProperty("--mq-d", `-${d + 6}px`); m.style.setProperty("--mq-t", `${Math.max(2, (d + 6) / 40)}s`); m.classList.add("go"); m.addEventListener("mouseleave", () => { m.classList.remove("go"); delete m.dataset.mqOn; }, { once: true }); }); }
     /* 1.46 : rang, éveil, niveau et constellation s'ouvrent dans le wiki (au lieu de la liste déroulante / du champ) */
-    if (!this.element.dataset.wkb) { this.element.dataset.wkb = "1"; const zone = t => t.closest?.(".ms-head .ms-rankbox, .ms-head .ms-chip.aw, .ms-head .ms-lvchip, .ms-head .ms-chip.sp");
-      const kindOf = z => z.classList.contains("ms-rankbox") ? "rk" : z.classList.contains("aw") ? "aw" : z.classList.contains("ms-lvchip") ? "lv" : "cst";
+    if (!this.element.dataset.wkb) { this.element.dataset.wkb = "1"; const zone = t => t.closest?.(".ms-head .ms-rankbox, .ms-head .ms-chip.aw, .ms-head .ms-lvchip, .ms-head .ms-chip.sp, .ms-head .ms-chip.or");
+      const kindOf = z => z.classList.contains("ms-rankbox") ? "rk" : z.classList.contains("aw") ? "aw" : z.classList.contains("ms-lvchip") ? "lv" : z.classList.contains("or") ? "origin" : "cst";
       this.element.addEventListener("mousedown", ev => { if (ev.button === 0 && zone(ev.target)) ev.preventDefault(); }, true);
       this.element.addEventListener("click", ev => { const z = zone(ev.target); if (!z) return; ev.preventDefault(); ev.stopPropagation(); wikiPop(this.actor, z, kindOf(z)); }, true);
       this.element.addEventListener("keydown", ev => { const z = zone(ev.target); if (!z || !["Enter", " ", "ArrowDown", "ArrowUp"].includes(ev.key)) return; ev.preventDefault(); wikiPop(this.actor, z, kindOf(z)); }, true); }
@@ -479,8 +558,6 @@ export class CharacterSheet extends ActorSheetV2 {
     const sortOpts = [["name", "Nom"], ["rank", "Rang"], ["rarity", "Rareté"], ["value", "Valeur"], ...(fields.includes("level") ? [["level", "Niveau"]] : [])];
     const tools = `<div class="ms-tools"><label class="ms-search"><i class="fa-solid fa-magnifying-glass"></i><input type="text" data-search="${root.id}" value="${esc(this.search[root.id] || "")}" placeholder="Rechercher…"></label><label class="ms-sort"><span>Trier</span><select data-sort="${root.id}">${sortOpts.map(o => `<option value="${o[0]}"${o[0] === sortBy ? " selected" : ""}>${o[1]}</option>`).join("")}</select></label><span class="ms-count">${shown.length} / ${items.length}</span></div>`;
     const band = `<div class="ms-band" style="--tc:${esc(root.color || "var(--ms-acc)")}"><i class="fa-solid ${esc(root.icon)}"></i><span class="t">${esc(root.name)}</span><span class="n">${items.length}</span></div>`;
-    const favList = favs ? items.filter(i => favIds.includes(i.id)) : [];
-    const favStrip = favList.length ? `<div class="ms-favs" style="--tc:${esc(root.color || "var(--ms-acc)")}"><span class="lb"><i class="fa-solid fa-star"></i> Accès rapide</span>${favList.map(i => { const r = rankOf(cfg, i.system.rank); return `<div class="ms-favchip" data-item="${i.id}" style="--rc:${esc(r?.color || "#fff")}"><img src="${esc(i.img)}" data-action="itemEdit"><a data-action="itemEdit" class="nm"><b>${esc(i.name)}</b><small>${esc(r?.name || "")}${i.system.quantity > 1 ? ` · ×${i.system.quantity}` : ""}</small></a>${dice && i.system.formula ? `<a data-action="rollItem" class="rl" title="Lancer"><i class="fa-solid fa-dice"></i></a>` : ""}${cfg.equipment.enabled && canEquip(cfg, i.system.category) ? `<a data-action="itemEquip" class="eq${i.system.equipped ? " on" : ""}" title="Équiper / déséquiper"><i class="fa-solid fa-user-shield"></i></a>` : ""}<a data-action="fav" class="fv on" title="Retirer"><i class="fa-solid fa-xmark"></i></a></div>`; }).join("")}</div>` : "";
     return `${band}${subs}${tools}<div class="ms-card ms-table" style="--tc:${esc(root.color || "var(--ms-acc)")}"><table><thead><tr><th class="c-name">Nom</th>${cols}<th class="c-act"></th></tr></thead><tbody>${rows || `<tr><td colspan="${fields.length + 2}" class="ms-empty">Rien ici pour l'instant.</td></tr>`}</tbody></table>${editable ? creates : ""}</div>`;
   }
   #equippedHTML(cfg, editable) {
@@ -497,47 +574,35 @@ export class CharacterSheet extends ActorSheetV2 {
     return `<div class="ms-eqbar"><span class="big"><i class="fa-solid fa-user-shield"></i> Sur soi</span><span class="slots"><b>${fmtSlots(used)}</b> / ${max ? fmtSlots(max) : "∞"} places <small>(${all.length} objet${all.length > 1 ? "s" : ""})</small>${eqB.length ? ` · ${eqB.length > 1 ? "sacs" : "sac"} ${eqB.map(b => `<b>${esc(b.name)}</b>${b.system.slots ? ` +${b.system.slots}` : ""}`).join(", ")}` : ""}</span></div>${filters}${all.length ? body : `<div class="ms-card"><div class="ms-empty">Rien d'équipé pour l'instant. Utilise le bouclier à côté d'un objet de l'inventaire : il y reste et apparaît aussi ici.</div></div>`}`;
   }
 
-  /* ───────── 1.58 : ACCÈS RAPIDE (toutes catégories) — A barre, B pastilles + tiroir, C colonne latérale, E intelligent ───────── */
-  /* 1.58.3 : repliable dans tous les modes (une fine barre « Accès rapide · N » à déplier) */
-  #qaHTML(cfg) { const r = this.#qaBuild(cfg); if (qaMode() === "side" || !r.top) return r;
-    const n = (r.top.match(/class="qa-i"/g) || []).length;
-    if (qaFolded()) return { top: `<div class="ms-qa qa-folded"><a class="qa-lb" data-action="qaFold" data-tooltip="Déplier l'accès rapide"><i class="fa-solid fa-bolt"></i><b>Accès rapide</b>${n ? `<em>${n}</em>` : ""}</a><a class="qa-foldbtn" data-action="qaFold" data-tooltip="Déplier"><i class="fa-solid fa-chevron-down"></i></a></div>`, side: "" };
-    return { top: r.top.replace('<span class="qa-modes">', '<a class="qa-foldbtn" data-action="qaFold" data-tooltip="Replier l\'accès rapide"><i class="fa-solid fa-chevron-up"></i></a><span class="qa-modes">'), side: "" }; }
-  #qaBuild(cfg) {
-    const a = this.actor; const mode = qaMode(); const favIds = a.system.favorites || [];
-    const fav = favIds.map(id => a.items.get(id)).filter(Boolean);
+  /* Une rangée épinglée, commune à toutes les catégories. Les références manquantes
+   * restent dans la fiche pour qu’un objet restauré retrouve sa place. */
+  #qaHTML(cfg) {
+    const a = this.actor, folded = qaFolded();
+    const fav = [...new Set(a.system.favorites || [])].map(id => a.items.get(id)).filter(Boolean);
+    const label = `<a class="qa-lb" data-action="qaFold" role="button" tabindex="0" aria-expanded="${!folded}" data-tooltip="${folded ? "Déplier" : "Replier"} l’accès rapide"><i class="fa-solid fa-bolt"></i><b>Accès rapide</b><em>${fav.length}</em><i class="fa-solid fa-chevron-${folded ? "down" : "up"}"></i></a>`;
+    if (folded) return `<div class="ms-qa qa-bar qa-folded">${label}</div>`;
+    if (!fav.length) return `<div class="ms-qa qa-bar qa-empty">${label}<span class="qa-hint">Épingle un objet avec son étoile.</span></div>`;
     const icon = i => { const r = rankOf(cfg, i.system.rank); const root = rootOf(cfg, i.system.category); const rar = cfg.rarities.find(x => x.key === i.system.rarity); const q = Number(i.system.quantity) || 0;
       const d = String(i.system.description || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-      const tip = `<div class="ms-qatip" style="--rc:${esc(r?.color || "#9fb0d4")}"><b>${esc(i.name)}</b><small>${esc(pathOf(cfg, i.system.category).map(n => n.name).join(" › "))}</small><span>${r ? `Rang <em style="color:${esc(r.color)}">${esc(r.name)}</em>` : ""}${rar ? ` · <em style="color:${esc(rar.color)}">${esc(rar.name)}</em>` : ""}${q > 1 ? ` · ×${q}` : ""}${i.system.equipped ? " · équipé" : ""}</span>${d ? `<p>${esc(d.length > 170 ? `${d.slice(0, 170)}…` : d)}</p>` : ""}<i>${featureOn(cfg, "dice") && i.system.formula ? `Clic : lancer ${esc(i.system.formula)}` : "Clic : ouvrir"} · clic droit : ouvrir${favIds.includes(i.id) ? " · Maj+clic : désépingler" : ""}</i></div>`;
-      return `<a class="qa-i" data-item="${i.id}" data-action="qaUse" style="--rc:${esc(r?.color || "#9fb0d4")};--tc:${esc(root?.color || "#7fd6ff")}" data-tooltip-html="${esc(tip)}" data-tooltip-direction="DOWN"><img src="${esc(i.img)}">${r ? `<span class="qa-rb">${rankBadge(r, { size: "sm" })}</span>` : ""}${q > 1 ? `<em class="qa-q">×${q > 999 ? "999+" : q}</em>` : ""}${featureOn(cfg, "dice") && i.system.formula ? `<i class="qa-d fa-solid fa-dice"></i>` : ""}</a>`; };
-    const modes = `<span class="qa-modes">${QA_MODES.map(([k, ic, n]) => `<a data-action="qaMode" data-m="${k}" class="${k === mode ? "on" : ""}" data-tooltip="${esc(n)}"><i class="fa-solid ${ic}"></i></a>`).join("")}</span>`;
-    const lb = n => `<span class="qa-lb"><i class="fa-solid fa-bolt"></i><b>Accès rapide</b>${n ? `<em>${n}</em>` : ""}</span>`;
-    if (mode === "smart") {
-      const seen = new Set(); const take = l => l.filter(i => i && !seen.has(i.id) && seen.add(i.id));
-      const G = [["Épinglés", "fa-star", "#ffc63d", take(fav)], ["Récents", "fa-clock-rotate-left", "#38e0ff", take(qaRecent(a).map(id => a.items.get(id)))], ["Équipés", "fa-user-shield", "#3ddc84", take(a.items.filter(i => i.system.equipped))]].filter(g => g[3].length);
-      if (!G.length) return { top: `<div class="ms-qa qa-smart qa-empty">${lb(0)}<span class="qa-hint">Épingle des objets avec <i class="fa-solid fa-star"></i>, utilise-en ou équipe-en : ils apparaîtront ici.</span>${modes}</div>`, side: "" };
-      return { top: `<div class="ms-qa qa-smart">${lb(seen.size)}<div class="qa-row">${G.map(([n, ic, c, l]) => `<span class="qa-sep" style="--gc:${c}" data-tooltip="${n}"><i class="fa-solid ${ic}"></i></span>${l.map(icon).join("")}`).join("")}</div>${modes}</div>`, side: "" };
-    }
-    if (!fav.length) return { top: `<div class="ms-qa qa-empty">${lb(0)}<span class="qa-hint">Épingle des objets avec <i class="fa-solid fa-star"></i> dans leurs onglets pour les retrouver ici, quel que soit l'onglet ouvert.</span>${modes}</div>`, side: "" };
-    if (mode === "pills") {
-      const roots = cfg.items.map(r => [r, fav.filter(i => rootOf(cfg, i.system.category)?.id === r.id)]).filter(x => x[1].length);
-      if (!roots.some(([r]) => r.id === this.qaCat)) this.qaCat = this.qaCat === "" ? "" : null;
-      const cur = roots.find(([r]) => r.id === this.qaCat);
-      return { top: `<div class="ms-qa qa-pills">${lb(fav.length)}<div class="qa-row">${roots.map(([r, l]) => `<a class="qa-pill${cur?.[0].id === r.id ? " on" : ""}" data-action="qaCat" data-c="${r.id}" style="--tc:${esc(r.color || "#7fd6ff")}"><i class="fa-solid ${esc(r.icon)}"></i><span>${esc(r.name)}</span><b>${l.length}</b></a>`).join("")}</div>${modes}${cur ? `<div class="qa-drawer" style="--tc:${esc(cur[0].color || "#7fd6ff")}">${cur[1].map(icon).join("")}</div>` : ""}</div>`, side: "" };
-    }
-    if (mode === "side") {
-      const folded = qaFolded(); const roots = cfg.items.map(r => [r, fav.filter(i => rootOf(cfg, i.system.category)?.id === r.id)]).filter(x => x[1].length);
-      return { top: "", side: `<aside class="ms-qa qa-side${folded ? " fold" : ""}"><a class="qa-fold" data-action="qaFold" data-tooltip="${folded ? "Déplier l'accès rapide" : "Replier l'accès rapide"}"><i class="fa-solid fa-bolt"></i><em>${fav.length}</em><i class="fa-solid ${folded ? "fa-chevron-left" : "fa-chevron-right"} ar"></i></a>${folded ? "" : `<div class="qa-col">${roots.map(([r, l]) => `<span class="qa-sep" style="--gc:${esc(r.color || "#7fd6ff")}" data-tooltip="${esc(r.name)}"><i class="fa-solid ${esc(r.icon)}"></i></span>${l.map(icon).join("")}`).join("")}</div>${modes}`}</aside>` };
-    }
-    return { top: `<div class="ms-qa qa-bar">${lb(fav.length)}<div class="qa-row">${fav.map(icon).join("")}</div>${modes}</div>`, side: "" };
+      const tip = `<div class="ms-qatip" style="--rc:${esc(r?.color || "#9fb0d4")}"><b>${esc(i.name)}</b><small>${esc(pathOf(cfg, i.system.category).map(n => n.name).join(" › "))}</small><span>${r ? `Rang <em style="color:${esc(r.color)}">${esc(r.name)}</em>` : ""}${rar ? ` · <em style="color:${esc(rar.color)}">${esc(rar.name)}</em>` : ""}${q > 1 ? ` · ×${q}` : ""}${i.system.equipped ? " · équipé" : ""}</span>${d ? `<p>${esc(d.length > 170 ? `${d.slice(0, 170)}…` : d)}</p>` : ""}<i>${featureOn(cfg, "dice") && i.system.formula ? `Clic : lancer ${esc(i.system.formula)}` : "Clic : ouvrir"} · clic droit : ouvrir${this.isEditable ? " · Maj+clic : désépingler" : ""}</i></div>`;
+      return `<a class="qa-i" role="button" tabindex="0" aria-label="${esc(i.name)}" data-item="${esc(i.id)}" data-action="qaUse" style="--rc:${esc(r?.color || "#9fb0d4")};--tc:${esc(root?.color || "#7fd6ff")}" data-tooltip-html="${esc(tip)}" data-tooltip-direction="DOWN"><img src="${esc(i.img)}">${r ? `<span class="qa-rb">${rankBadge(r, { size: "sm" })}</span>` : ""}${q > 1 ? `<em class="qa-q">×${q > 999 ? "999+" : q}</em>` : ""}${featureOn(cfg, "dice") && i.system.formula ? `<i class="qa-d fa-solid fa-dice"></i>` : ""}</a>`; };
+    return `<div class="ms-qa qa-bar">${label}<div class="qa-row">${fav.map(icon).join("")}</div></div>`;
   }
 
   /* ───────── 1.58 : BACKGROUND — un livre : chapitres, sommaire, pages automatiques, page qui tourne ───────── */
   /* ═══ 1.62 : BACKGROUND — un seul bloc de texte qu'on écrit directement ; quand il dépasse la hauteur, il continue
    * sur la page suivante, qu'on tourne comme les bulles « +N » (flèches du bas, molette, page qui pivote). Enregistrement automatique. ═══ */
   #bgSrc() { const f = this.actor.getFlag(SYS, "bg"); if (f && typeof f.html === "string") return f.html;
-    const L = bookOf(this.actor); return L.map(c => `${c.title && !(L.length === 1 && /^Chapitre 1$/.test(c.title)) ? `<h2>${esc(c.title)}</h2>` : ""}${c.html || ""}`).join(""); }
+    const L = bookOf(this.actor);
+    /* Anciennes fiches sans livre. Les deux champs d'origine restent intacts. */
+    if (!Object.keys(this.actor.getFlag(SYS, "book")?.ch || {}).length) {
+      const old = this.actor.system.identity?.personal;
+      if (!L.length && old?.personal && /<(img|hr)\b/i.test(old.personal)) L.push({ title: "Chapitre 1", html: old.personal });
+      if (old?.background && old.background !== old.personal) L.push({ title: L.length ? "Historique" : "", html: old.background });
+    }
+    return L.map(c => `${c.title && !(L.length === 1 && /^Chapitre 1$/.test(c.title)) ? `<h2>${esc(c.title)}</h2>` : ""}${c.html || ""}`).join(""); }
   #bgHTML(editable) { const src = this.#bgSrc(); bgFontsIn(src);
+    if (!this._bgDraft) this._bgBase = src;
     const B = (k, i, t) => `<a data-bgcmd="${k}" data-tooltip="${t}"><i class="fa-solid ${i}"></i></a>`; const SEP = `<span class="sep"></span>`;
     const opt = (L, ph) => `<option value="">${ph}</option>` + L.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("");
     const fontOpts = `<option value="">Police</option><option value="__sheet">Police de la fiche</option>${BG_FONTS.map(([g, L]) => `<optgroup label="${esc(g)}">${L.map(f => `<option value="${esc(f)}" style="font-family:'${esc(f)}'">${esc(f)}</option>`).join("")}</optgroup>`).join("")}`;
@@ -554,33 +619,72 @@ export class CharacterSheet extends ActorSheetV2 {
       ${B("justifyLeft", "fa-align-left", "Aligner à gauche")}${B("justifyCenter", "fa-align-center", "Centrer")}${B("justifyRight", "fa-align-right", "Aligner à droite")}${B("justifyFull", "fa-align-justify", "Justifier")}${SEP}
       ${B("ul", "fa-list-ul", "Liste à puces")}${B("ol", "fa-list-ol", "Liste numérotée")}${B("hr", "fa-minus", "Séparateur")}${SEP}${B("pop", "fa-comment-dots", "Mot cliquable : une bulle s'ouvre au clic (texte et lien vers une fiche)")}${SEP}${B("clear", "fa-text-slash", "Texte normal (enlève la mise en forme)")}</div>` : "";
     return `<div class="bgx${editable ? " ed" : ""}${game.user.isGM ? " gm" : ""}"><div class="bgx-top"><b><i class="fa-solid fa-book-open"></i> Background</b>${editable ? `<a class="bgx-tg${tOn ? " on" : ""}" data-bgcmd="tools" data-tooltip="Afficher / cacher la mise en forme"><i class="fa-solid fa-pen-nib"></i> Mise en forme</a>` : ""}<span class="bgx-st" data-bgst>${editable ? "✓ Enregistré" : "Lecture"}</span></div>${tools}
-      <div class="bgx-page" data-bgpage><div class="bgx-flow" data-bgflow${editable ? ' contenteditable="true" spellcheck="true"' : ""} data-ph="${editable ? "Écris ici l'histoire de ton personnage… (enregistré tout seul)" : "Aucun background pour l'instant."}">${bgForViewer(src)}</div></div>
-      <footer class="bgx-foot"><a data-bgpg="-1" data-tooltip="Page précédente (molette)"><i class="fa-solid fa-chevron-left"></i></a><a class="bgx-n" data-bgcmd="toc" data-tooltip="Sommaire : titres et pages"><i class="fa-solid fa-list-ul"></i><span data-bgn>Page 1 / 1</span><i class="fa-solid fa-caret-up"></i></a><a data-bgpg="1" data-tooltip="Page suivante (molette)"><i class="fa-solid fa-chevron-right"></i></a></footer></div>`; }
-  /* l'onglet monte jusque sous le portrait : les onglets se placent sous le nom, à droite du portrait */
-  #bgHead() { const w = this.element?.querySelector(".ms-wrap.bgm"); if (!w) return; const head = w.querySelector(".ms-head"), id = w.querySelector(".ms-idblock"), nr = w.querySelector(".ms-namerow"), nav = w.querySelector(":scope > .ms-tabs"); if (!head || !id || !nr || !nav) return; if (w.scrollTop) w.scrollTop = 0;
-    const wr = w.getBoundingClientRect(); const z = wr.width / (w.offsetWidth || 1) || 1; const ir = id.getBoundingClientRect(), nb = nr.getBoundingClientRect(); const top = (nb.bottom - wr.top) / z + w.scrollTop + 6;
-    w.style.setProperty("--bgx", `${(ir.left - wr.left) / z}px`); w.style.setProperty("--bgy", `${top}px`); w.style.setProperty("--bgw", `${ir.width / z}px`);
-    head.style.minHeight = ""; const need = top + nav.offsetHeight + 6 - ((head.getBoundingClientRect().top - wr.top) / z); if (need > head.offsetHeight) head.style.minHeight = `${need}px`; }
+      <div class="bgx-page" data-bgpage tabindex="0" aria-label="Livre du personnage"><div class="bgx-flow" data-bgflow role="textbox" aria-label="Histoire du personnage" aria-multiline="true"${editable ? ' contenteditable="true" spellcheck="true"' : ""} data-ph="${editable ? "Écris ici l’histoire de ton personnage…" : "Aucun background pour l'instant."}">${bgForViewer(src)}</div></div>
+      <footer class="bgx-foot"><a role="button" tabindex="0" aria-label="Pages précédentes" data-bgpg="-1" data-tooltip="Page précédente (molette)"><i class="fa-solid fa-chevron-left"></i></a><a class="bgx-n" role="button" tabindex="0" aria-label="Sommaire" data-bgcmd="toc" data-tooltip="Sommaire : titres et pages"><i class="fa-solid fa-list-ul"></i><span data-bgn aria-live="polite">Page 1 / 1</span><i class="fa-solid fa-caret-up"></i></a><a role="button" tabindex="0" aria-label="Pages suivantes" data-bgpg="1" data-tooltip="Page suivante (molette)"><i class="fa-solid fa-chevron-right"></i></a></footer></div>`; }
   #bgEls() { const r = this.element?.querySelector(".bgx"); return r ? { r, page: r.querySelector("[data-bgpage]"), flow: r.querySelector("[data-bgflow]"), lbl: r.querySelector("[data-bgn]") } : null; }
-  #bgInit() { const E = this.#bgEls(); if (!E) return; this._bgPg ??= 0;
-    const lay = () => { const E2 = this.#bgEls(); if (!E2) return; const W = E2.page.clientWidth; if (W < 60) return; const P = Math.max(16, Math.min(34, Math.round(W * .045)));
-      E2.flow.style.padding = `16px ${P}px 14px`; E2.flow.style.columnWidth = `${W - 2 * P}px`; E2.flow.style.columnGap = `${2 * P}px`; this._bgW = W; this.#bgCount(); this.#bgGo(this._bgPg, 0); };
-    this._bgLay = lay; lay(); requestAnimationFrame(lay);
+  /* Un texte continu, une ou deux pages par ouverture. La reliure et le
+     foliotage sont purement visuels et ne rentrent jamais dans le HTML sauvé. */
+  #bgInit() {
+    const E = this.#bgEls(); if (!E) return;
+    const lay = () => {
+      if (!E.page.isConnected) return;
+      const width = E.page.clientWidth;
+      if (width < 60 || !E.page.clientHeight) return;
+      this._bgPer = width >= 700 ? 2 : 1;
+      this._bgW = width / this._bgPer;
+      E.page.classList.toggle("spread", this._bgPer === 2);
+      E.flow.style.width = `${this._bgW}px`;
+      this.#bgCount();
+      this.#bgGo(this.#bgCaretPage() ?? this._bgPg ?? 0, 0);
+    };
+    this._bgRO?.disconnect();
+    this._bgRO = new ResizeObserver(lay);
+    this._bgRO.observe(E.page);
     E.flow.querySelectorAll("img").forEach(im => { if (!im.complete) im.addEventListener("load", lay, { once: true }); });
-    try { this._bgRO?.disconnect(); this._bgRO = new ResizeObserver(() => { this.#bgHead(); lay(); }); this._bgRO.observe(E.page); this._bgRO.observe(this.element.querySelector(".ms-wrap")); } catch (e) { /* rien */ } }
-  #bgCount() { const E = this.#bgEls(); if (!E || !this._bgW) return;
-    /* pendant que la page pivote (effet 3D), les mesures sont faussées : on recompte à la fin de l'animation */
-    if (E.page.classList.contains("pg-n") || E.page.classList.contains("pg-p")) { if (!E.page._bgWait) { E.page._bgWait = true; E.page.addEventListener("animationend", () => { E.page._bgWait = false; E.page.classList.remove("pg-n", "pg-p"); this.#bgCount(); }, { once: true }); } return; }
-    const rg = document.createRange(); rg.selectNodeContents(E.flow); const pr = E.page.getBoundingClientRect(); let max = 0;
-    for (const q of rg.getClientRects()) if (q.width || q.height) max = Math.max(max, q.right - pr.left + E.page.scrollLeft);
-    this._bgN = Math.max(1, Math.ceil((max - 2) / this._bgW));
-    /* repère invisible au bout de la dernière page : sinon le navigateur arrête le défilement au bout du texte et la dernière page est décalée */
-    let sp = E.page.querySelector(":scope > .bgx-sp"); if (!sp) { sp = document.createElement("i"); sp.className = "bgx-sp"; sp.setAttribute("aria-hidden", "true"); E.page.appendChild(sp); } sp.style.left = `${this._bgN * this._bgW - 1}px`;
-    this.#bgLabel(); }
-  #bgLabel() { const E = this.#bgEls(); if (!E) return; const n = this._bgN || 1, p = Math.min(this._bgPg || 0, n - 1); E.lbl.textContent = `Page ${p + 1} / ${n}`; E.r.querySelector('[data-bgpg="-1"]')?.classList.toggle("dis", p <= 0); E.r.querySelector('[data-bgpg="1"]')?.classList.toggle("dis", p >= n - 1); }
-  #bgGo(p, d) { const E = this.#bgEls(); if (!E || !this._bgW) return; const n = this._bgN || 1; p = Math.max(0, Math.min(n - 1, p)); const ch = p !== this._bgPg; this._bgPg = p; this._bgSnap = true; E.page.scrollLeft = p * this._bgW; this._bgSnap = false;
-    if (d && ch) { E.page.classList.remove("pg-n", "pg-p"); void E.page.offsetWidth; E.page.classList.add(d > 0 ? "pg-n" : "pg-p"); E.page.addEventListener("animationend", () => { E.page.classList.remove("pg-n", "pg-p"); this.#bgCount(); }, { once: true }); } this.#bgLabel(); }
-  #bgDirty() { this._bgDirty = true; const st = this.element?.querySelector("[data-bgst]"); if (st) { st.textContent = "● Enregistrement…"; st.classList.add("dirty"); } clearTimeout(this._bgST); this._bgST = setTimeout(() => this.#bgSave(), 1200);
+    document.fonts?.ready?.then(lay);
+    lay();
+  }
+  #bgSpread(p) { return Math.floor(Math.max(0, p) / this._bgPer) * this._bgPer; }
+  #bgPageAt(flow, x) {
+    const r = flow.getBoundingClientRect();
+    return Math.max(0, Math.floor((x - r.left + 1) / (r.width || 1)));
+  }
+  #bgCount() {
+    const E = this.#bgEls(); if (!E || !this._bgW) return;
+    /* Les colonnes débordent par pas d'une page. Un seul relevé, même
+       pour un très long livre, sans mesurer chaque ligne à chaque frappe. */
+    this._bgN = Math.max(1, Math.round(E.flow.scrollWidth / this._bgW));
+    let sp = E.page.querySelector(":scope > .bgx-sp");
+    if (!sp) { sp = document.createElement("i"); sp.className = "bgx-sp"; sp.setAttribute("aria-hidden", "true"); E.page.appendChild(sp); }
+    sp.style.left = `${(this.#bgSpread(this._bgN - 1) + this._bgPer) * this._bgW - 1}px`;
+    if (this._bgPg >= this._bgN) this.#bgGo(this._bgN - 1, 0);
+    else this.#bgLabel();
+  }
+  #bgLabel() {
+    const E = this.#bgEls(); if (!E) return;
+    const n = this._bgN || 1, p = this._bgPg || 0, last = Math.min(n, p + this._bgPer);
+    const label = last > p + 1 ? `Pages ${p + 1}–${last} / ${n}` : `Page ${p + 1} / ${n}`;
+    if (E.lbl.textContent !== label) E.lbl.textContent = label;
+    for (const a of E.r.querySelectorAll("[data-bgpg]")) {
+      const disabled = Number(a.dataset.bgpg) > 0 ? last >= n : p <= 0;
+      a.classList.toggle("dis", disabled); a.setAttribute("aria-disabled", String(disabled));
+    }
+  }
+  #bgGo(p, d) {
+    const E = this.#bgEls(); if (!E || !this._bgW) return;
+    const to = this.#bgSpread(Math.min(this._bgN - 1, p)), change = to !== this._bgPg;
+    this._bgPg = to; this._bgSnap = true; E.page.scrollLeft = to * this._bgW; this._bgSnap = false;
+    this.#bgLabel();
+    if (d && change && !document.documentElement.matches(".ms-anim-low, .ms-anim-off") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      this._bgTurn?.cancel();
+      this._bgTurn = E.page.animate([{opacity: .78}, {opacity: 1}], {duration: 160, easing: "ease-out"});
+    }
+  }
+  #bgDirty() {
+    const flow = this.element?.querySelector("[data-bgflow][contenteditable]");
+    if (!flow) return;
+    this._bgDraft = flow; this._bgRevision = (this._bgRevision || 0) + 1;
+    const st = this.element?.querySelector("[data-bgst]"); if (st) { st.textContent = "● Enregistrement…"; st.classList.add("dirty"); } clearTimeout(this._bgST); this._bgST = setTimeout(() => this.#bgSave(), 1200);
     /* 1.66.4 : après chaque frappe le navigateur fait défiler la page vers une mauvaise colonne (bug des colonnes CSS) et ne le signale que tard :
      * on remet la page tout de suite, puis juste avant l'image suivante (avant que l'écran ne soit redessiné) */
     this.#bgHold(); setTimeout(() => this.#bgHold(), 0);
@@ -588,10 +692,48 @@ export class CharacterSheet extends ActorSheetV2 {
   /* d'abord remettre la page affichée (tant que la vue est décalée, la position du curseur est fausse), ensuite seulement suivre le curseur s'il est passé sur une autre page */
   #bgHold() { const E = this.#bgEls(); if (!E || !this._bgW) return; const want = (this._bgPg || 0) * this._bgW;
     if (Math.abs(E.page.scrollLeft - want) >= 1) { this._bgSnap = true; E.page.scrollLeft = want; this._bgSnap = false; }
-    if (!document.activeElement?.matches?.("[data-bgflow]")) return; const c = this.#bgCaretPage(); if (c != null && c !== this._bgPg) this.#bgGo(c, c > this._bgPg ? 1 : -1); }
-  async #bgSave() { clearTimeout(this._bgST); if (!this._bgDirty) return; const flow = this.element?.querySelector("[data-bgflow]"); if (!flow) return; this._bgDirty = false; let html = bgClean(flow.innerHTML); if (!game.user.isGM) html = bgMergeSecrets(html, this.#bgSrc());
-    const st = this.element?.querySelector("[data-bgst]"); try { await this.actor.update({ [`flags.${SYS}.bg.html`]: html }); if (st && !this._bgDirty) { st.textContent = "✓ Enregistré"; st.classList.remove("dirty"); st.classList.add("flash"); setTimeout(() => st.classList.remove("flash"), 900); } }
-    catch (e) { console.error(SYS, e); this._bgDirty = true; if (st) st.textContent = "⚠ Non enregistré"; ui.notifications.error(`Background non enregistré : ${e.message}`); } }
+    if (document.activeElement !== E.flow) return; const c = this.#bgCaretPage(); if (c != null && c !== this._bgPg) this.#bgGo(c, c > this._bgPg ? 1 : -1); }
+  /* La perte du focus peut précéder le clic sur l'onglet. Les deux doivent
+     attendre la même écriture, y compris si on a continué à taper entre-temps. */
+  #bgSave() {
+    clearTimeout(this._bgST);
+    if (this._bgSaving) return this._bgSaving;
+    if (!this._bgDraft) return true;
+    return this._bgSaving = this.#bgFlush().finally(() => { this._bgSaving = null; });
+  }
+  async #bgFlush() {
+    try {
+      while (this._bgDraft) {
+        const rev = this._bgRevision, current = this.#bgSrc();
+        let html = bgClean(this._bgDraft.innerHTML);
+        if (!game.user.isGM) html = bgMergeSecrets(html, current);
+        if (current !== this._bgBase && current !== html) {
+          const choice = await foundry.applications.api.DialogV2.wait({
+            window: { title: "Background modifié depuis une autre fiche" }, classes: ["ms-dialog"], rejectClose: false,
+            content: "<p>Le texte a changé ailleurs. Tu peux conserver ton brouillon et le copier, recharger la dernière version en abandonnant ton brouillon ou remplacer la version distante par ton texte.</p>",
+            buttons: [{ action: "cancel", label: "Garder le brouillon", default: true }, { action: "reload", label: "Recharger" }, { action: "replace", label: "Remplacer" }]
+          });
+          if (rev !== this._bgRevision) throw new Error("Le brouillon a changé. Réessaie avec Ctrl+S.");
+          if (choice === "reload") { this._bgDraft = null; this.render(); return true; }
+          if (choice !== "replace" || current !== this.#bgSrc()) throw new Error("Brouillon conservé sur cette fiche.");
+        }
+        if (html !== current) {
+          await this.actor.update({ [`flags.${SYS}.bg.html`]: html });
+          if (this.#bgSrc() !== html) throw new Error("Écriture non confirmée. Réessaie avec Ctrl+S.");
+        }
+        this._bgBase = html;
+        if (rev === this._bgRevision) this._bgDraft = null;
+      }
+      const st = this.element?.querySelector("[data-bgst]");
+      if (st) { st.textContent = "✓ Enregistré"; st.classList.remove("dirty"); }
+      return true;
+    } catch (e) {
+      const st = this.element?.querySelector("[data-bgst]");
+      if (st) st.textContent = "⚠ Non enregistré";
+      ui.notifications.error(`Background non enregistré. ${e.message}`);
+      return false;
+    }
+  }
   #bgBind() { const el = this.element; if (el.dataset.bgb) return; el.dataset.bgb = "1";
     const flowOf = () => el.querySelector("[data-bgflow]");
     /* la sélection est gardée quand on passe par une liste ou un sélecteur de couleur */
@@ -645,14 +787,14 @@ export class CharacterSheet extends ActorSheetV2 {
     const toggleTools = btn => { const tb = el.querySelector(".bgx-tb"); if (!tb) return; const on = tb.classList.toggle("hide") === false; btn.classList.toggle("on", on); try { localStorage.setItem("ms-bg-tools", on ? "1" : "0"); } catch (e) { /* rien */ } };
     /* sommaire : chaque titre avec sa page, et toutes les pages en accès direct */
     const tocMenu = btn => { const old = el.querySelector(".bgx-toc"); if (old) { old.remove(); return; } const E = this.#bgEls(); if (!E || !this._bgW) return; this.#bgCount();
-      const pr = E.page.getBoundingClientRect(); const pageOf = n => { const q = n.getBoundingClientRect(); return Math.max(0, Math.min((this._bgN || 1) - 1, Math.floor((q.left + 2 - pr.left + E.page.scrollLeft) / this._bgW))); };
+      const pageOf = n => Math.min(this._bgN - 1, this.#bgPageAt(E.flow, n.getBoundingClientRect().left));
       const H = [...E.flow.querySelectorAll("h1, h2, h3, h4, h5, h6")].filter(h => h.textContent.trim()).map(h => ({ t: h.textContent.trim(), lv: Number(h.tagName[1]), p: pageOf(h) }));
       const cur = this._bgPg || 0, n = this._bgN || 1;
       const m = document.createElement("div"); m.className = "bgx-toc";
       m.innerHTML = `<header><b><i class="fa-solid fa-list-ul"></i> Sommaire</b><em>${n} page${n > 1 ? "s" : ""}</em></header>
-        <div class="ls">${H.map(h => `<a class="lv${h.lv}${h.p === cur ? " on" : ""}" data-gop="${h.p}"><span>${esc(h.t)}</span><small>p. ${h.p + 1}</small></a>`).join("") || `<small class="none">Aucun titre : utilise « Titre 1 » à « Sous-titre 3 » dans la mise en forme pour qu'ils apparaissent ici.</small>`}</div>
-        <footer>${Array.from({ length: n }, (_, i) => `<a class="pg${i === cur ? " on" : ""}" data-gop="${i}">${i + 1}</a>`).join("")}</footer>`;
-      E.r.appendChild(m); const fb = btn.getBoundingClientRect(), rr = E.r.getBoundingClientRect(); m.style.left = `${Math.max(4, Math.min(rr.width - m.offsetWidth - 4, fb.left - rr.left + fb.width / 2 - m.offsetWidth / 2))}px`; m.style.bottom = `${rr.bottom - fb.top + 6}px`;
+        <div class="ls">${H.map(h => `<a class="lv${h.lv}${this.#bgSpread(h.p) === cur ? " on" : ""}" data-gop="${h.p}"><span>${esc(h.t)}</span><small>p. ${h.p + 1}</small></a>`).join("") || `<small class="none">Aucun titre : utilise « Titre 1 » à « Sous-titre 3 » dans la mise en forme pour qu'ils apparaissent ici.</small>`}</div>
+        <footer>${Array.from({ length: n }, (_, i) => `<a class="pg${this.#bgSpread(i) === cur ? " on" : ""}" data-gop="${i}">${i + 1}</a>`).join("")}</footer>`;
+      E.r.appendChild(m); const fb = btn.getBoundingClientRect(), rr = E.r.getBoundingClientRect(); m.style.bottom = `${(rr.bottom - fb.top) * E.r.offsetHeight / (rr.height || 1) + 6}px`;
       m.querySelector(".on")?.scrollIntoView({ block: "nearest" });
       m.addEventListener("mousedown", e => e.preventDefault());
       m.addEventListener("click", e => { const g = e.target.closest("[data-gop]"); if (!g) return; const to = Number(g.dataset.gop); m.remove(); this.#bgGo(to, to === this._bgPg ? 0 : (to > this._bgPg ? 1 : -1)); });
@@ -672,17 +814,29 @@ export class CharacterSheet extends ActorSheetV2 {
       if (r && f.contains(r.startContainer)) { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } pg.scrollLeft = sl; this._bgSnap = false; }, true);
     el.addEventListener("click", ev => { const sec = ev.target.closest?.("[data-bgflow] section.secret"); if (sec && ev.target === sec && game.user.isGM && ev.clientY - sec.getBoundingClientRect().top < 22) { ev.preventDefault(); sec.classList.toggle("revealed"); this.#bgDirty(); return; }
       const c = ev.target.closest?.("[data-bgcmd]"); if (c) { ev.preventDefault(); if (c.dataset.bgcmd === "tools") return toggleTools(c); if (c.dataset.bgcmd === "toc") return tocMenu(c); return c.dataset.bgcmd === "gradmenu" ? gradMenu(c) : cmd(c.dataset.bgcmd); }
-      const g = ev.target.closest?.("[data-bgpg]"); if (g) { ev.preventDefault(); const d = Number(g.dataset.bgpg); this.#bgGo((this._bgPg || 0) + d, d); } });
-    let wT = 0; el.addEventListener("wheel", ev => { if (ev.target.closest?.(".bgx-toc") || !ev.target.closest?.("[data-bgpage], .bgx-foot")) return; ev.preventDefault(); const now = Date.now(); if (now - wT < 200) return; wT = now; const d = ev.deltaY > 0 || ev.deltaX > 0 ? 1 : -1; this.#bgGo((this._bgPg || 0) + d, d); }, { passive: false });
+      const g = ev.target.closest?.("[data-bgpg]"); if (g) { ev.preventDefault(); const d = Number(g.dataset.bgpg); this.#bgGo((this._bgPg || 0) + d * this._bgPer, d); } });
+    let wT = 0; el.addEventListener("wheel", ev => { if (ev.ctrlKey || ev.target.closest?.(".bgx-toc") || !ev.target.closest?.("[data-bgpage], .bgx-foot")) return; const d = (Math.abs(ev.deltaY) >= Math.abs(ev.deltaX) ? ev.deltaY : ev.deltaX) > 0 ? 1 : -1;
+      const next = (this._bgPg || 0) + d * this._bgPer;
+      if (next < 0 || next >= this._bgN) return;
+      ev.preventDefault(); const now = Date.now(); if (now - wT < 200) return; wT = now; this.#bgGo(next, d); }, { passive: false });
     el.addEventListener("input", ev => { if (ev.target.closest?.("[data-bgflow]")) this.#bgDirty(); });
     el.addEventListener("focusin", ev => { if (ev.target.closest?.("[data-bgflow]")) try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch (e) { /* rien */ } });
     el.addEventListener("focusout", ev => { if (ev.target.closest?.("[data-bgflow]")) this.#bgSave(); });
     el.addEventListener("paste", ev => { const f = ev.target.closest?.("[data-bgflow]"); if (!f) return; ev.preventDefault(); const t = ev.clipboardData?.getData("text/plain") || ""; document.execCommand("insertText", false, t); });
-    el.addEventListener("keydown", ev => { if (!ev.target.closest?.("[data-bgflow]")) return; if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "s") { ev.preventDefault(); ev.stopPropagation(); this.#bgSave(); } else setTimeout(() => this.#bgTools(), 0); }, true);
+    el.addEventListener("keydown", ev => {
+      if (ev.target.matches?.(".bgx-foot [role=button]") && [" ", "Enter"].includes(ev.key)) {
+        ev.preventDefault(); ev.target.click(); return;
+      }
+      if (ev.target.matches?.("[data-bgpage]") || (ev.target.closest?.("[data-bgflow]") && ["PageDown", "PageUp"].includes(ev.key))) {
+        const d = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[ev.key];
+        if (d) { ev.preventDefault(); this.#bgGo((this._bgPg || 0) + d * this._bgPer, d); }
+        return;
+      }
+      if (!ev.target.closest?.("[data-bgflow]")) return; if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "s") { ev.preventDefault(); ev.stopPropagation(); this.#bgSave(); } else setTimeout(() => this.#bgTools(), 0); }, true);
     /* le navigateur fait défiler la page jusqu'au curseur pendant l'écriture : on se recale sur une page entière (tourne la page) */
     el.addEventListener("scroll", ev => { const pg = ev.target; if (!pg?.matches?.("[data-bgpage]") || this._bgSnap || !this._bgW) return; const p = Math.round(pg.scrollLeft / this._bgW); if (Math.abs(pg.scrollLeft - p * this._bgW) < 1 && p === this._bgPg) return;
       /* 1.66.3 : pendant la frappe, le navigateur ramène tout seul la vue vers une autre colonne (bug des colonnes) : on remet la page AVANT l'affichage, sans attendre → plus de flash */
-      if (document.activeElement?.matches?.("[data-bgflow]")) { this.#bgHold(); return; }
+      if (document.activeElement === flowOf()) { this.#bgHold(); return; }
       clearTimeout(this._bgSc); this._bgSc = setTimeout(() => { this.#bgCount(); let q = Math.round(pg.scrollLeft / this._bgW); const c = this.#bgCaretPage(); if (c != null) q = c; this.#bgGo(q, q === this._bgPg ? 0 : (q > this._bgPg ? 1 : -1)); }, 30); }, true);
     /* le curseur passe sur une autre page (flèches, Entrée…) : la page tourne avec lui */
     if (!this._bgSelH) { this._bgSelH = () => { if (!this.rendered || this.tab !== "background") return; const sel = getSelection(), f = this.element?.querySelector("[data-bgflow]"); if (f && sel.rangeCount && f.contains(sel.anchorNode)) { this._bgRange = sel.getRangeAt(0).cloneRange(); this.#bgTools(); this.#bgHold(); } }; document.addEventListener("selectionchange", this._bgSelH); } }
@@ -692,8 +846,7 @@ export class CharacterSheet extends ActorSheetV2 {
     /* curseur sans position mesurable (début de ligne, nœud vide…) : on mesure le caractère voisin ; jamais le paragraphe entier, qui peut commencer sur la page d'avant */
     if (!q) { const nd = r.startContainer, o = r.startOffset; if (nd.nodeType === 3) { const r2 = document.createRange(); if (o < nd.length) { r2.setStart(nd, o); r2.setEnd(nd, o + 1); } else if (o > 0) { r2.setStart(nd, o - 1); r2.setEnd(nd, o); } q = [...r2.getClientRects()].pop(); }
       else { const ch = nd.childNodes[o] || nd.childNodes[o - 1]; const rs = ch?.nodeType === 1 ? [...ch.getClientRects()] : []; q = rs[0]; } }
-    if (!q) return null; const pr = E.page.getBoundingClientRect();
-    return Math.max(0, Math.floor((q.left + 1 - pr.left + E.page.scrollLeft) / this._bgW)); }
+    return q ? this.#bgSpread(this.#bgPageAt(E.flow, q.left)) : null; }
   #bookHTML(cfg, editable) {
     const L = bookOf(this.actor); const N = L.filter(c => !c.special), S = L.filter(c => c.special); const R = n => ROMAN[n] || String(n); const num = c => N.indexOf(c) + 1;
     const st = bookStyle(this.actor); const thCls = `bk-th-${BOOK_THEMES[st.theme] ? st.theme : "sheet"}`; const vars = bookVars(st); bookFonts();
@@ -768,7 +921,7 @@ export class CharacterSheet extends ActorSheetV2 {
   /* la largeur change (fenêtre redimensionnée) ou les polices finissent de charger : on remesure les noms */
   #fitWatch() { if (this._fitRO) return; let w = 0, t = 0; const go = () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { if (this.rendered) try { fitHead(this.element); } catch (e) { console.debug(SYS, e); } }); };
     this._fitRO = new ResizeObserver(es => { const n = Math.round(es[0].contentRect.width); if (n && n !== w) { const first = !w; w = n; if (!first) go(); } }); this._fitRO.observe(this.element); document.fonts?.ready?.then(go); }
-  _onRender(ctx, opts) { super._onRender?.(ctx, opts); try { snapFlash(this, this.actor); } catch (e) { /* rien */ } try { const F = paintFonts(this.element, sheetLook(this.actor).fonts, this.tab, getConfig()); if (F.length) Promise.allSettled(F.map(f => document.fonts.load(`600 1em ${f.split(",")[0]}`, "AaÉé09"))).then(() => { if (this.rendered) fitHead(this.element); }); } catch (e) { console.debug(SYS, e); } try { fitHead(this.element); this.#fitWatch(); } catch (e) { console.debug(SYS, e); } if (this.tab !== "background") { try { this._bgRO?.disconnect(); } catch (e) { /* rien */ } return; } this.#bgHead(); this.#bgInit(); }
+  _onRender(ctx, opts) { super._onRender?.(ctx, opts); try { snapFlash(this, this.actor); } catch (e) { /* rien */ } try { const F = paintFonts(this.element, sheetLook(this.actor).fonts, this.tab, getConfig()); if (F.length) Promise.allSettled(F.map(f => document.fonts.load(`600 1em ${f.split(",")[0]}`, "AaÉé09"))).then(() => { if (this.rendered) fitHead(this.element); }); } catch (e) { console.debug(SYS, e); } try { fitHead(this.element); this.#fitWatch(); } catch (e) { console.debug(SYS, e); } if (this.tab !== "background") { try { this._bgRO?.disconnect(); } catch (e) { /* rien */ } return; } this.#bgInit(); }
   static #bkTurn(ev, t) { this.#bookTurn((this.bookPg || 0) + Number(t.dataset.d)); }
   static #bkGo(ev, t) { const id = t.dataset.ch; if (!this._bk) return; const p = id ? this._bkCh?.[id] ?? 0 : 0; this.#bookTurn(Math.floor(p / this._bk.per)); }
   static async #bkEdit() { if (!this.isEditable) return; await this.#bkCommit(); this.bookEditing = !this.bookEditing;
@@ -789,25 +942,23 @@ export class CharacterSheet extends ActorSheetV2 {
     const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: "Supprimer le chapitre", icon: "fa-solid fa-trash" }, classes: ["ms-dialog"], content: `<p>Supprimer « <b>${esc(c.title || "Chapitre")}</b> » et tout son texte ?</p>`, rejectClose: false }); if (!ok) return;
     if (this.bookCh === id) this.bookCh = null; if (this.bookQuick === id) this.bookQuick = null; await this.actor.update({ [`flags.${SYS}.book.ch.-=${id}`]: null }); }
   static async #qaUse(ev, t) { const it = this.actor.items.get(t.closest("[data-item]").dataset.item); if (!it) return;
-    if (ev.shiftKey && (this.actor.system.favorites || []).includes(it.id)) { await this.actor.update({ "system.favorites": this.actor.system.favorites.filter(x => x !== it.id) }); return; }
-    qaTouch(this.actor, it.id); const cfg = getConfig();
-    if (featureOn(cfg, "dice") && it.system.formula) { await rollItem(this.actor, it); if (qaMode() === "smart") this.render(); } else it.sheet.render(true); }
+    if (this.isEditable && ev.shiftKey && (this.actor.system.favorites || []).includes(it.id)) { await this.actor.update({ "system.favorites": this.actor.system.favorites.filter(x => x !== it.id) }); return; }
+    const cfg = getConfig();
+    if (featureOn(cfg, "dice") && it.system.formula) await rollItem(this.actor, it); else it.sheet.render(true); }
   /* 1.67 : recadrage du portrait (fenêtre à part, un seul enregistrement) */
   static #outfits(ev, t) { ev.stopPropagation(); OutfitsApp.open(this.actor, t.closest(".ms-pic")); }
   static async #cropPic(ev, t) { ev.stopPropagation(); const v = await cropDialog({ src: this.actor.img, value: this.actor.system.portrait, frame: t.closest(".ms-pic"), title: `Recadrer — ${this.actor.name}` }); if (v && v !== this.actor.system.portrait) await this.actor.update({ "system.portrait": v }); }
-  static #qaMode(ev, t) { try { localStorage.setItem("ms-qa-mode", t.dataset.m); } catch (e) { /* rien */ } this.render(); }
-  static #qaCat(ev, t) { this.qaCat = this.qaCat === t.dataset.c ? null : t.dataset.c; this.render(); }
   static #qaFold() { try { localStorage.setItem("ms-qa-fold", qaFolded() ? "0" : "1"); } catch (e) { /* rien */ } this.render(); }
 
   /* ───────── actions ───────── */
-  static async #tab(ev, t) { if (this.tab === "background" && t.dataset.tab !== "background") { try { await this.#bgSave(); } catch (e) { /* rien */ } } this.tab = t.dataset.tab; this._tabJump = true; if (this.tab === "background") { this.bookEditing = false; this.bookQuick = null; } this.render(); }
+  static async #tab(ev, t) { if (this._bgDraft && !await this.#bgSave()) return; this.tab = t.dataset.tab; this._tabJump = true; if (this.tab === "background") { this.bookEditing = false; this.bookQuick = null; } this.render(); }
   /* "+" tab : pick a hidden category, open its tab (it stays open until the sheet is closed, or forever once it holds an item) */
   static async #tabAdd(ev, t) {
     const cfg = getConfig(); const a = this.actor; const hidden = cfg.items.filter(r => !a.items.some(i => rootOf(cfg, i.system.category)?.id === r.id) && !this.shownRoots?.has(r.id));
     if (!hidden.length) return;
     const content = `<div class="ms-tabpick">${hidden.map(r => `<label class="opt" style="--tc:${esc(r.color || "var(--ms-acc)")}"><input type="radio" name="root" value="${r.id}"><i class="fa-solid ${esc(r.icon || "fa-cube")}"></i><span>${esc(r.name)}</span></label>`).join("")}</div>`;
     const id = await foundry.applications.api.DialogV2.prompt({ window: { title: "Ouvrir un onglet de catégorie", icon: "fa-solid fa-plus" }, classes: ["ms-dialog"], content, ok: { label: "Ouvrir", callback: (ev, btn) => btn.form.elements.root?.value || null } });
-    if (!id) return; (this.shownRoots ??= new Set()).add(id); this.tab = id; this._tabJump = true; this.render();
+    if (!id || (this._bgDraft && !await this.#bgSave())) return; (this.shownRoots ??= new Set()).add(id); this.tab = id; this._tabJump = true; this.render();
   }
   static async #eqGroup() { this.eqGroup = this.eqGroup === false; this.render(); }
   static async #sub(ev, t) { this.sub[t.dataset.group] = t.dataset.sub; this.render(); }
@@ -853,7 +1004,7 @@ export class CharacterSheet extends ActorSheetV2 {
     const stage = cg && isStageGauge(cg); const cur = stage ? Math.max(1, Math.min(Number(g.max) || 10, Number(g.value) || Number(g.max) || 10)) : (Number(g.value) || 0); const v = Math.max(stage ? 1 : 0, Math.min(Number(g.max) || Infinity, cur + Number(t.dataset.d) * (stage ? 1 : step))); this.#gPush(key, { value: v }); }
   static async #rollStat(ev, t) { await rollStat(this.actor, t.closest(".ms-stat").dataset.stat); }
   static async #rollItem(ev, t) { const it = this.actor.items.get(t.closest("[data-item]").dataset.item); if (it) await rollItem(this.actor, it); }
-  static async #fav(ev, t) { const id = t.closest("[data-item]").dataset.item; const f = [...(this.actor.system.favorites || [])]; const i = f.indexOf(id); if (i >= 0) f.splice(i, 1); else f.push(id); await this.actor.update({ "system.favorites": f }); }
+  static async #fav(ev, t) { if (!this.isEditable) return; const id = t.closest("[data-item]").dataset.item; const f = [...(this.actor.system.favorites || [])]; const i = f.indexOf(id); if (i >= 0) f.splice(i, 1); else f.push(id); await this.actor.update({ "system.favorites": f }); }
   static async #levelUp() { const cfg = getConfig(); const s = this.actor.system; const need = xpNeeded(cfg, s.level); if ((Number(s.xp) || 0) < need) return; this._selfT = Date.now();
     /* 1.59 : par la file du MJ, sur l'XP réelle (refusé si elle ne suffit plus) */
     if (cfg.xp.carry === false) return tx(this.actor, { add: { "system.level": 1, "system.xp": -need }, need: { "system.xp": 0 }, set: {} }).then(r => r?.ok && this.actor.update({ "system.xp": 0 }));

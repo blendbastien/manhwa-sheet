@@ -1,35 +1,68 @@
-name: Vérification du paquet source 1.79.0
+name: Publication Fiche Manhwa 1.80.0
 on:
   push:
     branches: ['codex/publication-v1.80.0']
 permissions:
-  contents: read
+  contents: write
 jobs:
-  verify:
+  publish:
+    if: github.repository == 'blendbastien/manhwa-sheet' && github.event.before == '60e237fd80a9fe2c39ce5c104c90fe7f5ce5ab98'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 'd869d02473f6bea40c78a2d0518eac472e769a10'
+          ref: 'd97c2462f25c4b32f9da3f754219c8dde91d747e'
           persist-credentials: false
-      - name: Comparer le ZIP distribué et la branche principale
+      - name: Vérifier les fichiers testés et produire le ZIP de Foundry 13
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 'https://github.com/blendbastien/manhwa-sheet/releases/download/v1.79.0/manhwa-sheet.zip' -o "$RUNNER_TEMP/fiche.zip"
-          echo 'b96879ca88af2790e84d88bb733c92ed55f92a90832b631ad48cbd107c769e45  '"$RUNNER_TEMP/fiche.zip" | sha256sum -c
-          unzip -tq "$RUNNER_TEMP/fiche.zip"
-          python - "$RUNNER_TEMP/fiche.zip" <<'PY'
-          import sys, pathlib, zipfile, subprocess
-          z = zipfile.ZipFile(sys.argv[1])
-          files = {f.filename.removeprefix('manhwa-sheet/'):f for f in z.infolist() if not f.is_dir()}
-          main = set(subprocess.check_output(['git', 'ls-files'], text=True).splitlines())
-          diff = set()
-          for f in sorted(main | set(files)):
-              if f not in main or f not in files or z.read(files[f]) != pathlib.Path(f).read_bytes():
-                  print('Delta',f,'main' if f in main else '', 'zip' if f in files else '')
-                  if not f.endswith('.md'): diff.add(f)
-          print('main',len(main),'ZIP',len(files),'différences hors documentation',len(diff))
-          assert not diff
-          PY
+          test "$(git rev-parse HEAD)" = 'd97c2462f25c4b32f9da3f754219c8dde91d747e'
+          test "$(git rev-parse HEAD^{tree})" = 'undefined'
+          test "$(jq -r .version system.json)" = '1.80.0'
+          test "$(jq -r .id system.json)" = 'manhwa-sheet'
+          test "$(jq -r .download system.json)" = 'https://github.com/blendbastien/manhwa-sheet/releases/download/v1.80.0/manhwa-sheet.zip'
+          echo 'undefined  system.json' | sha256sum --check
+          git archive --format=zip --prefix=manhwa-sheet/ -o manhwa-sheet.zip HEAD
+          unzip -tq manhwa-sheet.zip
+          unzip -q manhwa-sheet.zip -d "$RUNNER_TEMP/paquet"
+          mod="$RUNNER_TEMP/paquet/manhwa-sheet"
+          test "$(find "$mod" -type f | wc -l)" -eq 211
+          cmp system.json "$mod/system.json"
+          digest="$(cd "$mod" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
+          test "$digest" = 'undefined'
+          sha256sum system.json manhwa-sheet.zip
+          sed -n '/^## Fiche Manhwa 1\.80\.0/,/^## Conservation des données/{ /^## Conservation des données/!p; }' DOCUMENTATION.md > "$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md"
+      - name: Publier le système et le manifeste versionné
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/blendbastien/manhwa-sheet/git/ref/heads/main --jq .object.sha)" = 'd97c2462f25c4b32f9da3f754219c8dde91d747e'
+          test "$(gh api repos/blendbastien/manhwa-sheet/releases/latest --jq .tag_name)" = 'v1.79.0'
+          gh release create v1.80.0 system.json manhwa-sheet.zip --target 'd97c2462f25c4b32f9da3f754219c8dde91d747e' --title "Fiche Manhwa 1.80.0 · Livre et classes du Multivers" --notes-file "$RUNNER_TEMP/notes.md" --latest
+      - name: Relire les deux manifestes et les téléchargements publics pour The Forge
+        shell: bash
+        run: |
+          set -euo pipefail
+          verify() {
+            local url="$1" file="$2"
+            for t in 0 3 6 12 20 30; do
+              sleep "$t"
+              if curl --proto '=https' --proto-redir '=https' --max-time 35 -fsSL "$url" -o "$RUNNER_TEMP/public" && cmp -s "$file" "$RUNNER_TEMP/public"; then
+                echo "OK $url"
+                sha256sum "$RUNNER_TEMP/public"
+                return 0
+              fi
+            done
+            echo "Échec de la vérification $url" >&2
+            return 1
+          }
+          verify 'https://github.com/blendbastien/manhwa-sheet/releases/download/v1.80.0/system.json' system.json
+          verify "$(jq -r .download system.json)" manhwa-sheet.zip
+          verify "$(jq -r .manifest system.json)" system.json
+          verify 'https://github.com/blendbastien/manhwa-sheet/releases/latest/download/manhwa-sheet.zip' manhwa-sheet.zip
+          unzip -tq "$RUNNER_TEMP/public"
