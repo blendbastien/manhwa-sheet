@@ -1,0 +1,68 @@
+name: Publication Fiche Manhwa 1.82.0
+on:
+  push:
+    branches: ['codex/publication-v1.82.0']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'blendbastien/manhwa-sheet' && github.event.created
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '2c0be8a41c466db53cb9010aa4ab8ae734f470eb'
+          persist-credentials: false
+      - name: Vérifier les fichiers testés et produire le ZIP de Foundry 13
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '2c0be8a41c466db53cb9010aa4ab8ae734f470eb'
+          test "$(git rev-parse HEAD^{tree})" = 'd4a2e90f863039c4ffc2f3f70bf64598ca307d80'
+          test "$(jq -r .version system.json)" = '1.82.0'
+          test "$(jq -r .id system.json)" = 'manhwa-sheet'
+          test "$(jq -r .download system.json)" = 'https://github.com/blendbastien/manhwa-sheet/releases/download/v1.82.0/manhwa-sheet.zip'
+          echo 'd1f7cd0dcfd9b2feedc50668255d863128f3e0fac389528ee301630fb1a00b42  system.json' | sha256sum --check
+          git archive --format=zip --prefix=manhwa-sheet/ -o manhwa-sheet.zip HEAD
+          unzip -tq manhwa-sheet.zip
+          unzip -q manhwa-sheet.zip -d "$RUNNER_TEMP/paquet"
+          mod="$RUNNER_TEMP/paquet/manhwa-sheet"
+          test "$(find "$mod" -type f | wc -l)" -eq 215
+          cmp system.json "$mod/system.json"
+          digest="$(cd "$mod" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)"
+          test "$digest" = '8de41bbf3a66bd2e57719cae5db79cb1ff91e7e492b133099e743a6eaa432139'
+          sha256sum system.json manhwa-sheet.zip
+          sed -n '/^## Fiche Manhwa 1[.]82[.]0/,/^## Fiche Manhwa 1[.]81[.]0/{ /^## Fiche Manhwa 1[.]81[.]0/!p; }' DOCUMENTATION.md > "$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md"
+      - name: Publier le système et le manifeste versionné
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/blendbastien/manhwa-sheet/git/ref/heads/main --jq .object.sha)" = '2c0be8a41c466db53cb9010aa4ab8ae734f470eb'
+          test "$(gh api repos/blendbastien/manhwa-sheet/releases/latest --jq .tag_name)" = 'v1.81.0'
+          gh release create v1.82.0 system.json manhwa-sheet.zip --target '2c0be8a41c466db53cb9010aa4ab8ae734f470eb' --title "Fiche Manhwa 1.82.0 · Menus accélérés et nouveaux paliers de niveaux" --notes-file "$RUNNER_TEMP/notes.md" --latest
+      - name: Relire les deux manifestes et les téléchargements publics pour The Forge
+        shell: bash
+        run: |
+          set -euo pipefail
+          verify() {
+            local url="$1" file="$2"
+            for t in 0 3 6 12 20 30; do
+              sleep "$t"
+              if curl --proto '=https' --proto-redir '=https' --max-time 35 -fsSL "$url" -o "$RUNNER_TEMP/public" && cmp -s "$file" "$RUNNER_TEMP/public"; then
+                echo "OK $url"
+                sha256sum "$RUNNER_TEMP/public"
+                return 0
+              fi
+            done
+            echo "Échec de la vérification $url" >&2
+            return 1
+          }
+          verify 'https://github.com/blendbastien/manhwa-sheet/releases/download/v1.82.0/system.json' system.json
+          verify "$(jq -r .download system.json)" manhwa-sheet.zip
+          verify "$(jq -r .manifest system.json)" system.json
+          verify 'https://github.com/blendbastien/manhwa-sheet/releases/latest/download/manhwa-sheet.zip' manhwa-sheet.zip
+          unzip -tq "$RUNNER_TEMP/public"
