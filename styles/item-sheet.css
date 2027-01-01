@@ -292,6 +292,17 @@
   text-align:center; mix-blend-mode:screen; overflow-wrap:anywhere;
 }
 .ms-item .mr-rank small { font:600 12px/1.3 Rajdhani,sans-serif; letter-spacing:.19em; text-transform:uppercase; }
+.ms-item .ms-item-reader .mr-assign {
+  position:absolute; top:10px; left:9px; gap:4px; padding:6px; color:#c2cde4;
+  border:1px dashed #a3b2cc66; border-radius:4px; background:#0a0f1fc4;
+}
+.ms-item .mr-assign i { font-size:10px; }
+.ms-item .mr-dialog-head button[data-mr-clear] {
+  border:1px solid #495779; border-radius:4px; color:#d5ddf3;
+}
+.ms-item .mr-dialog-head button[data-mr-clear]:is(:hover,[aria-pressed=true]),.ms-item .ms-item-reader .mr-assign:hover {
+  color:var(--gem); border-color:var(--rare); background:#1b223b;
+}
 .ms-item .mr-rank i,.ms-item .mr-rare i { font-size:10px; }
 .ms-item .ms-item-reader .mr-crest { width:100%; aspect-ratio:1; display:block; border:none; background:none; object-fit:contain; border-radius:0; }
 .ms-item .mr-custom {

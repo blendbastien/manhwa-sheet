@@ -9,7 +9,7 @@
  * Chaque personnage a son téléphone (drapeau phone sur l'acteur) : numéro, statut, photo, contacts, bloqués, épinglés,
  * archivés, silencieux, lus, thème, fond d'écran, sonneries, cadre. Les cadres et effets de message sont des cosmétiques
  * verrouillés : le MJ les débloque par joueur (ou la Boutique stellaire les vend). Volume : réglage de chaque joueur. */
-import { SYS, esc, getConfig, rankOf, focusKey, focusBack } from "./config.js";
+import { SYS, esc, getConfig, rankOf, itemRankOf, focusKey, focusBack } from "./config.js";
 import { gmDo, onGm, toast, actorOf, menuCfg, parties, TAB_VIS, actorLock, activeGM, quests, QUEST_STATUS, editList } from "./world.js";
 import { questFor, isInternode, editQuest, actQuests, objDone } from "./quests.js";
 
@@ -786,7 +786,7 @@ Object.assign(PhoneView.prototype, {
       case "replyX": s.reply = null; return this.render();
       case "zoom": return new (foundry.applications?.apps?.ImagePopout ?? ImagePopout)({ src: t.getAttribute("src"), window: { title: "Image" } }).render({ force: true });
       case "sharePlace": s.pop = null; if (j) await sendMessage(a, j, { kind: "place", data: { name: t.dataset.name, zone: t.dataset.zone } }); phSound("send", { k: 0.6 }); return this.render();
-      case "shareItem": { s.pop = null; const it = a.items.get(t.dataset.id); if (j && it) { const rk = it.system?.rank || ""; await sendMessage(a, j, { kind: "item", data: { name: it.name, img: it.img, uuid: it.uuid, rank: rk, rar: it.system?.rarity || "", color: (() => { try { return rankOf(getConfig(), rk)?.color || ""; } catch (e) { return ""; } })() } }); phSound("send", { k: 0.6 }); } return this.render(); }
+      case "shareItem": { s.pop = null; const it = a.items.get(t.dataset.id); if (j && it) { const rk = it.system?.rank || ""; await sendMessage(a, j, { kind: "item", data: { name: it.name, img: it.img, uuid: it.uuid, rank: rk, rar: it.system?.rarity || "", color: (() => { try { return itemRankOf(getConfig(), rk)?.color || ""; } catch (e) { return ""; } })() } }); phSound("send", { k: 0.6 }); } return this.render(); }
       case "tpCard": return gmDo("tpRequest", { actor: a.uuid, place: t.dataset.name, zone: t.dataset.zone || "" }).then(r => { if (r && !game.user.isGM) ui.notifications.info(`Demande de téléportation vers « ${t.dataset.name} » envoyée au MJ.`); });
       case "itemCard": { const it = t.dataset.uuid ? await fromUuid(t.dataset.uuid).catch(() => null) : null; if (it?.testUserPermission?.(game.user, "LIMITED")) it.sheet.render(true); else ui.notifications.info("Cet objet appartient à quelqu'un d'autre."); return; }
       /* menus contextuels */

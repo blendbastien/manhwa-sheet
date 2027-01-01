@@ -1,5 +1,14 @@
 # Fiche Manhwa pour Foundry VTT 13
 
+## Fiche Manhwa 1.85.1
+
+- **Objets sans rang** — Cliquez sur le blason puis sur **Aucun rang** pour le retirer. Utilisez **+ Rang** pour choisir un nouveau rang. Le même choix est disponible dans **Modifier**, y compris lorsque le MJ masque les blasons.
+- **Inventaire et équipement** — Un objet sans rang garde sa rareté et s’affiche sans blason dans les accès rapides. Un tiret indique l’absence de rang dans le tableau de l’inventaire.
+
+Le rang de départ des nouveaux objets reste inchangé. Aucune migration des fiches ni des réglages du monde.
+
+[Manifeste Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.85.1/system.json) · Foundry VTT 13.
+
 ## Fiche Manhwa 1.85.0
 
 - **Présentation des objets** — Les rangs F, E, D, C, B, A, S, SS et SSS ont chacun un blason. Les rangs personnalisés conservent leur nom. La rareté reprend la couleur du monde. Cliquez sur le blason ou la rareté pour changer le choix si vous avez les droits d’édition.

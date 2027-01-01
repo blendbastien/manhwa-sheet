@@ -46,7 +46,7 @@ export class ItemData extends foundry.abstract.TypeDataModel {
   static defineSchema() {
     return {
       category: new F.StringField({ initial: "" }),       /* leaf id of the item tree */
-      rank: new F.StringField({ initial: "" }),
+      rank: new F.StringField({ initial: "", blank: true }), /* "" = aucun rang */
       rarity: new F.StringField({ initial: "" }),
       quantity: new F.NumberField({ integer: true, min: 0, initial: 1 }),
       value: new F.NumberField({ min: 0, initial: 0 }),

@@ -115,6 +115,10 @@ export function itemReader(doc, editable, page) {
   const rank = cfg.ranks.find(x => x.key === s.rank), rarity = cfg.rarities.find(x => x.key === s.rarity);
   const grade = rank?.name || s.rank, rare = rarity?.name || s.rarity;
   const rs = cfg.itemRankStyle || {}, pos = s.imgPos || imgDefaults(cfg, s.category).pos;
+  const canRank = editable && fields.includes("rank") && rs.badge !== false;
+  const rankButton = grade && rs.badge !== false
+    ? choice("rank", crest(grade) + "<small>Rang</small>", "Rang "+grade, canRank, "mr-rank")
+    : canRank ? `<button type="button" class="mr-assign" data-mr-open="rank" aria-haspopup="dialog" aria-expanded="false" aria-label="Aucun rang · Choisir un rang">${icon("fa-plus")} Rang</button>` : "";
   const roll = editable && featureOn(cfg, "dice") && s.formula && fields.includes("formula");
   const fav = editable && doc.actor?.isOwner && Array.isArray(doc.actor.system?.favorites) && featureOn(cfg, "favorites");
   const lore = publicText(doc, "lore", s.lore), body = attributes(doc, cfg, fields);
@@ -146,7 +150,7 @@ export function itemReader(doc, editable, page) {
           <div class="mr-display">${illustration(doc, pos)}
             <button type="button" class="mr-replay" aria-label="Rejouer la révélation" title="Rejouer la révélation"></button>
           </div>
-          ${grade && rs.badge !== false ? choice("rank", crest(grade) + "<small>Rang</small>", "Rang "+grade, editable && fields.includes("rank"), "mr-rank") : ""}
+          ${rankButton}
         </div>
         <div class="mr-name">
           ${rare ? `<div class="mr-order">${diamonds}${choice("rarity", esc(rare), "Rareté "+rare, editable && fields.includes("rarity"), "mr-rare")}${diamonds}</div>` : ""}
@@ -211,6 +215,7 @@ export function bindReader(app, root) {
     root.querySelector(".mi-reading").inert = true;
     root.insertAdjacentHTML("beforeend", `<div class="mr-overlay" data-popup="${kind}"><section class="mr-dialog" role="dialog" aria-modal="true" aria-label="${title}">
       <div class="mr-dialog-head">${title}
+      ${kind === "rank" ? `<button type="button" data-mr-clear aria-pressed="${!current}">${icon(!current ? "fa-check" : "fa-circle-minus")} Aucun rang</button>` : ""}
       ${kind === "fx" ? `<button type="button" data-mr-apply>${icon("fa-check")} ${canEdit() ? "Enregistrer" : "Appliquer"}</button>` : ""}
       <button type="button" data-mr-close title="Annuler" aria-label="Annuler">${icon("fa-xmark")}</button></div>
       <div class="mr-options">${controls}</div></section></div>`);
@@ -259,15 +264,16 @@ export function bindReader(app, root) {
         }
         close(false);
         if (canEdit() && Object.keys(changes).length) await item.update(changes);
-      } else if (d.mrSet !== undefined && canEdit()) {
+      } else if ((d.mrSet !== undefined || "mrClear" in d) && canEdit()) {
         const kind = overlay.dataset.popup;
         const field = kind === "rank" ? "ranks" : "rarities";
-        const selected = choices[Number(d.mrSet)];
+        const clear = kind === "rank" && "mrClear" in d;
+        const key = clear ? "" : choices[Number(d.mrSet)]?.key;
         close();
-        if (!selected || selected.key === current) return;
-        if (current !== item.system[kind] || !getConfig()[field].some(e => e.key === selected.key))
+        if (key === undefined || key === (current ?? "")) return;
+        if (current !== item.system[kind] || (!clear && !getConfig()[field].some(e => e.key === key)))
           return ui.notifications.warn("Les choix ont changé. Rouvre la fiche pour vérifier la sélection.");
-        await item.update({[`system.${kind}`]:selected.key});
+        await item.update({[`system.${kind}`]:key});
       } else if ("mrFav" in d && canEdit() && item.actor?.isOwner && featureOn(getConfig(),"favorites")) {
         const ids = item.actor.system.favorites || [];
         const on = !ids.includes(item.id);

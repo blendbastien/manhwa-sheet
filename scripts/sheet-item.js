@@ -52,7 +52,7 @@ function properties(item, cfg, fields, edit) {
     if (d.kind === "origin") return `<div ${attrs}>${cap}${originButton({value, uuid:item.uuid, path:name, disabled:!edit})}</div>`;
     const constraints = d.kind === "number" ? ' min="0"' + (key === "value" ? ' step="any"' : "") : "";
     const input = list
-      ? `<select name="${name}" aria-label="${title}">${choices(list, value, key === "rank" ? false : "—")}</select>`
+      ? `<select name="${name}" aria-label="${title}">${choices(list, value, key === "rank" ? "Aucun rang" : "—")}</select>`
       : `<input type="${d.kind}" name="${name}" value="${esc(value)}"${constraints}>`;
     return `<label ${attrs}>${cap}${input}</label>`;
   }).join("");
@@ -207,8 +207,8 @@ export class ManhwaItemSheet extends ItemSheetV2 {
     const rs = cfg.itemRankStyle || {};
     const rsCls = ["header", "frame", "name", "fields", "badge"].filter(k => rs[k] !== false).map(k => `irs-${k}`).join(" ") + ` irs-bg-${esc(rs.bg || "glow")}`;
     const rp = rarityPower(cfg, s.rarity), kp = rankPower(cfg, s.rank);
-    const rank = rk?.name || s.rank || "–";
-    const badge = rs.badge !== false && fields.includes("rank") && [...String(rank)].length <= 5;
+    const rank = rk?.name || s.rank;
+    const badge = rank && rs.badge !== false && fields.includes("rank") && [...String(rank)].length <= 5;
     const basic = fields.filter(f => ["rank", "rarity", "value", "quantity", "level", "slots"].includes(f) && !(f === "rank" && badge));
     const extra = fields.filter(f => !basic.includes(f) && f !== "rank" && f !== "slotCost" && !["rich","stats","formula"].includes(ITEM_FIELDS[f].kind));
     const crumbs = path.length ? path.map((n,k) => `<span>${k ? icon("fa-angle-right") : icon(iconOf(n) || "fa-cube")}${esc(n.name)}</span>`).join("") : `<span>${icon("fa-cube")}Sans catégorie</span>`;
@@ -221,7 +221,7 @@ export class ManhwaItemSheet extends ItemSheetV2 {
           <div class="ms-ipic"><img src="${esc(i.img)}" alt="${esc(i.name)}" style="${portraitStyle(s.imgPos || idef.pos)}"${edit ? ' data-action="editImage" data-edit="img" title="Changer l’image"' : ""}>
             ${edit ? `<button type="button" class="ms-crop-btn" data-action="cropPic" aria-label="Recadrer l’image" title="Recadrer l’image">${icon("fa-crop-simple")}</button>` : ""}
           </div>
-          ${badge ? hexBadge(rank, edit ? choices(cfg.ranks, s.rank, false) : "") : ""}
+          ${badge ? hexBadge(rank, edit ? choices(cfg.ranks, s.rank, "Aucun rang") : "") : ""}
         </div>
         <div class="ms-iinfo">
           <div class="mi-line">

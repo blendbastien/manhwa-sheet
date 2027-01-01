@@ -53,7 +53,7 @@ async function prepare(page) {
     const cfg=getConfig(), logged=[], opened=[];
     const img="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Cpath fill='%235777aa' d='M21 0 35 21 21 42 7 21Z'/%3E%3C/svg%3E";
     const items = Array.from({length:18},(_,i)=>({id:"item"+i,name:"Relique "+i,img,
-      system:{rank:cfg.ranks[0].key, category:cfg.items[i%cfg.items.length].id, quantity:i+1, equipped:i===0},
+      system:{rank:i===0 ? "" : cfg.ranks[0].key, rarity:cfg.rarities[0].key, category:cfg.items[i%cfg.items.length].id, quantity:i+1, equipped:i===0},
       sheet:{render:()=>opened.push(i)}}));
     items.get=id=>items.find(it=>it.id===id);
     const flags={display:{stats:false},look:{},sheetTheme:"mv-w-eos",cls:"barde",clsAll:["barde","maison"],sub:"herboriste",
@@ -127,6 +127,11 @@ async function run() {
       sheet.tab="stats";
       await draw();
       check(sheet.tab==="equipped","Ordre MJ");
+      const worn=q('.ms-eq[data-item="item0"]');
+      check(worn && !worn.querySelector(".ms-rank"),"Équipement sans blason vide");
+      const pin=q('.qa-i[data-item="item0"]');
+      check(pin && !pin.querySelector(".qa-rb") && !pin.dataset.tooltipHtml.includes("Rang ") && !pin.dataset.tooltipHtml.includes("<span> · "),"Objet sans rang dans les favoris");
+      check(q('.qa-i[data-item="item1"] .qa-rb'),"Blason conservé sur le favori classé");
       navOK();
       flags.display.equipped=false;
       await draw();
@@ -146,6 +151,11 @@ async function run() {
       flags.display={qa:false};
       await draw(); check(!q(".ms-qa"),"Réglage MJ de l’accès rapide");
       settings.sheetLook={};flags.display={stats:false};flags.look={};
+      sheet.tab=actor.items[0].system.category;
+      await draw();
+      const row=q('tr[data-item="item0"]');
+      check(row?.querySelector(".c-rank")?.textContent==="—" && !row.querySelector(".ms-rank"),"Rang absent dans l’inventaire");
+      check(row.querySelector(".c-rarity .ms-rar"),"Rareté conservée dans l’inventaire");
       check(logged.length===0 && JSON.stringify(actor)===snapshot,"Aucune écriture de données");
       flags.display={stats:false,identity:false,background:false,items:false,equipped:false};
       await draw(); check(!q(".ms-tabs,.ms-stats"),"Tous les onglets masqués");

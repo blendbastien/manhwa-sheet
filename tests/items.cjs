@@ -437,6 +437,57 @@ async function run() {
       }
       check(JSON.stringify(favorites)===JSON.stringify(actor.system.favorites) && writes.length===recorded+3,"autres favoris altérés");
 
+      // L'absence de rang est une valeur de l'objet, indépendante de la rareté.
+      const ranked = JSON.stringify(s), beforeClear = writes.length;
+      menu("rarity");
+      check(!q("[data-mr-clear]"),"retrait du rang proposé dans les raretés");
+      escMenu();
+      menu("rank");
+      check(q("[data-mr-clear]")?.textContent.trim()==="Aucun rang" && q('[data-mr-clear][aria-pressed="false"]'),"option Aucun rang");
+      escMenu();
+      check(writes.length===beforeClear && JSON.stringify(s)===ranked,"annulation du retrait du rang");
+      menu("rank");
+      click("[data-mr-clear]");
+      check(writes.length===beforeClear+1 && Object.keys(writes.at(-1)).join()==="system.rank" && s.rank==="","suppression isolée du rang");
+      await sheet.close();
+      await draw(340,380);
+      sheet.rendered = true;
+      reader();
+      check(!q(".mr-crest,.mr-custom") && q('[data-mr-open="rank"]')?.checkVisibility() && q(".mr-rare").textContent==="Épique","objet sans rang après réouverture");
+      menu("rank");
+      check(q('[data-mr-clear][aria-pressed="true"]') && !q('[data-mr-set][aria-pressed="true"]'),"sélection du rang vide");
+      click("[data-mr-clear]");
+      check(!q(".mr-overlay") && writes.length===beforeClear+1,"confirmation du rang vide sans écriture");
+      game.user.isGM = sheet.isEditable = item.isOwner = false;
+      await draw();
+      reader(false);
+      check(!q('[data-mr-open="rank"],.mr-crest,.mr-custom'),"rang ou sélecteur parasite pour un observateur");
+      game.user.isGM = sheet.isEditable = item.isOwner = true;
+      await draw();
+      menu("rank");
+      click('[data-mr-set="1"]');
+      await draw();
+      check(q(".mr-rank img") && writes.length===beforeClear+2 && JSON.stringify(s)===ranked,"réattribution du rang personnalisé");
+
+      // Avec et sans insigne, le formulaire doit transmettre la chaîne vide
+      // malgré d'autres valeurs présentes dans la soumission Foundry.
+      await action("editItemView");
+      for (const badge of [true,false]) {
+        settings.config = {...settings.config,itemRankStyle:{badge}};
+        await draw(340,380);
+        const rank = field("rank");
+        check(!!rank.closest(".ms-ihex")===badge && rank.value==="suprême","sélecteur de rang avec insigne "+badge);
+        check(rank.querySelector('option[value=""]')?.textContent==="Aucun rang","option vide dans l’éditeur");
+        rank.value = "";
+        const data = sheet._prepareSubmitData({type:"change",target:rank},host,{"system.rank":rank.value,"system.rarity":"perso"});
+        check(Object.keys(data).join()==="system.rank" && data["system.rank"]==="","rang vide perdu à la soumission");
+        await item.update(data);
+        await draw(340,380);
+        layout();
+        check(field("rank").selectedOptions[0]?.textContent==="Aucun rang" && s.rarity==="éclat","rang vide perdu dans l’éditeur");
+        await item.update({"system.rank":"suprême"});
+      }
+
       // Depuis l'inventaire, seul le crayon doit demander directement l'édition.
       settings.config = config;
       const calls = [];

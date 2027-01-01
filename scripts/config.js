@@ -274,6 +274,11 @@ export function costOfStep(cfg, v, stat) {
 }
 export function costBetween(cfg, from, to, stat) { let s = 0; for (let v = from; v < to; v++) s += costOfStep(cfg, v, stat); return s; }
 export function rankOf(cfg, key) { return cfg.ranks.find(r => r.key === key) || cfg.ranks[0]; }
+// Un objet peut être sans rang. Ne pas lui attribuer le premier rang d'un personnage.
+export function itemRankOf(cfg, key) {
+  if (!key) return undefined;
+  return cfg.ranks.find(r => r.key === key) || { key, name: key, color: "#9fb0d4" };
+}
 export function listOf(cfg, name) { return cfg[name] || []; }
 
 /* item tree helpers */
