@@ -7,6 +7,7 @@ import { rollItem } from "./dice.js";
 import { portraitStyle } from "./sheet-character.js";
 import { cropDialog, keepPics, keepScroll } from "./crop.js";
 import { pickCategory } from "./category-picker.js";
+import { canReadItem, itemReader } from "./item-reader.js";
 import { richEditor } from "./rich.js";
 const { ItemSheetV2 } = foundry.applications.sheets;
 export const FX_LIST = [["", "Aucun"], ["flame", "Flamme"], ["ember", "Braise"], ["lava", "Lave"], ["solar", "Solaire"], ["gold", "Or"], ["royal", "Royal"], ["divine", "Divin"], ["holy", "Sacré"],
@@ -149,12 +150,42 @@ function bonusPanel(item, cfg, edit, open) {
 
 export class ManhwaItemSheet extends ItemSheetV2 {
   /* 1.59 : pas de rendu pendant qu'on écrit (mise à jour venue d'ailleurs) ; seul le champ modifié est envoyé */
-  render(options, _options) { if (deferRender(this, options, _options)) return this; return super.render(options, _options); }
-  _prepareSubmitData(event, form, formData, updateData) { return onlyChanged(this, event, super._prepareSubmitData(event, form, formData, updateData)); }
-  static DEFAULT_OPTIONS = { classes: ["ms-sheet", "ms-item"], position: { width: 590, height: 410 }, window: { resizable: true, icon: "fa-solid fa-cube" }, form: { submitOnChange: true, closeOnSubmit: false }, actions: { cropPic: ManhwaItemSheet.#cropPic, bonusMode: ManhwaItemSheet.#bonusMode, pickCat: ManhwaItemSheet.#pickCat, iSettings: ManhwaItemSheet.#settings, roll: ManhwaItemSheet.#roll, bonusAdd: ManhwaItemSheet.#bonusAdd, bonusDel: ManhwaItemSheet.#bonusDel, rollMode: ManhwaItemSheet.#rollMode, ammo: ManhwaItemSheet.#ammo } };
-  constructor(...a) { super(...a); this.settingsOpen = false; }
-  get title() { try { if (ammoOn(getConfig(), this.item) && Number(this.item.system.ammo?.max)) return `${this.item.name} ${ammoTxt(this.item)}`; } catch (e) { console.debug("manhwa-sheet", e); } return this.item.name; }
+  render(options, _options) { if (this._editItem && deferRender(this, options, _options)) return this; return super.render(options, _options); }
+  _prepareSubmitData(event, form, formData, updateData) { if (!this._editItem || !this.isEditable) return {}; return onlyChanged(this, event, super._prepareSubmitData(event, form, formData, updateData)); }
+  static DEFAULT_OPTIONS = { classes: ["ms-sheet", "ms-item"], position: { width: 590, height: 410 }, window: { resizable: true, icon: "fa-solid fa-cube" }, form: { submitOnChange: true, closeOnSubmit: false }, actions: {
+    editItemView() { return this.openItemView("edit"); },
+    readItemView() { return this.openItemView("read"); },
+    cropPic: ManhwaItemSheet.#cropPic, bonusMode: ManhwaItemSheet.#bonusMode, pickCat: ManhwaItemSheet.#pickCat, iSettings: ManhwaItemSheet.#settings, roll: ManhwaItemSheet.#roll, bonusAdd: ManhwaItemSheet.#bonusAdd, bonusDel: ManhwaItemSheet.#bonusDel, rollMode: ManhwaItemSheet.#rollMode, ammo: ManhwaItemSheet.#ammo } };
+  constructor(...a) { super(...a); this._editItem = false; this.settingsOpen = false; }
+
+  // La vue est locale à cette fenêtre, sans flag sur le personnage, l'objet ou le monde.
+  openItemView(view) {
+    const edit = view === "edit" && this.isEditable && canReadItem(this.item);
+    if (this.minimized) this.maximize?.();
+    if (this.rendered && this._editItem && this.isEditable) {
+      if (edit) { this.bringToFront?.(); return this; }
+      if (this.element?.querySelector("prose-mirror.active, prose-mirror .editor-menu")) {
+        ui.notifications.warn("Enregistre ou ferme le texte en cours avant de revenir à la fiche RPG.");
+        return this;
+      }
+    }
+    this._editItem = !!edit;
+    return this.render({ force: true });
+  }
+
+  async close(options) {
+    const closed = await super.close(options);
+    if (!this.rendered) {
+      this._editItem = false;
+      this.settingsOpen = false;
+      this.note = null;
+    }
+    return closed;
+  }
+  get title() { try { if (canReadItem(this.item) && ammoOn(getConfig(), this.item) && Number(this.item.system.ammo?.max)) return `${this.item.name} ${ammoTxt(this.item)}`; } catch (e) { console.debug("manhwa-sheet", e); } return this.item.name; }
   async _renderHTML() {
+    if (!this.isEditable || !canReadItem(this.item)) this._editItem = false;
+    if (!this._editItem) return itemReader(this.item, this.isEditable);
     const i = this.item, s = i.system, cfg = getConfig();
     const edit = this.isEditable, gm = game.user.isGM;
     const path = pathOf(cfg, s.category), root = path[0];
@@ -186,6 +217,7 @@ export class ManhwaItemSheet extends ItemSheetV2 {
         <div class="ms-iinfo">
           <div class="mi-line">
             ${edit ? `<button type="button" data-action="pickCat" class="mi-path" title="Changer de catégorie">${crumbs}${icon("fa-pen")}</button>` : `<div class="mi-path">${crumbs}</div>`}
+            <button type="button" class="mi-return" data-action="readItemView" title="Revenir à la fiche RPG" aria-label="Revenir à la fiche RPG">${icon("fa-book-open")}<span>Fiche RPG</span></button>
             ${edit ? `<button type="button" data-action="iSettings" class="gear" aria-label="Réglages de l’objet" aria-expanded="${this.settingsOpen}" title="Réglages de l’objet">${icon("fa-gear")}</button>` : ""}
           </div>
           <div class="mi-line">
@@ -207,7 +239,18 @@ export class ManhwaItemSheet extends ItemSheetV2 {
   }
 
   _replaceHTML(result, content) {
-    keepScroll(content, () => keepPics(content, result, ".ms-ipic img"));
+    // Une mise à jour conserve le défilement dans la même vue. Lors d'un
+    // changement de vue, repartir en haut et laisser les anciens contrôles sortir du DOM.
+    const reader = content.querySelector(".ms-item-reader");
+    if (reader) {
+      const top = reader.querySelector(".mi-reading")?.scrollTop || 0;
+      keepPics(content, result, ".or-hero img");
+      const pane = content.querySelector(".mi-reading");
+      if (top && pane) pane.scrollTop = top;
+    } else if (this._editItem) {
+      keepScroll(content, () => keepPics(content, result, ".ms-ipic img"));
+    } else content.innerHTML = result;
+    if (content.querySelector(".ms-item-reader")) return;
     // Changer de page ne détruit pas les éditeurs ouverts, ni leur brouillon.
     const book = content.querySelector(".mi-notes");
     book.querySelector("nav").addEventListener("click", event => {

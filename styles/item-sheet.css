@@ -194,3 +194,103 @@
   .ms-item .mi-worn i { font-size: 13px; }
   .ms-item .ms-itemwrap .ms-iroll .row { flex-basis: 100%; }
 }
+
+/* Consultation RPG dans la fenêtre de l'objet. La Boutique apporte son
+   illustration si elle est active. Un seul défilement, sans dialogue imbriqué. */
+.ms-item .ms-item-reader {
+  container: reader / size; position: relative; flex: 1 1 auto;
+  width: 100%; height: 100%; min-height: 0; overflow: hidden;
+  --text: #f1f5ff; --mint: #89e1ff; --muted: #abc2dc; --line: #244364; --gold: #8edfff;
+  --book: "BQ Rajdhani", "Rajdhani", var(--ms-font);
+  --face: Inter, var(--ms-font);
+  background: #070f1e; color: var(--text);
+}
+.ms-item .ms-item-reader .mi-reading {
+  position: relative; height: 100%; overflow: auto; scrollbar-color: #395071 transparent; scrollbar-width: thin;
+}
+.ms-item .ms-item-reader .or-profile {
+  max-height: none; overflow: visible; overflow-wrap: anywhere;
+  padding: 0 clamp(16px,5cqw,38px) 18px; min-height: 100%;
+  color: #d3deec; font: 400 14px/1.5 var(--face);
+  background: radial-gradient(ellipse at top, color-mix(in srgb,var(--rare) 9%,transparent),transparent 280px),
+              linear-gradient(180deg,#0b192c,transparent 380px);
+}
+.ms-item .ms-item-reader .or-hero {
+  position: relative; display: grid; place-items: center; padding: 10px 0 0;
+  margin: 0 calc(-1 * clamp(16px,5cqw,38px)) 2px;
+  background: radial-gradient(ellipse 42% 75% at 50% 50%,color-mix(in srgb,var(--rare) 17%,transparent),transparent);
+}
+.ms-item .ms-item-reader .or-hero > div {
+  position: relative; display: grid; place-items: center; aspect-ratio: 1;
+  width: clamp(120px,34cqh,202px); max-width: 46%;
+}
+.ms-item .ms-item-reader .or-profile:not(:has(.or-description,.or-stats,.or-lore,.or-attr)) .or-hero > div {
+  width: clamp(128px,45cqh,202px);
+}
+.ms-item .ms-item-reader .mi-local .or-hero > div {
+  border-radius: 50%; border: 1px solid color-mix(in srgb,var(--rare) 52%,transparent);
+  outline: 1px dashed color-mix(in srgb,var(--rare) 36%,transparent); outline-offset: -6px;
+}
+.ms-item .ms-item-reader .or-hero > div > img {
+  position: absolute; width: 78%; height: 78%; object-fit: contain; border: 0;
+}
+.ms-item .ms-item-reader .or-rank {
+  position: absolute; left: 16px; top: 13px; padding: 9px 7px; text-align: center;
+  font: 700 18px/1 var(--book); min-width: 35px; max-width: 24%;
+  color: #071123; background: var(--rank); clip-path: polygon(50% 0,100% 21%,100% 79%,50% 100%,0 79%,0 21%);
+}
+.ms-item .ms-item-reader .or-naming { text-align: center; margin-bottom: 12px; }
+.ms-item .ms-item-reader .or-naming small {
+  color: color-mix(in srgb,var(--rare) 67%,white);
+  font: 600 11px/1.4 var(--face); letter-spacing: .14em; text-transform: uppercase;
+}
+.ms-item .ms-item-reader .or-profile .or-naming h2 {
+  margin: 3px 0; padding: 0; border: 0; font: 600 26px/1.12 var(--book);
+  color: var(--text); text-shadow: none; text-transform: none; letter-spacing: .015em;
+}
+.ms-item .ms-item-reader .or-profile .or-naming p { margin: 0; color: var(--muted); font: 500 12px/1.5 var(--face); }
+.ms-item .ms-item-reader .or-profile :is(.or-description,.or-lore,.or-attr,.or-stats,.or-facts) {
+  margin: 11px 0 0; padding: 11px 0 0; border-top: 1px solid var(--line); white-space: pre-line;
+}
+.ms-item .ms-item-reader .or-profile .or-lore { font: italic 15px/1.55 Georgia, serif; color: #b0c5de; }
+.ms-item .ms-item-reader .or-profile .or-attr strong { color: var(--gold); }
+.ms-item .ms-item-reader .or-profile .or-attr p { margin: 3px 0 0; }
+.ms-item .ms-item-reader .or-profile :is(.or-stats,.or-facts) {
+  display: grid; gap: 5px clamp(24px, 8cqw, 52px); font-size: 13px; white-space: normal;
+}
+.ms-item .ms-item-reader .or-profile .or-stats { color: var(--mint); }
+.ms-item .ms-item-reader .or-profile dl > div { display: flex; justify-content: space-between; gap: 8px; padding: 1px 0; }
+.ms-item .ms-item-reader .or-profile dd { margin: 0; font-weight: 650; text-align: right; }
+.ms-item .ms-item-reader .or-profile dt { opacity: .85; }
+.ms-item .ms-item-reader .mi-reader-actions {
+  position: absolute; z-index: 1; top: 12px; right: 15px;
+  display: flex; align-items: flex-end; gap: 6px;
+}
+.ms-item .ms-item-reader .mi-reader-actions button,
+.ms-item .ms-itemwrap .ms-ihead button.mi-return {
+  display: inline-flex; align-items: center; gap: 6px; justify-content: center;
+  width: auto; height: 29px; padding: 0 10px; white-space: nowrap; border-radius: 4px;
+  background: #101f33; color: #c1e4ff; border: 1px solid #335677;
+  font: 600 12px/1 var(--ms-font); cursor: pointer; box-shadow: none;
+}
+.ms-item .ms-item-reader .mi-reader-actions button:is(:hover,:focus-visible) {
+  color: white; border-color: #87daff; background: #18395b;
+}
+.ms-item .ms-itemwrap .ms-ihead button.mi-return {
+  color: var(--accent); margin-left: auto; padding: 0 6px; height: 25px; border-color: var(--line); background: var(--surface);
+}
+.ms-item .ms-itemwrap .ms-ihead button.mi-return + button.gear { margin-left: 0; }
+@container reader (min-width: 455px) {
+  .ms-item .ms-item-reader .or-profile :is(.or-stats,.or-facts) { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .ms-item .ms-item-reader .or-profile dl > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@container reader (max-width: 520px) {
+  .ms-item .ms-item-reader .mi-reader-actions { flex-direction: column-reverse; right: 10px; }
+}
+@container item (max-width: 615px) {
+  .ms-item .ms-itemwrap .ms-ihead button.mi-return span { display: none; }
+  .ms-item .ms-itemwrap .ms-ihead button.mi-return::after { content: "RPG"; }
+}
+@container item (max-width: 480px) {
+  .ms-item .ms-itemwrap .ms-ihead button.mi-return::after { content: none; }
+}

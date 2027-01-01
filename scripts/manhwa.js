@@ -50,6 +50,7 @@ const api = {
    *  3 = places (lieux d'origine : galaxie › système › planète › lune), hook « manhwaPlaces »
    *  4 = seasonForced() (saison choisie par le MJ, ou null) : Horlogia la suit */
   apiVersion: 4,
+  itemReader: true,
   /** LIEUX D'ORIGINE : places.pick({ value }) ouvre le sélecteur ; places.info(v), .label(v), .within(v, filtre), .fromName(nom), .tree(), .load() (voir places.js) */
   places: placesApi,
   /** MONDES (Origines) et ÉPOQUES — listes uniques de la suite, modifiables dans Configuration › Éveil & origines ; hook « manhwaWorlds » quand elles changent */

@@ -25,8 +25,9 @@ async function run() {
         stats:{str:4,agi:0}, formula:"2d6 + @str - 1", ammo:{value:3,max:9}, fx:"frost", imgSize:0, imgPos:"c:33,66,120",
         custom:{edition:7,private:true}
       };
-      const item = {id:"VITM25",uuid:actor.uuid+".Item.VITM25",name:"Bâton de mage",img:actor.img,
+      const item = {id:"VITM25",uuid:actor.uuid+".Item.VITM25",documentName:"Item",type:"item",name:"Bâton de mage",img:actor.img,
         parent:actor,actor,isOwner:true,system:s, getFlag:()=>null,
+        testUserPermission:(user,level)=>user.isGM || item.isOwner || level==="OBSERVER",
         async update(patch) {
           writes.push(structuredClone(patch));
           for (const [k,v] of Object.entries(patch)) foundry.utils.setProperty(this,k,v);
@@ -84,6 +85,79 @@ async function run() {
         layouts++;
       }
 
+      // L'ouverture standard utilise la fiche RPG dans l'application de l'objet.
+      // Aucun éditeur ou dialogue parallèle n'est nécessaire pour lire l'objet.
+      let readings = 0;
+      const reader = (editable=true)=>{
+        const readers = host.querySelectorAll(".ms-item-reader");
+        check(readers.length===1 && readers[0].checkVisibility(),"une seule fiche RPG visible");
+        check(!q("prose-mirror, input, select, textarea"),"éditeur chargé en lecture");
+        check(host.querySelectorAll('[data-action="editItemView"]').length===Number(editable),"accès à l’édition");
+        for (const el of [readers[0],...readers[0].querySelectorAll(".mi-reading,.or-profile")]) {
+          check(el.clientWidth>0 && el.scrollWidth<=el.clientWidth+1,"débordement horizontal de la fiche RPG "+el.className);
+        }
+        readings++;
+        return readers[0];
+      };
+      const original = JSON.stringify(s);
+      await draw();
+      check(reader().textContent.includes(item.name),"nom manquant sur la fiche autonome");
+      const empty = sheet._prepareSubmitData({type:"submit"},host,{"system.quantity":1});
+      check(Object.keys(empty).length===0,"soumission de données pendant la consultation");
+      await action("editItemView");
+      check(field("description") && !q(".ms-item-reader"),"passage à la modification");
+      await draw();
+      check(field("description") && !q(".ms-item-reader"),"mode perdu au rafraîchissement");
+      const active = field("description");
+      active.classList.add("active");
+      await action("readItemView");
+      check(active===field("description") && !q(".ms-item-reader"),"éditeur actif perdu pendant un changement de vue");
+      active.classList.remove("active");
+      await action("readItemView");
+      reader();
+      await sheet.openItemView("edit");
+      await sheet.draw;
+      check(field("description"),"édition demandée explicitement");
+      await sheet.close();
+      await sheet.render({force:true}).draw;
+      sheet.rendered = true;
+      reader();
+      const staff = s.category;
+      for (const root of cfg.items) {
+        s.category = root.id;
+        await draw(340,380);
+        const view = reader();
+        check(view.textContent.includes(item.name) && view.textContent.includes(root.name),"identité de l’objet en lecture");
+        check(view.textContent.includes('Éclat & "givre"'),"description importée");
+        const button = q('[data-action="editItemView"]');
+        const box = button.getBoundingClientRect();
+        check(button.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)),"édition hors de portée");
+      }
+      s.category = staff;
+      const shop = {active:true,api:{itemProfile(doc) {
+        check(doc===item,"mauvais objet envoyé à la Boutique");
+        return '<article class="or-profile" data-boutique>Profil de la Boutique</article>';
+      }}};
+      game.modules.set("last-horizon-catalogue",shop);
+      for (let i=0; i<2; i++) {
+        await draw();
+        check(reader().querySelectorAll("[data-boutique]").length===1,"profil de la Boutique absent ou dupliqué");
+      }
+      shop.active = false;
+      await draw();
+      check(!reader().querySelector("[data-boutique]"),"lecture par une Boutique désactivée");
+      shop.active = true;
+      shop.api.itemProfile = ()=>null;
+      await draw();
+      check(reader().textContent.includes(item.name),"profil absent de la Boutique");
+      delete shop.api.itemProfile;
+      await draw();
+      check(reader().textContent.includes(item.name),"ancienne Boutique sans profil");
+      game.modules.delete("last-horizon-catalogue");
+      check(JSON.stringify(s)===original && !writes.length && !logged.length,"écriture au changement de vue");
+      await sheet.openItemView("edit");
+      await sheet.draw;
+
       // Tout le catalogue en HTML. Une vraie mise en page par racine et par combinaison de champs.
       const nodes = flattenTree(cfg.items), sets = new Map(), before = JSON.stringify(s);
       for (const node of nodes) {
@@ -134,17 +208,32 @@ async function run() {
       game.user.isGM = false;
       await draw();
       check(field("imgSize") && !field("ammoMode") && !field("slotCost") && !field("fx"),"réglages du propriétaire");
-      sheet.isEditable = item.isOwner = false;
+      sheet.isEditable = item.isOwner = actor.isOwner = false;
       s.category = "vehicle";
+      const publicText = s.description;
+      s.description = publicText+'<p class="secret">secretCache</p><p data-gm-only>noteCachee</p>';
       await draw();
-      check(q("[data-ms-origin]").disabled && !q("prose-mirror") && host.textContent.includes("Manuscrit ancien"),"lecture seule");
-      q('[data-note="lore"]').click();
-      check(q('[data-page="lore"]').checkVisibility(), "lore accessible en lecture seule");
+      check(reader(false).textContent.includes("Manuscrit ancien"),"lore accessible en lecture seule");
+      check(!/secretCache|noteCachee/.test(host.innerHTML) && host.textContent.includes("Éclat"),"filtrage des informations MJ");
+      await sheet.openItemView("edit");
+      await sheet.draw;
+      reader(false);
       check(!q("input:enabled, select:enabled"),"champs modifiables en lecture seule");
       for (const key of ["iSettings","editImage","cropPic","pickCat","bonusMode","bonusAdd","bonusDel","ammo"]) {
         check(!q('[data-action="'+key+'"]:not([disabled])'),"action en lecture seule "+key);
       }
-      game.user.isGM = item.isOwner = sheet.isEditable = true;
+      const permission = item.testUserPermission;
+      item.testUserPermission = ()=>false;
+      shop.api.itemProfile = ()=>"<strong>privé</strong>";
+      game.modules.set("last-horizon-catalogue",shop);
+      await draw();
+      check(reader(false).textContent.trim()===item.name && sheet.title===item.name,"détails accessibles sans permission");
+      game.modules.delete("last-horizon-catalogue");
+      item.testUserPermission = permission;
+      s.description = publicText;
+      game.user.isGM = item.isOwner = actor.isOwner = sheet.isEditable = true;
+      await sheet.openItemView("edit");
+      await sheet.draw;
       sheet.settingsOpen = false;
       settings.config = {...config,features:{dice:false,itemStats:false}};
       s.category = "weapon_firearms";
@@ -231,7 +320,21 @@ async function run() {
       await draw();
       check(field("formula").value===input.value && field("formula").type==="text","relecture du jet avancé");
       check(s.quantity===3 && s.custom.edition===7 && s.description==="'"+rich && s.stats.str===4 && !logged.length,"données annexes conservées");
-      return {categories:nodes.length,racines:cfg.items.length,combinaisons:sets.size,layouts};
+
+      // Depuis l'inventaire, seul le crayon doit demander directement l'édition.
+      settings.config = config;
+      const calls = [];
+      actor.items[0].sheet = {render:()=>calls.push("read"),openItemView:view=>calls.push(view)};
+      host.className = "application ms-sheet ms-character";
+      test.sheet.tab = "weapon";
+      await test.draw();
+      for (const selector of [".nm a[data-action]",".ms-thumb",".ed"]) {
+        const target = q('tr[data-item="item0"] '+selector);
+        check(target?.dataset.action,"accès à l’objet absent "+selector);
+        await test.action(target.dataset.action,target);
+      }
+      check(calls.join()==="read,read,edit","ouverture par le nom, l’image et le crayon "+calls.join());
+      return {categories:nodes.length,racines:cfg.items.length,combinaisons:sets.size,layouts,readings};
     });
     assert.deepEqual(errors,[]);
     console.log("Contrôles des fiches d’objet",result);

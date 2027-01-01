@@ -4,11 +4,13 @@ Système Foundry VTT v13 au centre de la suite : fiche de personnage, d'objet et
 
 La documentation détaillée du module est dans `DOCUMENTATION.md`.
 
-Code de la version **1.83.0** (dernière release), pour Foundry VTT v13.
+Code de la version **1.84.0** (dernière release), pour Foundry VTT v13.
 
-[Installer la version 1.83.0 dans The Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.83.0/system.json) · [Notes de version](https://github.com/blendbastien/manhwa-sheet/releases/tag/v1.83.0)
+[Installer la version 1.84.0 dans The Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.84.0/system.json) · [Notes de version](https://github.com/blendbastien/manhwa-sheet/releases/tag/v1.84.0)
 
-**Objets.** Cliquez sur l’insigne de rang pour le modifier, sur la catégorie pour en changer et sur la roue dentée pour régler l’image et les options disponibles. Les points des onglets indiquent les textes renseignés. Le bouton **Boutique** de l’onglet **Objets** est fourni par [Boutique du Système](https://github.com/blendbastien/catalogue/releases/latest/download/module.json).
+**Objets.** Un clic sur le nom ou l’image ouvre la **fiche RPG**. Utilisez **Modifier** ou le crayon de l’inventaire pour éditer l’objet et le livre pour revenir à la lecture. Avec la Boutique 5.3.0, l’illustration de la Boutique apparaît si l’objet n’a pas d’image propre. La lecture fonctionne aussi sans la Boutique.
+
+**En édition.** Cliquez sur l’insigne de rang pour le modifier, sur la catégorie pour en changer et sur la roue dentée pour régler l’image et les options disponibles. Les points des onglets indiquent les textes renseignés. Le bouton **Boutique** de l’onglet **Objets** est fourni par [Boutique du Système](https://github.com/blendbastien/catalogue/releases/latest/download/module.json).
 
 **Fiches existantes.** L’installation garde les identifiants, les réglages du monde et les fiches. Le mode de choix initial est libre, dans la limite des autorisations déjà accordées. Pour appliquer un choix restreint, voir **Configuration de la fiche → Éveil & origines → Choix des joueurs**. Pour enrichir un catalogue MJ déjà personnalisé, voir **Centre du MJ → Classes et sous-classes**.
 

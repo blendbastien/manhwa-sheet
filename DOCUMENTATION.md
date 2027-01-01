@@ -1,5 +1,15 @@
 # Fiche Manhwa pour Foundry VTT 13
 
+## Fiche Manhwa 1.84.0
+
+- **Lecture par défaut** — Ouvrir un objet affiche sa fiche RPG directement dans sa fenêtre, depuis le répertoire Objets comme depuis l’inventaire. Fermer puis rouvrir l’objet ramène à la lecture.
+- **Édition** — Le bouton **Modifier** ouvre le formulaire si vous en avez le droit. Le crayon de l’inventaire et la création depuis le personnage y accèdent directement. Le bouton au livre ramène à la lecture. Si un éditeur de texte est ouvert, terminez la saisie avant de revenir à la fiche RPG.
+- **Boutique** — La version 5.3.0 fournit les illustrations de la Boutique et retire le raccourci de lecture en double. Si elle est absente ou plus ancienne, la fiche RPG utilise l’image et les données de l’objet.
+
+Aucune migration, aucune modification des objets à la consultation. Le changement de vue reste local à la fenêtre et respecte les droits du monde.
+
+[Manifeste Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.84.0/system.json) · Foundry VTT 13.
+
 ## Fiche Manhwa 1.83.0
 
 - **Fiches d’objet** — Les neuf familles partagent une fenêtre de 590 × 410 px redimensionnable. Le nom, la catégorie, la rareté et les valeurs utiles sont regroupés autour de l’image. Pour modifier le rang, cliquez sur l’insigne. Si le MJ a masqué cet insigne, le sélecteur reste dans les propriétés.

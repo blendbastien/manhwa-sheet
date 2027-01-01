@@ -1012,8 +1012,12 @@ export class CharacterSheet extends ActorSheetV2 {
   static async #reassignTo(ev, t) { const it = this.actor.items.get(t.closest("[data-item]").dataset.item); if (it && t.dataset.cat) await it.update({ "system.category": t.dataset.cat }); }
   static async #reassign(ev, t) { const it = this.actor.items.get(t.closest("[data-item]").dataset.item); if (!it) return; const cat = await pickCategory(getConfig()); if (cat) await it.update({ "system.category": cat }); }
   static async #unlockStat(ev, t) { if (!game.user.isGM) return; const key = t.closest(".ms-stat").dataset.stat; await this.actor.update({ [`system.statsUnlocked.${key}`]: true }); }
-  static async #itemCreate(ev, t) { const cfg = getConfig(); const cat = await pickCategory(cfg, t.dataset.root, t.dataset.sub); if (!cat) return; const node = flattenTree(cfg.items).find(n => n.id === cat); const [it] = await this.actor.createEmbeddedDocuments("Item", [{ name: `Nouveau · ${node?.name || "objet"}`, type: "item", system: { category: cat, rank: cfg.ranks[0]?.key || "", rarity: cfg.rarities[0]?.key || "" } }]); it?.sheet.render(true); }
-  static async #itemEdit(ev, t) { this.actor.items.get(t.closest("[data-item]").dataset.item)?.sheet.render(true); }
+  static async #itemCreate(ev, t) { const cfg = getConfig(); const cat = await pickCategory(cfg, t.dataset.root, t.dataset.sub); if (!cat) return; const node = flattenTree(cfg.items).find(n => n.id === cat); const [it] = await this.actor.createEmbeddedDocuments("Item", [{ name: `Nouveau · ${node?.name || "objet"}`, type: "item", system: { category: cat, rank: cfg.ranks[0]?.key || "", rarity: cfg.rarities[0]?.key || "" } }]); const sheet = it?.sheet; if (sheet?.openItemView) return sheet.openItemView("edit"); return sheet?.render(true); }
+  static async #itemEdit(ev, t) {
+    const sheet = this.actor.items.get(t.closest("[data-item]").dataset.item)?.sheet;
+    if (sheet?.openItemView) return sheet.openItemView(t.classList.contains("ed") ? "edit" : "read");
+    return sheet?.render(true);
+  }
   static async #itemDelete(ev, t) { const it = this.actor.items.get(t.closest("[data-item]").dataset.item); if (!it) return; if (await foundry.applications.api.DialogV2.confirm({ window: { title: "Supprimer l'objet" }, classes: ["ms-dialog"], content: `<p>Supprimer <b>${esc(it.name)}</b> ?</p>` })) await it.delete(); }
   slotMax(cfg) { const base = Number(cfg.equipment.slots) || 0; return base ? base + equippedBags(this.actor).reduce((n, b) => n + (Number(b.system.slots) || 0), 0) : 0; }
   /* 1.38 : plusieurs sacs équipés, leurs places s'additionnent */

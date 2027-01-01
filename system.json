@@ -2,7 +2,7 @@
   "id": "manhwa-sheet",
   "title": "Fiche - Manhwa",
   "description": "Fiche de personnage autonome et entièrement configurable pour le jeu façon manhwa : chasseurs, régresseurs, murim, apocalypses système. Stats, monnaies, rangs, états d'éveil, origines, sections d'identité et catégories d'objets configurables, direction artistique « fenêtre système » néon et verre.",
-  "version": "1.83.0",
+  "version": "1.84.0",
   "authors": [
     {
       "name": "Bastien"
@@ -61,6 +61,6 @@
   "primaryTokenAttribute": "resources.coins",
   "url": "https://github.com/blendbastien/manhwa-sheet",
   "manifest": "https://github.com/blendbastien/manhwa-sheet/releases/latest/download/system.json",
-  "download": "https://github.com/blendbastien/manhwa-sheet/releases/download/v1.83.0/manhwa-sheet.zip",
+  "download": "https://github.com/blendbastien/manhwa-sheet/releases/download/v1.84.0/manhwa-sheet.zip",
   "socket": true
 }
