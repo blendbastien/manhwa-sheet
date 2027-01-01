@@ -1,5 +1,16 @@
 # Fiche Manhwa pour Foundry VTT 13
 
+## Fiche Manhwa 1.85.0
+
+- **Présentation des objets** — Les rangs F, E, D, C, B, A, S, SS et SSS ont chacun un blason. Les rangs personnalisés conservent leur nom. La rareté reprend la couleur du monde. Cliquez sur le blason ou la rareté pour changer le choix si vous avez les droits d’édition.
+- **Effets visuels** — Réglez l’aura, les runes, les éclats, les reflets du nom et la révélation. **Enregistrer** applique les changements à cet objet. Un observateur peut tester les effets dans sa fenêtre. Les préférences de réduction des animations restent prioritaires.
+- **Lecture** — Les attributs et l’histoire partagent la fenêtre de l’objet. Une page vide disparaît. La quantité et la valeur gardent leurs icônes en bas de la fenêtre. La condition d’obtention reste dans les réglages de l’éditeur pour les catégories concernées.
+- **Performances** — La fiche réutilise un décor précalculé et charge uniquement le blason visible à l’ouverture. Les menus sont créés au clic. L’animation s’arrête après la révélation. Un objet illustré n’a plus besoin de générer en parallèle sa fiche de Boutique.
+
+La fenêtre s’ouvre en 590 × 514 px et reste redimensionnable. Aucune migration des inventaires, des cadrages, des titres ou des listes du MJ. Les objets en jeu gardent leurs propres images.
+
+[Manifeste Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.85.0/system.json) · Foundry VTT 13.
+
 ## Fiche Manhwa 1.84.1
 
 - **Images d’objet** — Un fichier choisi sur la fiche s’affiche en entier à 100 %, même s’il remplace une illustration agrandie. Le zoom et le déplacement utilisent l’image d’origine et conservent ses proportions.

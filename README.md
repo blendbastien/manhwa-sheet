@@ -4,11 +4,13 @@ Système Foundry VTT v13 au centre de la suite : fiche de personnage, d'objet et
 
 La documentation détaillée du module est dans `DOCUMENTATION.md`.
 
-Code de la version **1.84.1** (dernière release), pour Foundry VTT v13.
+Code de la version **1.85.0** (dernière release), pour Foundry VTT v13.
 
-[Installer la version 1.84.1 dans The Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.84.1/system.json) · [Notes de version](https://github.com/blendbastien/manhwa-sheet/releases/tag/v1.84.1)
+[Installer la version 1.85.0 dans The Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.85.0/system.json) · [Notes de version](https://github.com/blendbastien/manhwa-sheet/releases/tag/v1.85.0)
 
 **Objets.** Un clic sur le nom ou l’image ouvre la **fiche RPG**. Utilisez **Modifier** ou le crayon de l’inventaire pour éditer l’objet et le livre pour revenir à la lecture. Avec la Boutique 5.3.0, l’illustration de la Boutique apparaît si l’objet n’a pas d’image propre. La lecture fonctionne aussi sans la Boutique.
+
+**Fiche RPG.** Cliquez sur le blason ou la rareté pour les changer si vous pouvez modifier l’objet. **Effets** permet de prévisualiser le décor avant de l’enregistrer. L’étoile ajoute l’objet aux accès rapides du personnage quand cette option est disponible. La quantité et la valeur restent visibles pendant la lecture. Pour les catégories qui disposent d’une condition d’obtention, son texte reste modifiable dans **Modifier → Réglages de l’objet → Condition du titre**.
 
 **Images d’objet.** Un nouveau fichier choisi sur la fiche s’affiche en entier à 100 %. Pour retrouver les bords d’une ancienne image, utilisez **Modifier → Recadrer → Image entière → Enregistrer**. Le bouton **Par catégorie** rétablit le réglage du MJ. Le recadrage modifie uniquement l’affichage.
 

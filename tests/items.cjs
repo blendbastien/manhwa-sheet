@@ -93,7 +93,8 @@ async function run() {
         check(readers.length===1 && readers[0].checkVisibility(),"une seule fiche RPG visible");
         check(!q("prose-mirror, input, select, textarea"),"éditeur chargé en lecture");
         check(host.querySelectorAll('[data-action="editItemView"]').length===Number(editable),"accès à l’édition");
-        for (const el of [readers[0],...readers[0].querySelectorAll(".mi-reading,.or-profile")]) {
+        check(!readers[0].innerHTML.includes("Fin du chapitre IV") && !q('[data-mr-tab="condition"]'),"obtention en lecture");
+        for (const el of [readers[0],...readers[0].querySelectorAll(".mi-reading,.mr-head,.mr-footer")]) {
           check(el.clientWidth>0 && el.scrollWidth<=el.clientWidth+1,"débordement horizontal de la fiche RPG "+el.className);
         }
         readings++;
@@ -102,6 +103,36 @@ async function run() {
       const original = JSON.stringify(s);
       await draw();
       check(reader().textContent.includes(item.name),"nom manquant sur la fiche autonome");
+      const click = selector=>{
+        const el = q(selector);
+        check(el && !el.disabled,"commande absente ou désactivée "+selector);
+        el.click();
+      };
+      const menu = key=>click('[data-mr-open="'+key+'"]');
+      const escMenu = ()=>document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
+      const picture = q(".mi-art-frame img");
+      check(q(".mr-name .fx-frost") && q(".mr-footer .fa-layer-group") && q(".mr-price .fa-coins"),"effet du nom et icônes de quantité et de prix");
+      check(q(".mr-custom")?.textContent==="S+" && !q(".mr-overlay"),"rang personnalisé ou menu créé prématurément");
+      click('[data-mr-tab="lore"]');
+      check(q(".mr-story").checkVisibility() && !q('[data-mr-page="stats"]').checkVisibility() && q(".mi-art-frame img")===picture,"histoire sans recréer la fiche");
+      await draw();
+      check(!q(".mr-story").hidden && q(".mi-art-frame img")===picture,"page et image conservées au rafraîchissement");
+      click('[data-mr-tab="stats"]');
+      for (const key of ["rank","rarity"]) {
+        menu(key);
+        check(q(".mi-reading").inert && q(".mr-dialog"),"ouverture de la sélection "+key);
+        escMenu();
+        check(!q(".mr-overlay") && !q(".mi-reading").inert,"annulation "+key);
+        menu(key);
+        click('[data-mr-set][aria-pressed="true"]');
+        check(!q(".mr-overlay") && !writes.length,"confirmation sans changement de "+key);
+      }
+      menu("fx");
+      check(q('[data-mr-fx="reveal"]').disabled && !q("[data-mr-play]"),"préférence sans animation ignorée");
+      click('[data-mr-fx="stars"]');
+      check(q(".mr-no-stars") && !writes.length,"prévisualisation des éclats");
+      click("[data-mr-close]");
+      check(!q(".mr-no-stars,.mr-overlay") && !writes.length,"annulation des effets");
       const empty = sheet._prepareSubmitData({type:"submit"},host,{"system.quantity":1});
       check(Object.keys(empty).length===0,"soumission de données pendant la consultation");
       await action("editItemView");
@@ -134,18 +165,30 @@ async function run() {
         check(button.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)),"édition hors de portée");
       }
       s.category = staff;
+      const own = item.img, requests = [];
+      let art = '<span class="or-sprite art-2" style="--ix:25%;--iy:50%"></span>';
       const shop = {active:true,api:{itemProfile(doc) {
-        check(doc===item,"mauvais objet envoyé à la Boutique");
-        return '<article class="or-profile" data-boutique>Profil de la Boutique</article>';
+        requests.push(doc);
+        return '<article class="or-profile" data-boutique><div class="or-hero"><div>'+art+'</div></div><p>Condition secrète de la Boutique</p></article>';
       }}};
       game.modules.set("last-horizon-catalogue",shop);
+      await draw();
+      check(!requests.length && q(".mi-art-frame img").getAttribute("src")===own,"profil Boutique inutile pour une image personnelle");
+      item.img = "icons/svg/item-bag.svg";
       for (let i=0; i<2; i++) {
         await draw();
-        check(reader().querySelectorAll("[data-boutique]").length===1,"profil de la Boutique absent ou dupliqué");
+        const view = reader();
+        check(view.querySelectorAll(".or-sprite.art-2").length===1 && q(".or-sprite").style.getPropertyValue("--ix")==="25%","illustration Boutique absente ou dupliquée");
+        check(!q("[data-boutique]") && !view.innerHTML.includes("Condition secrète"),"profil ou condition de la Boutique injectés");
       }
+      art = '<img src="pack/illustration.webp" alt="">';
+      await draw();
+      check(q(".mi-art-frame img").getAttribute("src")==="pack/illustration.webp" && !q(".or-sprite"),"repli sur une illustration de la Boutique");
+      check(requests.length && requests.every(doc=>doc===item),"mauvais objet envoyé à la Boutique");
+      const requestCount = requests.length;
       shop.active = false;
       await draw();
-      check(!reader().querySelector("[data-boutique]"),"lecture par une Boutique désactivée");
+      check(requests.length===requestCount && q(".mi-art-frame img").getAttribute("src")===item.img,"lecture par une Boutique désactivée");
       shop.active = true;
       shop.api.itemProfile = ()=>null;
       await draw();
@@ -153,6 +196,7 @@ async function run() {
       delete shop.api.itemProfile;
       await draw();
       check(reader().textContent.includes(item.name),"ancienne Boutique sans profil");
+      item.img = own;
       game.modules.delete("last-horizon-catalogue");
       check(JSON.stringify(s)===original && !writes.length && !logged.length,"écriture au changement de vue");
       await sheet.openItemView("edit");
@@ -211,10 +255,23 @@ async function run() {
       sheet.isEditable = item.isOwner = actor.isOwner = false;
       s.category = "vehicle";
       const publicText = s.description;
+      const oldLore = s.lore;
       s.description = publicText+'<p class="secret">secretCache</p><p data-gm-only>noteCachee</p>';
+      s.lore += '<p hidden>loreCache</p>';
+      s.extra = {evolution:'<p>Ascension</p><p data-secret>evolutionCache</p>'};
       await draw();
       check(reader(false).textContent.includes("Manuscrit ancien"),"lore accessible en lecture seule");
-      check(!/secretCache|noteCachee/.test(host.innerHTML) && host.textContent.includes("Éclat"),"filtrage des informations MJ");
+      check(!/secretCache|noteCachee|loreCache|evolutionCache/.test(host.innerHTML) && host.textContent.includes("Éclat") && host.textContent.includes("Ascension"),"filtrage des informations MJ");
+      check(!q('[data-mr-open="rank"],[data-mr-open="rarity"],[data-mr-fav],[data-action="roll"]'),"commandes de propriétaire en lecture seule");
+      // Foundry désactive les boutons de formulaire avant _onRender pour un observateur.
+      host.querySelectorAll("button").forEach(el=>{el.disabled=true;});
+      sheet._onRender({},{});
+      click('[data-mr-tab="lore"]');
+      check(!q(".mr-story").hidden,"navigation de l’observateur");
+      menu("fx");
+      click('[data-mr-fx="runes"]');
+      click("[data-mr-apply]");
+      check(q(".mr-no-runes") && !writes.length && !item.flags,"préférence locale de l’observateur");
       await sheet.openItemView("edit");
       await sheet.draw;
       reader(false);
@@ -224,13 +281,17 @@ async function run() {
       }
       const permission = item.testUserPermission;
       item.testUserPermission = ()=>false;
-      shop.api.itemProfile = ()=>"<strong>privé</strong>";
+      item.img = "icons/svg/item-bag.svg";
+      shop.api.itemProfile = doc=>{requests.push(doc);return "<strong>privé</strong>";};
       game.modules.set("last-horizon-catalogue",shop);
       await draw();
-      check(reader(false).textContent.trim()===item.name && sheet.title===item.name,"détails accessibles sans permission");
+      check(reader(false).textContent.trim()===item.name && sheet.title===item.name && requests.length===requestCount,"détails accessibles sans permission");
       game.modules.delete("last-horizon-catalogue");
+      item.img = own;
       item.testUserPermission = permission;
       s.description = publicText;
+      s.lore = oldLore;
+      delete s.extra;
       game.user.isGM = item.isOwner = actor.isOwner = sheet.isEditable = true;
       await sheet.openItemView("edit");
       await sheet.draw;
@@ -240,6 +301,9 @@ async function run() {
       s.ammoMode = "off";
       await draw();
       check(!field("formula") && !q("[data-bonus]") && !field("ammo.value"),"options désactivées");
+      await action("readItemView");
+      check(!q('[data-action="roll"]') && !/2d6|\+4|Munitions/.test(reader().textContent),"options désactivées en lecture");
+      await action("editItemView");
       check(!writes.length && !logged.length,"écritures au changement de réglages");
       const saved = {...s};
       // Cas usuel de la fiche du bâton, à la taille d'ouverture hors barre de titre.
@@ -269,7 +333,12 @@ async function run() {
       check(q("[data-ms-origin]").dataset.value===s.origin && field("condition") && field("lore"),"champs personnalisés");
       for (const f of ["rank","rarity","element"]) check(field(f).value===s[f] && field(f).checkVisibility(),"ancienne clé de "+f+" absente du nouveau catalogue");
       const editor = field("description");
-      for (const note of ["condition","lore","description"]) {
+      check(!q('[data-note="condition"]') && q(".ms-isettings .mi-condition")?.contains(field("condition")),"condition absente des réglages ou présente dans les onglets");
+      await action("iSettings");
+      check(field("condition").checkVisibility() && field("condition").getAttribute("value")===s.condition,"condition modifiable dans les réglages");
+      await action("iSettings");
+      check(!field("condition").checkVisibility() && field("description")===editor,"conservation des éditeurs après fermeture des réglages");
+      for (const note of ["lore","description"]) {
         const button = q('[data-note="'+note+'"]');
         check(button,"accès à "+note);
         button.click();
@@ -320,6 +389,53 @@ async function run() {
       await draw();
       check(field("formula").value===input.value && field("formula").type==="text","relecture du jet avancé");
       check(s.quantity===3 && s.custom.edition===7 && s.description==="'"+rich && s.stats.str===4 && !logged.length,"données annexes conservées");
+
+      // Les menus utilisent les clés du monde, y compris les rangs aux noms
+      // personnalisés. Seul le champ validé peut être modifié.
+      const unusual = 'Éclat <em>ancien</em> & "or"';
+      settings.config = {...config,ranks:[{key:"secret",name:unusual},{key:"suprême",name:"SSS"}],
+        rarities:[{key:"perso",name:unusual},{key:"éclat",name:"Épique"}]};
+      s.category = staff;
+      s.rank = "secret";
+      s.rarity = "perso";
+      item.name = unusual;
+      item.flags = {"manhwa-sheet":{unknown:7,readerFx:{stars:false}}};
+      const snapshot = JSON.stringify(s), recorded = writes.length;
+      await sheet.openItemView("read");
+      await sheet.draw;
+      await draw(340,380);
+      check(q(".mr-power") && host.textContent.includes("2,5 % même sans équipement"),"bonus passif en lecture");
+      check(q(".mr-name h2").textContent===unusual && q(".mr-custom").textContent===unusual && q(".mr-rare").textContent===unusual && !q("em"),"texte personnalisé interprété comme du HTML");
+      for (const [key,newKey] of [["rank","suprême"],["rarity","éclat"]]) {
+        menu(key);
+        const n = writes.length;
+        check(q('[data-mr-set="0"]').getAttribute("aria-label")===unusual && !q(".mr-dialog em"),"nom incorrect dans le sélecteur "+key);
+        click('[data-mr-set="1"]');
+        check(writes.length===n+1 && Object.keys(writes.at(-1)).join()==="system."+key && s[key]===newKey,"modification isolée de "+key);
+        await draw();
+      }
+      check(q(".mr-rank img")?.getAttribute("src").endsWith("/sss.webp") && q(".mr-rare").textContent==="Épique","relecture du blason et de la rareté");
+      menu("rank");
+      s.rank = "changement concurrent";
+      click('[data-mr-set="0"]');
+      check(s.rank==="changement concurrent" && writes.length===recorded+2,"écrasement d’un changement concurrent");
+      s.rank = "suprême";
+      menu("fx");
+      click('[data-mr-fx="stars"]');
+      click("[data-mr-apply]");
+      check(writes.length===recorded+3 && Object.keys(writes.at(-1)).join()==="flags.manhwa-sheet.readerFx.stars" && item.flags["manhwa-sheet"].readerFx.stars===true,"écriture isolée des effets");
+      await draw();
+      check(!q(".mr-no-stars") && item.flags["manhwa-sheet"].unknown===7,"effets ou drapeaux non conservés");
+      menu("fx");
+      click("[data-mr-apply]");
+      check(writes.length===recorded+3 && JSON.stringify({...s,rank:"secret",rarity:"perso"})===snapshot,"écriture d’effets inchangés ou données annexes modifiées");
+      const favorites = actor.system.favorites.slice();
+      for (const active of [true,false]) {
+        click("[data-mr-fav]");
+        await Promise.resolve();
+        check(actor.system.favorites.includes(item.id)===active && Object.keys(logged.at(-1)).join()==="system.favorites","accès rapide");
+      }
+      check(JSON.stringify(favorites)===JSON.stringify(actor.system.favorites) && writes.length===recorded+3,"autres favoris altérés");
 
       // Depuis l'inventaire, seul le crayon doit demander directement l'édition.
       settings.config = config;

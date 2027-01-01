@@ -6,7 +6,7 @@ import { esc, getConfig, fieldsOf, pathOf, iconOf, featureOn, imgDefaults, itemB
 import { rollItem } from "./dice.js";
 import { portraitStyle, cropDialog, keepPics, keepScroll } from "./crop.js";
 import { pickCategory } from "./category-picker.js";
-import { canReadItem, itemReader } from "./item-reader.js";
+import { canReadItem, itemReader, bindReader } from "./item-reader.js";
 import { richEditor } from "./rich.js";
 const { ItemSheetV2 } = foundry.applications.sheets;
 export const FX_LIST = [["", "Aucun"], ["flame", "Flamme"], ["ember", "Braise"], ["lava", "Lave"], ["solar", "Solaire"], ["gold", "Or"], ["royal", "Royal"], ["divine", "Divin"], ["holy", "Sacré"],
@@ -22,7 +22,6 @@ const FIELD_ICONS = {
 };
 const NOTES = [
   ["description", "fa-scroll", "Description", "Décrire cet objet"],
-  ["condition", "fa-trophy", "Obtention", "Préciser comment obtenir ce titre"],
   ["lore", "fa-book-open", "Lore", "Raconter son histoire"]
 ];
 const icon = name => `<i class="fa-solid ${esc(name)}" aria-hidden="true"></i>`;
@@ -104,7 +103,7 @@ function notebook(fields, s, edit, current, id) {
 }
 
 
-function settingsPanel(s, idef, gm, cfg, open) {
+function settingsPanel(s, idef, gm, cfg, open, fields) {
   const sizes = [64,96,128,160,200,260].map(n => ({ key:String(n), name:`${n} px` }));
   sizes.unshift({key:"0", name:`Par défaut (${idef.size} px)`});
   return `<section class="ms-isettings"${open ? "" : " hidden"}>
@@ -114,6 +113,7 @@ function settingsPanel(s, idef, gm, cfg, open) {
     ${gm ? `<label class="mi-field"><span>Munitions</span><select name="system.ammoMode">
       <option value=""${ok(!s.ammoMode)}>Auto</option><option value="on"${ok(s.ammoMode === "on")}>Oui</option><option value="off"${ok(s.ammoMode === "off")}>Non</option></select></label>
       <label class="mi-field"><span>Effet du nom</span><select name="system.fx">${FX_LIST.map(([key,label]) => `<option value="${key}"${ok(key === (s.fx || ""))}>${label}</option>`).join("")}</select></label>` : ""}
+    ${fields.includes("condition") ? `<div class="mi-condition"><strong>Condition du titre</strong>${richEditor("system.condition", s.condition, true)}</div>` : ""}
   </section>`;
 }
 
@@ -151,7 +151,7 @@ export class ManhwaItemSheet extends ItemSheetV2 {
   /* 1.59 : pas de rendu pendant qu'on écrit (mise à jour venue d'ailleurs) ; seul le champ modifié est envoyé */
   render(options, _options) { if (this._editItem && deferRender(this, options, _options)) return this; return super.render(options, _options); }
   _prepareSubmitData(event, form, formData, updateData) { if (!this._editItem || !this.isEditable) return {}; return onlyChanged(this, event, super._prepareSubmitData(event, form, formData, updateData)); }
-  static DEFAULT_OPTIONS = { classes: ["ms-sheet", "ms-item"], position: { width: 590, height: 410 }, window: { resizable: true, icon: "fa-solid fa-cube" }, form: { submitOnChange: true, closeOnSubmit: false }, actions: {
+  static DEFAULT_OPTIONS = { classes: ["ms-sheet", "ms-item"], position: { width: 590, height: 514 }, window: { resizable: true, icon: "fa-solid fa-cube" }, form: { submitOnChange: true, closeOnSubmit: false }, actions: {
     editItemView() { return this.openItemView("edit"); },
     readItemView() { return this.openItemView("read"); },
     editImage: ManhwaItemSheet.#editImage, cropPic: ManhwaItemSheet.#cropPic, bonusMode: ManhwaItemSheet.#bonusMode, pickCat: ManhwaItemSheet.#pickCat, iSettings: ManhwaItemSheet.#settings, roll: ManhwaItemSheet.#roll, bonusAdd: ManhwaItemSheet.#bonusAdd, bonusDel: ManhwaItemSheet.#bonusDel, rollMode: ManhwaItemSheet.#rollMode, ammo: ManhwaItemSheet.#ammo } };
@@ -172,19 +172,29 @@ export class ManhwaItemSheet extends ItemSheetV2 {
     return this.render({ force: true });
   }
 
+  // Foundry désactive les boutons de formulaire pour les observateurs.
+  // Seules la navigation et la prévisualisation sont présentes dans cette vue.
+  _onRender(context, options) {
+    super._onRender?.(context, options);
+    if (!this.isEditable && !this._editItem) {
+      for (const b of this.element.querySelectorAll(".ms-item-reader button:disabled")) b.disabled = false;
+    }
+  }
+
   async close(options) {
     const closed = await super.close(options);
     if (!this.rendered) {
       this._editItem = false;
       this.settingsOpen = false;
       this.note = null;
+      this.readPage = null;
     }
     return closed;
   }
   get title() { try { if (canReadItem(this.item) && ammoOn(getConfig(), this.item) && Number(this.item.system.ammo?.max)) return `${this.item.name} ${ammoTxt(this.item)}`; } catch (e) { console.debug("manhwa-sheet", e); } return this.item.name; }
   async _renderHTML() {
     if (!this.isEditable || !canReadItem(this.item)) this._editItem = false;
-    if (!this._editItem) return itemReader(this.item, this.isEditable);
+    if (!this._editItem) return itemReader(this.item, this.isEditable, this.readPage);
     const i = this.item, s = i.system, cfg = getConfig();
     const edit = this.isEditable, gm = game.user.isGM;
     const path = pathOf(cfg, s.category), root = path[0];
@@ -227,7 +237,7 @@ export class ManhwaItemSheet extends ItemSheetV2 {
         </div>
       </header>
       <section class="ms-body">
-        ${edit ? settingsPanel(s, idef, gm, cfg, this.settingsOpen) : ""}
+        ${edit ? settingsPanel(s, idef, gm, cfg, this.settingsOpen, fields) : ""}
         ${extra.length ? `<div class="mi-grid mi-extra">${properties(i,cfg,extra,edit)}</div>` : ""}
         ${ammo ? rounds(s, edit) : ""}
         ${fields.includes("formula") ? formulaField(s.formula, cfg, this.rollAdv, edit) : ""}
@@ -243,24 +253,16 @@ export class ManhwaItemSheet extends ItemSheetV2 {
     const reader = content.querySelector(".ms-item-reader");
     if (reader) {
       const top = reader.querySelector(".mi-reading")?.scrollTop || 0;
-      keepPics(content, result, ".or-hero img");
+      keepPics(content, result, ".mi-art-frame img");
       const pane = content.querySelector(".mi-reading");
       if (top && pane) pane.scrollTop = top;
     } else if (this._editItem) {
       keepScroll(content, () => keepPics(content, result, ".ms-ipic img"));
     } else content.innerHTML = result;
-    if (content.querySelector(".ms-item-reader")) {
-      // Même fenêtre de cadrage pour la fiche autonome et le profil de la
-      // Boutique. Les runes et illustrations de remplacement restent intactes.
-      const img = content.querySelector(".ms-item-reader .or-hero > div > img");
-      if (img) {
-        const s = this.item.system;
-        const frame = document.createElement("span");
-        frame.className = "mi-art-frame";
-        img.replaceWith(frame);
-        frame.append(img);
-        img.style.cssText = portraitStyle(s.imgPos || imgDefaults(getConfig(), s.category).pos);
-      }
+    const next = content.querySelector(".ms-item-reader");
+    if (next) {
+      if (!reader) next.classList.add("mr-enter");
+      bindReader(this, next);
       return;
     }
     // Changer de page ne détruit pas les éditeurs ouverts, ni leur brouillon.
