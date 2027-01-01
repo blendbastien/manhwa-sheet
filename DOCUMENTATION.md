@@ -1,5 +1,15 @@
 # Fiche Manhwa pour Foundry VTT 13
 
+## Fiche Manhwa 1.84.1
+
+- **Images d’objet** — Un fichier choisi sur la fiche s’affiche en entier à 100 %, même s’il remplace une illustration agrandie. Le zoom et le déplacement utilisent l’image d’origine et conservent ses proportions.
+- **Recadrage** — Pour retrouver les bords d’un ancien visuel, ouvrez **Modifier → Recadrer → Image entière → Enregistrer**. Le bouton **Par catégorie** rétablit le cadrage choisi par le MJ.
+- **Affichage** — La fiche RPG, l’éditeur et les vignettes du personnage reprennent le cadrage de l’objet, avec ou sans la Boutique.
+
+Les cadrages enregistrés restent disponibles. Ouvrir la fiche ou annuler un changement conserve les données de l’objet. Le recadrage ne modifie aucun fichier image.
+
+[Manifeste Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.84.1/system.json) · Foundry VTT 13.
+
 ## Fiche Manhwa 1.84.0
 
 - **Lecture par défaut** — Ouvrir un objet affiche sa fiche RPG directement dans sa fenêtre, depuis le répertoire Objets comme depuis l’inventaire. Fermer puis rouvrir l’objet ramène à la lecture.

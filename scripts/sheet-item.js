@@ -4,8 +4,7 @@ import { button as originButton } from "./places.js";
 import { onlyChanged, deferRender } from "./sheetguard.js";
 import { esc, getConfig, fieldsOf, pathOf, iconOf, featureOn, imgDefaults, itemBonuses, ITEM_FIELDS } from "./config.js";
 import { rollItem } from "./dice.js";
-import { portraitStyle } from "./sheet-character.js";
-import { cropDialog, keepPics, keepScroll } from "./crop.js";
+import { portraitStyle, cropDialog, keepPics, keepScroll } from "./crop.js";
 import { pickCategory } from "./category-picker.js";
 import { canReadItem, itemReader } from "./item-reader.js";
 import { richEditor } from "./rich.js";
@@ -155,7 +154,7 @@ export class ManhwaItemSheet extends ItemSheetV2 {
   static DEFAULT_OPTIONS = { classes: ["ms-sheet", "ms-item"], position: { width: 590, height: 410 }, window: { resizable: true, icon: "fa-solid fa-cube" }, form: { submitOnChange: true, closeOnSubmit: false }, actions: {
     editItemView() { return this.openItemView("edit"); },
     readItemView() { return this.openItemView("read"); },
-    cropPic: ManhwaItemSheet.#cropPic, bonusMode: ManhwaItemSheet.#bonusMode, pickCat: ManhwaItemSheet.#pickCat, iSettings: ManhwaItemSheet.#settings, roll: ManhwaItemSheet.#roll, bonusAdd: ManhwaItemSheet.#bonusAdd, bonusDel: ManhwaItemSheet.#bonusDel, rollMode: ManhwaItemSheet.#rollMode, ammo: ManhwaItemSheet.#ammo } };
+    editImage: ManhwaItemSheet.#editImage, cropPic: ManhwaItemSheet.#cropPic, bonusMode: ManhwaItemSheet.#bonusMode, pickCat: ManhwaItemSheet.#pickCat, iSettings: ManhwaItemSheet.#settings, roll: ManhwaItemSheet.#roll, bonusAdd: ManhwaItemSheet.#bonusAdd, bonusDel: ManhwaItemSheet.#bonusDel, rollMode: ManhwaItemSheet.#rollMode, ammo: ManhwaItemSheet.#ammo } };
   constructor(...a) { super(...a); this._editItem = false; this.settingsOpen = false; }
 
   // La vue est locale à cette fenêtre, sans flag sur le personnage, l'objet ou le monde.
@@ -250,7 +249,20 @@ export class ManhwaItemSheet extends ItemSheetV2 {
     } else if (this._editItem) {
       keepScroll(content, () => keepPics(content, result, ".ms-ipic img"));
     } else content.innerHTML = result;
-    if (content.querySelector(".ms-item-reader")) return;
+    if (content.querySelector(".ms-item-reader")) {
+      // Même fenêtre de cadrage pour la fiche autonome et le profil de la
+      // Boutique. Les runes et illustrations de remplacement restent intactes.
+      const img = content.querySelector(".ms-item-reader .or-hero > div > img");
+      if (img) {
+        const s = this.item.system;
+        const frame = document.createElement("span");
+        frame.className = "mi-art-frame";
+        img.replaceWith(frame);
+        frame.append(img);
+        img.style.cssText = portraitStyle(s.imgPos || imgDefaults(getConfig(), s.category).pos);
+      }
+      return;
+    }
     // Changer de page ne détruit pas les éditeurs ouverts, ni leur brouillon.
     const book = content.querySelector(".mi-notes");
     book.querySelector("nav").addEventListener("click", event => {
@@ -300,10 +312,44 @@ export class ManhwaItemSheet extends ItemSheetV2 {
     });
   }
 
-  /* 1.67 : recadrage ; « défaut » = cadrage de la catégorie */
-  static async #cropPic(ev, t) { if (!this.isEditable) return; ev.stopPropagation(); const s = this.item.system; const idef = imgDefaults(getConfig(), s.category); const frame = this.element.querySelector(".ms-ipic");
-    const v = await cropDialog({ src: this.item.img, value: s.imgPos || idef.pos || "center", frame, title: `Recadrer — ${this.item.name}`, defaultLabel: "Revenir au cadrage de la catégorie" });
-    if (v !== null && v !== s.imgPos) await this.item.update({ "system.imgPos": v }); }
+  static #editImage() {
+    if (!this.isEditable) return;
+    const item = this.item, src = item.img, current = item.system.imgPos || "";
+    const Picker = foundry.applications.apps.FilePicker.implementation;
+    return new Picker({
+      type: "image", current: src,
+      callback: path => {
+        if (!this.isEditable || !path || path === src || path === item.img) return;
+        if (item.img !== src || (item.system.imgPos || "") !== current) {
+          ui.notifications.warn("L’image ou son cadrage a changé entre-temps. Rouvre le sélecteur pour vérifier avant de la remplacer.");
+          return;
+        }
+        // Réinitialiser le cadrage seulement lors d'un remplacement manuel.
+        // Un import avec cadrage, une annulation ou un simple rendu ne changent rien.
+        const defaults = imgDefaults(getConfig(), item.system.category);
+        const pos = defaults.pos === "contain" ? "" : "contain";
+        return item.update({ img: path, "system.imgPos": pos });
+      }
+    }).render(true);
+  }
+
+  static async #cropPic(ev) {
+    if (!this.isEditable) return;
+    ev.stopPropagation();
+    const item = this.item, s = item.system;
+    const src = item.img, current = s.imgPos || "";
+    const defaults = imgDefaults(getConfig(), s.category);
+    const v = await cropDialog({
+      item: true, src, current, value: current || defaults.pos, defaultValue: defaults.pos,
+      title: `Recadrer — ${item.name}`, defaultLabel: "Revenir au cadrage de la catégorie"
+    });
+    if (typeof v !== "string" || v === current || !this.isEditable) return;
+    if (item.img !== src || (item.system.imgPos || "") !== current) {
+      ui.notifications.warn("L’image ou son cadrage a changé entre-temps. Rouvre le recadrage pour repartir de la version actuelle.");
+      return;
+    }
+    await item.update({ "system.imgPos": v });
+  }
   static async #bonusAdd(ev, t) { if (!this.isEditable) return; const cfg = getConfig(); const cur = itemBonuses(this.item); const add = t.dataset.all ? cfg.stats.filter(st => !cur.some(b => b.stat === st.key)).map(st => ({ stat: st.key, value: 0, pct: false, passive: false })) : [{ stat: cfg.stats.find(st => !cur.some(b => b.stat === st.key))?.key || cfg.stats[0]?.key, value: 1, pct: false, passive: false }]; await this.item.update({ "system.bonuses": [...cur, ...add] }); }
   static async #bonusDel(ev, t) { if (!this.isEditable) return; const k = Number(t.closest(".brow").dataset.k); const cur = itemBonuses(this.item); cur.splice(k, 1); await this.item.update({ "system.bonuses": cur }); }
   static async #bonusMode(ev, t) { if (!this.isEditable) return; const mode = t.dataset.mode; this.bonusesOpen = mode === "on"; const upd = { "system.bonusMode": mode }; if (mode === "on" && !itemBonuses(this.item).length) { const cfg = getConfig(); upd["system.bonuses"] = [{ stat: cfg.stats[0]?.key, value: 1, pct: false, passive: false }]; } await this.item.update(upd); }

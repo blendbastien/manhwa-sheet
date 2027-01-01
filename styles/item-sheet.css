@@ -231,8 +231,11 @@
   border-radius: 50%; border: 1px solid color-mix(in srgb,var(--rare) 52%,transparent);
   outline: 1px dashed color-mix(in srgb,var(--rare) 36%,transparent); outline-offset: -6px;
 }
-.ms-item .ms-item-reader .or-hero > div > img {
-  position: absolute; width: 78%; height: 78%; object-fit: contain; border: 0;
+.ms-item .ms-item-reader .mi-art-frame {
+  position: absolute; inset: 11%; overflow: hidden; filter: drop-shadow(0 5px 5px #0005);
+}
+.ms-item .ms-item-reader .mi-art-frame img {
+  display: block; width: 100%; height: 100%; object-fit: contain; border: 0; border-radius: 0;
 }
 .ms-item .ms-item-reader .or-rank {
   position: absolute; left: 16px; top: 13px; padding: 9px 7px; text-align: center;
@@ -294,3 +297,32 @@
 @container item (max-width: 480px) {
   .ms-item .ms-itemwrap .ms-ihead button.mi-return::after { content: none; }
 }
+
+/* Le dézoom révèle les bords de l'original. Les badges restent hors du masque. */
+.ms-qa .qa-i .ms-item-frame, .ms-orphans .row .ms-item-frame, .ms-titles-dlg .row .ms-item-frame {
+  display: block; overflow: hidden; flex: none; width: 100%; height: 100%; border-radius: 5px;
+}
+.ms-orphans .row .ms-item-frame { width: 26px; height: 26px; border-radius: 3px; }
+.ms-titles-dlg .row .ms-item-frame { width: 40px; height: 40px; border: 1px solid var(--rc); }
+:is(.ms-qa .qa-i, .ms-orphans .row, .ms-titles-dlg .row) .ms-item-frame img {
+  width: 100%; height: 100%; display: block; border: none; border-radius: 0; object-fit: contain;
+}
+.ms-crop.mi-crop .box {
+  width: min(100%, 300px, 51vh); aspect-ratio: 1; flex: none; border-radius: 6px;
+  border: 1px solid #476484; background: radial-gradient(circle, #142744, #070d18);
+  box-shadow: none; touch-action: none;
+}
+.ms-crop.mi-crop .box img { object-fit: contain; border-radius: 0; max-width: none; max-height: none; }
+.ms-crop.mi-crop .ctrl label { gap: 12px; color: #b4cde8; }
+.ms-crop.mi-crop .ctrl input { min-width: 0; cursor: pointer; }
+.ms-crop.mi-crop .ctrl output { min-width: 49px; color: #ecf7ff; text-align: right; letter-spacing: 0; }
+.mi-crop-tools { display: flex; width: 100%; gap: 7px; }
+.mi-crop-tools button {
+  flex: 1; width: auto; height: 32px; border-radius: 4px; background: #101f33; border: 1px solid #335677;
+  color: #bcd6f0; font: 600 12px var(--ms-font, sans-serif); cursor: pointer;
+}
+.mi-crop-tools button.reset { color: #9ce5ff; border-color: #3b85a8; }
+.mi-crop-tools button:is(:hover, :focus-visible, [aria-pressed=true]) {
+  color: white; border-color: #89d6ff; background: #163656; box-shadow: none;
+}
+.ms-crop.mi-crop .hint { margin: 0; color: #afc1d9; line-height: 1.4; }

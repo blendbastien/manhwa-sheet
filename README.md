@@ -4,11 +4,13 @@ Système Foundry VTT v13 au centre de la suite : fiche de personnage, d'objet et
 
 La documentation détaillée du module est dans `DOCUMENTATION.md`.
 
-Code de la version **1.84.0** (dernière release), pour Foundry VTT v13.
+Code de la version **1.84.1** (dernière release), pour Foundry VTT v13.
 
-[Installer la version 1.84.0 dans The Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.84.0/system.json) · [Notes de version](https://github.com/blendbastien/manhwa-sheet/releases/tag/v1.84.0)
+[Installer la version 1.84.1 dans The Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.84.1/system.json) · [Notes de version](https://github.com/blendbastien/manhwa-sheet/releases/tag/v1.84.1)
 
 **Objets.** Un clic sur le nom ou l’image ouvre la **fiche RPG**. Utilisez **Modifier** ou le crayon de l’inventaire pour éditer l’objet et le livre pour revenir à la lecture. Avec la Boutique 5.3.0, l’illustration de la Boutique apparaît si l’objet n’a pas d’image propre. La lecture fonctionne aussi sans la Boutique.
+
+**Images d’objet.** Un nouveau fichier choisi sur la fiche s’affiche en entier à 100 %. Pour retrouver les bords d’une ancienne image, utilisez **Modifier → Recadrer → Image entière → Enregistrer**. Le bouton **Par catégorie** rétablit le réglage du MJ. Le recadrage modifie uniquement l’affichage.
 
 **En édition.** Cliquez sur l’insigne de rang pour le modifier, sur la catégorie pour en changer et sur la roue dentée pour régler l’image et les options disponibles. Les points des onglets indiquent les textes renseignés. Le bouton **Boutique** de l’onglet **Objets** est fourni par [Boutique du Système](https://github.com/blendbastien/catalogue/releases/latest/download/module.json).
 
@@ -31,6 +33,7 @@ Les tests s’exécutent à la racine du dépôt sous Node.js 24 avec Playwright
 ```bash
 node tests/sheet.cjs
 node tests/items.cjs
+node tests/crop.cjs
 node tests/book.cjs
 node tests/choices.cjs
 node tests/classes.mjs

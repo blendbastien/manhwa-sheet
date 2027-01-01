@@ -350,7 +350,7 @@ export function xpBetween(cfg, from, to) { let s = 0; for (let l = from; l < to;
 /* gauge state from thresholds : "" | warn | crit | empty */
 export function gaugeState(cfg, val, max) { if (!max) return ""; if (val <= 0) return "empty"; const p = val / max * 100; const gs = cfg.gaugeStyle || {}; if (p <= (Number(gs.crit) || 0)) return "crit"; if (p <= (Number(gs.warn) || 0)) return "warn"; return ""; }
 /* per-category image defaults (inherited down the tree) : { size, pos } */
-export function imgDefaults(cfg, catId) { let n = findNode(cfg, catId); let size = 0, pos = ""; while (n) { if (!size && n.imgSize) size = Number(n.imgSize); if (!pos && n.imgPos) pos = n.imgPos; n = n.parent; } return { size: size || Number(cfg.itemImageSize) || 128, pos: pos || "center" }; }
+export function imgDefaults(cfg, catId) { let n = findNode(cfg, catId); let size = 0, pos = ""; while (n) { if (!size && n.imgSize) size = Number(n.imgSize); if (!pos && n.imgPos) pos = n.imgPos; n = n.parent; } return { size: size || Number(cfg.itemImageSize) || 128, pos: pos || "contain" }; }
 
 /* garder la saisie en cours quand une fenêtre se redessine (message reçu, joueur qui bouge…) : même champ, même curseur */
 export function focusKey(c) {
