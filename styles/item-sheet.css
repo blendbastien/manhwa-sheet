@@ -304,7 +304,7 @@
   height:auto; max-height:none; max-width:100%; min-width:0; overflow:visible; margin:0;
 }
 .ms-item .ms-item-reader .mr-rank {
-  display:grid; grid-template-columns:minmax(0,1fr); align-items:center; mix-blend-mode:screen;
+  display:grid; grid-template-columns:minmax(0,1fr); align-items:center;
   justify-items:center; gap:3px; width:fit-content; color:#f4eaff;
   text-align:center; overflow-wrap:anywhere;
 }
@@ -322,7 +322,7 @@
 }
 .ms-item .mr-rank i,.ms-item .mr-rare i { font-size:10px; }
 .ms-item .ms-item-reader .mr-crest {
-  width:min(clamp(54px,15cqw,100px),calc(var(--art) - 38px)); height:auto; max-width:100%; max-height:none;
+  width:min(clamp(64px,17cqw,110px),calc(var(--art) - 38px)); height:auto; max-width:100%; max-height:none;
   aspect-ratio:1; display:block; border:none; background:none; object-fit:contain; border-radius:0;
 }
 .ms-item .mr-custom {
@@ -449,7 +449,7 @@
 .ms-item [data-popup=rank] .mr-options { grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:max-content; }
 .ms-item [data-popup=rank] button { justify-content:center; text-align:center; max-height:none; }
 .ms-item [data-popup=rank] .mr-options button { height:auto; min-width:0; }
-.ms-item .mr-options .mr-crest { width:clamp(43px,13cqh,65px); mix-blend-mode:screen; }
+.ms-item .mr-options .mr-crest { width:clamp(50px,14cqh,72px); }
 .ms-item .mr-options button[data-mr-fx] { border:none; justify-content:space-between; background:transparent; }
 .ms-item .mr-options button[data-mr-fx]:hover { background:#212b44; }
 .ms-item .mr-options button[data-mr-fx] i { width:28px; height:16px; border-radius:12px; background:#39435a; flex:none; }

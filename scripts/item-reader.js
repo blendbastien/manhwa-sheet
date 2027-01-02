@@ -50,7 +50,8 @@ function crest(name) {
   const key = String(name).trim().toLowerCase();
   if (!/^(?:[fedcba]|s{1,3})$/.test(key)) return `<span class="mr-custom">${esc(name)}</span>`;
   const path = `systems/${SYS}/assets/ui/ranks/${key}.webp`;
-  return `<img class="mr-crest" alt="${esc(name)}" src="${esc(foundry.utils.getRoute?.(path) || path)}" decoding="async" draggable="false">`;
+  // Révision du jeu d'images, commune aux fiches et au sélecteur pour partager le cache.
+  return `<img class="mr-crest" alt="${esc(name)}" src="${esc(foundry.utils.getRoute?.(path) || path)}?v=2" decoding="async" draggable="false">`;
 }
 
 // Seule la Boutique connaît la correspondance entre un modèle et sa planche.

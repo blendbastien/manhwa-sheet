@@ -224,6 +224,16 @@ async function run() {
           if (grade) framed(q('[data-mr-set][aria-pressed="true"]'),"rang actif à l’ouverture");
           const options = host.querySelectorAll("[data-mr-set]");
           check(options.length===rankChoices.length,"rangs manquants dans le menu "+state);
+          if (!rankLayouts) {
+            const icons = Array.from(host.querySelectorAll("[data-mr-set] .mr-crest"));
+            check(icons.length===9,"neuf blasons standard attendus");
+            await Promise.all(icons.map(img=>img.decode()));
+            for (const img of icons) {
+              const label = img.closest("button").getAttribute("aria-label");
+              check(img.alt===label && new URL(img.src).pathname.endsWith("/"+label.toLowerCase()+".webp"),"blason incorrect pour "+label);
+              check(getComputedStyle(img).objectFit==="contain","blason déformé ou coupé pour "+label);
+            }
+          }
           for (const option of options) {
             option.scrollIntoView({block:"nearest"});
             framed(option,"option "+option.getAttribute("aria-label"));
@@ -485,7 +495,7 @@ async function run() {
         check(writes.length===n+1 && Object.keys(writes.at(-1)).join()==="system."+key && s[key]===newKey,"modification isolée de "+key);
         await draw();
       }
-      check(q(".mr-rank img")?.getAttribute("src").endsWith("/sss.webp") && q(".mr-rare").textContent==="Épique","relecture du blason et de la rareté");
+      check(new URL(q(".mr-rank img").src).pathname.endsWith("/sss.webp") && q(".mr-rare").textContent==="Épique","relecture du blason et de la rareté");
       menu("rank");
       s.rank = "changement concurrent";
       click('[data-mr-set="0"]');

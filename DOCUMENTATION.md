@@ -1,5 +1,14 @@
 # Fiche Manhwa pour Foundry VTT 13
 
+## Fiche Manhwa 1.85.3
+
+- **Nouveaux blasons** — Les neuf rangs F, E, D, C, B, A, S, SS et SSS utilisent les illustrations WebP transparentes sur la fiche RPG des objets et dans le sélecteur.
+- **Affichage** — Le cadre s’adapte aux proportions de chaque illustration. Les ornements restent entiers sur les petites fiches. Seul le blason actif est chargé avant l’ouverture du sélecteur.
+
+Les rangs attribués, les noms personnalisés et le choix **Aucun rang** sont conservés.
+
+[Manifeste Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.85.3/system.json) · Foundry VTT 13.
+
 ## Fiche Manhwa 1.85.2
 
 - **Rangs des objets** — Le bouton **+ Rang** et les blasons disposent d’une zone à gauche de l’illustration. Les rangs S, SS, SSS et les noms personnalisés s’adaptent à la fenêtre. Si la liste est longue, le menu défile et s’ouvre sur le rang sélectionné.
