@@ -1,5 +1,14 @@
 # Fiche Manhwa pour Foundry VTT 13
 
+## Fiche Manhwa 1.85.2
+
+- **Rangs des objets** — Le bouton **+ Rang** et les blasons disposent d’une zone à gauche de l’illustration. Les rangs S, SS, SSS et les noms personnalisés s’adaptent à la fenêtre. Si la liste est longue, le menu défile et s’ouvre sur le rang sélectionné.
+- **Prix** — Un encadré doré affiche le montant et la monnaie du monde à droite de l’objet. La quantité est indiquée séparément. Sur une fiche de 480 px de large ou moins, ces informations passent au-dessus de l’illustration.
+
+Cette mise à jour concerne l’affichage. Les prix, les quantités, les rangs et les cadrages existants sont conservés.
+
+[Manifeste Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.85.2/system.json) · Foundry VTT 13.
+
 ## Fiche Manhwa 1.85.1
 
 - **Objets sans rang** — Cliquez sur le blason puis sur **Aucun rang** pour le retirer. Utilisez **+ Rang** pour choisir un nouveau rang. Le même choix est disponible dans **Modifier**, y compris lorsque le MJ masque les blasons.

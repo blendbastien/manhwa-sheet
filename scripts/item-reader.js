@@ -105,7 +105,9 @@ function attributes(doc, cfg, fields) {
 
 function choice(kind, html, name, editable, cls) {
   const tag = editable ? "button" : "span";
-  return `<${tag} class="${cls}" aria-label="${esc(name)}"${editable ? ` type="button" data-mr-open="${kind}" aria-expanded="false" aria-haspopup="dialog"` : ""}>${html}${editable ? icon("fa-angle-down") : ""}</${tag}>`;
+  const arrow = editable ? icon("fa-angle-down") : "";
+  const caption = kind === "rank" ? `<small>Rang${arrow}</small>` : arrow;
+  return `<${tag} class="${cls}" aria-label="${esc(name)}"${editable ? ` type="button" data-mr-open="${kind}" aria-expanded="false" aria-haspopup="dialog"` : ""}>${html}${caption}</${tag}>`;
 }
 
 export function itemReader(doc, editable, page) {
@@ -117,7 +119,7 @@ export function itemReader(doc, editable, page) {
   const rs = cfg.itemRankStyle || {}, pos = s.imgPos || imgDefaults(cfg, s.category).pos;
   const canRank = editable && fields.includes("rank") && rs.badge !== false;
   const rankButton = grade && rs.badge !== false
-    ? choice("rank", crest(grade) + "<small>Rang</small>", "Rang "+grade, canRank, "mr-rank")
+    ? choice("rank", crest(grade), "Rang "+grade, canRank, "mr-rank")
     : canRank ? `<button type="button" class="mr-assign" data-mr-open="rank" aria-haspopup="dialog" aria-expanded="false" aria-label="Aucun rang · Choisir un rang">${icon("fa-plus")} Rang</button>` : "";
   const roll = editable && featureOn(cfg, "dice") && s.formula && fields.includes("formula");
   const fav = editable && doc.actor?.isOwner && Array.isArray(doc.actor.system?.favorites) && featureOn(cfg, "favorites");
@@ -131,7 +133,8 @@ export function itemReader(doc, editable, page) {
   const tier = rarityPower(cfg, s.rarity);
   const diamonds = `<span aria-hidden="true" class="mr-gems${tier ? " mr-rich" : ""}"></span>`;
   const titleFx = /^[a-z]+$/.test(s.fx || "") ? "fx-" + s.fx : "";
-  const price = `${number.format(Number(s.value) || 0)} ${goldResource(cfg)?.name || "G"}`;
+  const price = number.format(Number(s.value) || 0);
+  const currency = goldResource(cfg)?.name || "G";
   const name = esc(doc.name);
   return `<section class="ms-item-reader ${fx.join(" ")}" aria-label="Fiche RPG" style="--rare:${tone(rarity?.color)};--rank:${tone(rank?.color)};--power:${tier};--strength:${Math.max(0, Math.min(2, Number(rs.strength ?? 1)))}">
     <div class="mi-reading">
@@ -146,15 +149,23 @@ export function itemReader(doc, editable, page) {
       </div>
       <section class="mr-banner">
         <span aria-hidden="true" class="mr-mist"></span><span aria-hidden="true" class="mr-runes"></span><span aria-hidden="true" class="mr-stars"></span>
+        ${rankButton ? `<div class="mr-grade">${rankButton}</div>` : ""}
         <div class="or-hero">
           <div class="mr-display">${illustration(doc, pos)}
             <button type="button" class="mr-replay" aria-label="Rejouer la révélation" title="Rejouer la révélation"></button>
           </div>
-          ${rankButton}
         </div>
         <div class="mr-name">
           ${rare ? `<div class="mr-order">${diamonds}${choice("rarity", esc(rare), "Rareté "+rare, editable && fields.includes("rarity"), "mr-rare")}${diamonds}</div>` : ""}
           <h2 class="${titleFx}">${name}</h2>
+        </div>
+        <div class="mr-footer">
+          <div class="mr-price">
+            <span>${icon("fa-coins")} Prix</span>
+            <strong>${price} <small>${esc(currency)}</small></strong>
+          </div>
+          <span class="mr-qty" title="Quantité">${icon("fa-layer-group")} Quantité <b>${number.format(s.quantity ?? 1)}</b></span>
+          ${s.equipped ? `<span class="mr-worn">${icon("fa-shield-halved")} Équipé</span>` : ""}
         </div>
       </section>
       ${buttons ? `<nav class="mr-nav" aria-label="Sections de l’objet">
@@ -163,11 +174,6 @@ export function itemReader(doc, editable, page) {
       </nav>` : ""}
       ${body ? `<div class="mr-page" data-mr-page="stats"${history ? " hidden" : ""}>${body}</div>` : ""}
       ${lore ? `<div class="mr-page mr-story" data-mr-page="lore"${!history ? " hidden" : ""}>${lore}</div>` : ""}
-    </div>
-    <div class="mr-footer">
-        <span title="Quantité"><span class="mr-sr">Quantité </span>${icon("fa-layer-group")} ${number.format(s.quantity ?? 1)}</span>
-        ${s.equipped ? `<span class="mr-worn">${icon("fa-shield-halved")} Équipé</span>` : ""}
-        <span class="mr-price" title="Valeur"><span class="mr-sr">Valeur </span>${icon("fa-coins")} ${esc(price)}</span>
     </div>
   </section>`;
 }
@@ -224,7 +230,7 @@ export function bindReader(app, root) {
     focus.focus({preventScroll:true});
     const options = overlay.querySelector(".mr-options");
     if (focus.parentElement === options && options.scrollHeight > options.clientHeight)
-      options.scrollTop = focus.offsetTop - options.clientHeight / 2;
+      options.scrollTop = focus.offsetTop - (options.clientHeight - focus.offsetHeight) / 2;
   }
   root.addEventListener("keydown", event => {
     if (!overlay) return;

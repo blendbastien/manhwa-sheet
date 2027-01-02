@@ -165,6 +165,77 @@ async function run() {
         check(button.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)),"édition hors de portée");
       }
       s.category = staff;
+
+      // Une feuille de style chargée après la fiche peut fixer la taille des
+      // boutons. Tester les cadres réels, y compris le menu et ses ancêtres.
+      const defaults = document.createElement("style");
+      defaults.textContent = `.application button {width:100%;height:var(--input-height,32px);max-height:var(--input-height,32px);overflow:hidden}
+        .application img {max-height:100%}`;
+      document.head.append(defaults);
+      const grades = ["S","SS","SSS","EX+"], initialItem = {...s};
+      const rankChoices = ["F","E","D","C","B","A",...grades].map(name=>({key:name,name}));
+      settings.config = {...config,ranks:rankChoices};
+      let rankLayouts = 0;
+      for (const [w,h,simple] of [[340,310],[340,740,true],[340,900],[481,900],[590,514],[900,310]]) {
+        Object.assign(s,initialItem);
+        if (simple) Object.assign(s,{stats:{},level:1,slots:0,origin:"",manufacturer:"",formula:"",description:"",lore:""});
+        for (const grade of ["",...grades]) {
+          s.rank = grade;
+          s.value = grade==="SSS" ? 9876543 : initialItem.value;
+          await draw(w,h);
+          reader();
+          const state = (grade || "sans rang")+" à "+w+"×"+h;
+          if (simple) check(q(".mr-simple"),"cas sans description ni bonus absent "+state);
+          const framed = (el,label)=>{
+            check(el?.checkVisibility() && el.clientWidth && el.clientHeight,label+" absent "+state);
+            check(el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1,label+" tronqué "+state);
+            const r = el.getBoundingClientRect();
+            for (let p = el.parentElement; p; p = p.parentElement) {
+              const style = getComputedStyle(p), box = p.getBoundingClientRect();
+              if (p===host || style.overflowX!=="visible") check(r.left>=box.left-1 && r.right<=box.right+1,label+" rogné en largeur par "+p.className+" "+state);
+              if (p===host || style.overflowY!=="visible") check(r.top>=box.top-1 && r.bottom<=box.bottom+1,label+" rogné en hauteur par "+p.className+" "+state);
+              if (p===host) break;
+            }
+            return r;
+          };
+          const button = q(grade ? ".mr-rank" : ".mr-assign");
+          const crest = button?.querySelector(".mr-crest,.mr-custom");
+          if (crest instanceof HTMLImageElement) await crest.decode();
+          const box = framed(button,"commande de rang");
+          check(button.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)),"commande de rang masquée "+state);
+          if (grade) {
+            const badge = framed(crest,"blason");
+            check(badge.top>=box.top-1 && badge.bottom<=box.bottom+1 && badge.left>=box.left-1 && badge.right<=box.right+1,"blason hors du bouton "+state);
+          }
+          const price = q(".mr-banner .mr-price");
+          const value = framed(price,"prix");
+          check(/prix/i.test(price.innerText) && price.innerText.toLowerCase().replace(/\s/g,"").includes(s.value+"gold"),"montant ou monnaie illisible "+state);
+          check(q(".mr-qty b")?.innerText===String(s.quantity),"quantité confondue avec le prix "+state);
+          // Mesurer le cadre de l’image, pas le fichier volontairement agrandi
+          // par le recadrage enregistré sur l’objet.
+          const art = q(".or-hero > .mr-display").getBoundingClientRect();
+          const hero = q(".or-hero").getBoundingClientRect(), banner = q(".mr-banner").getBoundingClientRect();
+          check(art.width>=90 && Math.abs(art.width-art.height)<=1,"illustration déformée ou trop petite "+state);
+          check(art.width<=hero.width+1 && art.height<=hero.height+1 && Math.abs(art.x+art.width/2-banner.x-banner.width/2)<=1,"illustration décentrée ou hors cadre "+state);
+          const separate = (a,b)=>a.right<=b.left+1 || b.right<=a.left+1 || a.bottom<=b.top+1 || b.bottom<=a.top+1;
+          check(separate(box,art) && separate(value,art) && separate(box,value),"prix, rang ou illustration superposés "+state);
+          menu("rank");
+          framed(q("[data-mr-clear]"),"bouton Aucun rang");
+          if (grade) framed(q('[data-mr-set][aria-pressed="true"]'),"rang actif à l’ouverture");
+          const options = host.querySelectorAll("[data-mr-set]");
+          check(options.length===rankChoices.length,"rangs manquants dans le menu "+state);
+          for (const option of options) {
+            option.scrollIntoView({block:"nearest"});
+            framed(option,"option "+option.getAttribute("aria-label"));
+            framed(option.querySelector(".mr-crest,.mr-custom"),"blason du menu");
+          }
+          escMenu();
+          rankLayouts++;
+        }
+      }
+      defaults.remove();
+      settings.config = config;
+      Object.assign(s,initialItem);
       const own = item.img, requests = [];
       let art = '<span class="or-sprite art-2" style="--ix:25%;--iy:50%"></span>';
       const shop = {active:true,api:{itemProfile(doc) {
@@ -501,7 +572,7 @@ async function run() {
         await test.action(target.dataset.action,target);
       }
       check(calls.join()==="read,read,edit","ouverture par le nom, l’image et le crayon "+calls.join());
-      return {categories:nodes.length,racines:cfg.items.length,combinaisons:sets.size,layouts,readings};
+      return {categories:nodes.length,racines:cfg.items.length,combinaisons:sets.size,layouts,readings,rankLayouts};
     });
     assert.deepEqual(errors,[]);
     console.log("Contrôles des fiches d’objet",result);
