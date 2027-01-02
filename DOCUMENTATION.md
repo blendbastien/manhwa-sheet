@@ -1,5 +1,14 @@
 # Fiche Manhwa pour Foundry VTT 13
 
+## Fiche Manhwa 1.85.4
+
+- **Blasons des objets** — Sur la fiche RPG et dans le sélecteur, les rangs D, C, B et A gagnent une lueur bleue, cyan, violette ou émeraude. Le S reçoit une couronne solaire, le SS un anneau écarlate et le SSS des rayons bleu argenté. F et E restent sobres.
+- **Réglages** — Dans **Effets**, désactivez **Éclats et particules** pour garder les lueurs seules. **Aura de rareté et de rang** coupe aussi les lueurs. Les réglages du MJ restent prioritaires.
+
+Les effets restent fixes et utilisent les images existantes. Aucune donnée des objets ou des personnages ne change à la mise à jour.
+
+[Manifeste Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.85.4/system.json) · Foundry VTT 13.
+
 ## Fiche Manhwa 1.85.3
 
 - **Nouveaux blasons** — Les neuf rangs F, E, D, C, B, A, S, SS et SSS utilisent les illustrations WebP transparentes sur la fiche RPG des objets et dans le sélecteur.

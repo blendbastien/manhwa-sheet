@@ -325,6 +325,48 @@
   width:min(clamp(64px,17cqw,110px),calc(var(--art) - 38px)); height:auto; max-width:100%; max-height:none;
   aspect-ratio:1; display:block; border:none; background:none; object-fit:contain; border-radius:0;
 }
+/* Lueurs fixes derrière les pixels transparents. Le rang détermine la couleur,
+   indépendamment de la rareté et de la sélection courante dans le menu. */
+.ms-item .mr-halo {
+  display:block; position:relative; isolation:isolate; min-width:0; max-width:100%;
+  --light:rgb(var(--tint) / .55);
+}
+.ms-item .mr-halo::before,.ms-item .mr-halo::after {
+  position:absolute; inset:0; z-index:-1; pointer-events:none;
+  opacity:min(var(--strength),calc(.75 + .125 * var(--strength)));
+}
+.ms-item .ms-item-reader:not(.mr-no-aura) .mr-halo::before {
+  content:"";
+  background:var(--core,radial-gradient(closest-side,var(--light),rgb(var(--tint) / .25) 48%,transparent));
+}
+.ms-item [data-mr-grade=d] { --tint:80 133 244; }
+.ms-item [data-mr-grade=c] { --tint:18 202 225; }
+.ms-item [data-mr-grade=b] { --tint:184 102 255; }
+.ms-item [data-mr-grade=a] { --tint:34 230 146; }
+.ms-item [data-mr-grade=s] {
+  --tint:255 166 32;
+  --rays:repeating-conic-gradient(from 2deg,#ffdf8777 0deg,transparent 2deg 15deg);
+}
+.ms-item [data-mr-grade=ss] {
+  --tint:255 31 64;
+  --core:radial-gradient(closest-side,#360a23 20%,#8d082e 53%,#ff5362 56%,#ef123971 60%,transparent 94%);
+  --rays:radial-gradient(50% 4%,#fff5bf,#ff455e 40%,transparent);
+}
+.ms-item [data-mr-grade=sss] {
+  --tint:135 172 255;
+  --core:radial-gradient(closest-side,#342368 22%,#8676ef99 47%,#55caff52 70%,transparent);
+  --rays:repeating-conic-gradient(from 8deg,#ffeac1b3,transparent 4deg 45deg),
+    repeating-conic-gradient(from -1deg,#98dfff91,transparent 3deg 15deg);
+}
+.ms-item .ms-item-reader:not(.mr-no-aura,.mr-no-stars) .mr-halo::after {
+  content:""; mask-image:radial-gradient(closest-side,transparent 20%,#000 55%,transparent);
+  background:
+    radial-gradient(circle at 25% 28%,#fff 0.4px,var(--light) 1px,transparent 2px),
+    radial-gradient(circle at 67% 19%,#fff 0.4px,var(--light) 1px,transparent 1.6px),
+    radial-gradient(circle at 80% 65%,#fff 0.6px,var(--light) 1px,transparent 2px),
+    radial-gradient(circle at 34% 78%,#fff 0.5px,var(--light) 1px,transparent 1.7px),
+    var(--rays,linear-gradient(56deg,transparent 45%,var(--light) 50%,transparent 55%));
+}
 .ms-item .mr-custom {
   display:grid; place-items:center; min-height:44px; margin:3px 0; width:100%; min-width:0;
   border-block:1px solid var(--ink); background:linear-gradient(90deg,transparent,#ffffff17,transparent);

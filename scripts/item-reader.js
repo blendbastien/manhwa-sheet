@@ -12,7 +12,7 @@ const label = (list, key) => list?.find(x => x.key === key)?.name || key || "";
 const icon = name => `<i class="fa-solid ${esc(name)}" aria-hidden="true"></i>`;
 const tone = (color, fallback = "#98bbf5") => /^#(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i.test(color) ? color : fallback;
 const effects = [
-  ["aura", "Aura de rareté"], ["runes", "Cercle runique"], ["stars", "Éclats et particules"],
+  ["aura", "Aura de rareté et de rang"], ["runes", "Cercle runique"], ["stars", "Éclats et particules"],
   ["shine", "Reflets du nom"], ["reveal", "Révélation animée"]
 ];
 const disabled = (doc, key) => doc.flags?.[SYS]?.readerFx?.[key] === false;
@@ -51,7 +51,8 @@ function crest(name) {
   if (!/^(?:[fedcba]|s{1,3})$/.test(key)) return `<span class="mr-custom">${esc(name)}</span>`;
   const path = `systems/${SYS}/assets/ui/ranks/${key}.webp`;
   // Révision du jeu d'images, commune aux fiches et au sélecteur pour partager le cache.
-  return `<img class="mr-crest" alt="${esc(name)}" src="${esc(foundry.utils.getRoute?.(path) || path)}?v=2" decoding="async" draggable="false">`;
+  const image = `<img class="mr-crest" alt="${esc(name)}" src="${esc(foundry.utils.getRoute?.(path) || path)}?v=2" decoding="async" draggable="false">`;
+  return key === "f" || key === "e" ? image : `<span class="mr-halo" data-mr-grade="${key}">${image}</span>`;
 }
 
 // Seule la Boutique connaît la correspondance entre un modèle et sa planche.

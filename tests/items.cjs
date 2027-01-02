@@ -176,6 +176,10 @@ async function run() {
       const rankChoices = ["F","E","D","C","B","A",...grades].map(name=>({key:name,name}));
       settings.config = {...config,ranks:rankChoices};
       let rankLayouts = 0;
+      const lit = (node,part="::before")=>{
+        const style = getComputedStyle(node,part);
+        return style.content!=="none" && style.backgroundImage!=="none" && Number(style.opacity)>0;
+      };
       for (const [w,h,simple] of [[340,310],[340,740,true],[340,900],[481,900],[590,514],[900,310]]) {
         Object.assign(s,initialItem);
         if (simple) Object.assign(s,{stats:{},level:1,slots:0,origin:"",manufacturer:"",formula:"",description:"",lore:""});
@@ -202,6 +206,9 @@ async function run() {
           const crest = button?.querySelector(".mr-crest,.mr-custom");
           if (crest instanceof HTMLImageElement) await crest.decode();
           const box = framed(button,"commande de rang");
+          const halo = button.querySelector(".mr-halo");
+          if (["S","SS","SSS"].includes(grade)) check(halo && lit(halo),"lueur absente "+state);
+          else check(!halo,"lueur sur un rang personnalisé ou vide "+state);
           check(button.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)),"commande de rang masquée "+state);
           if (grade) {
             const badge = framed(crest,"blason");
@@ -230,6 +237,9 @@ async function run() {
             await Promise.all(icons.map(img=>img.decode()));
             for (const img of icons) {
               const label = img.closest("button").getAttribute("aria-label");
+              const glow = img.closest(".mr-halo");
+              if (["F","E"].includes(label)) check(!glow,"lueur inattendue pour "+label);
+              else check(glow?.dataset.mrGrade===label.toLowerCase() && lit(glow) && lit(glow,"::after"),"effets du menu pour "+label);
               check(img.alt===label && new URL(img.src).pathname.endsWith("/"+label.toLowerCase()+".webp"),"blason incorrect pour "+label);
               check(getComputedStyle(img).objectFit==="contain","blason déformé ou coupé pour "+label);
             }
@@ -244,6 +254,15 @@ async function run() {
         }
       }
       defaults.remove();
+      s.rank = "SS";
+      for (const itemRankStyle of [{bg:"none"},{strength:0}]) {
+        settings.config = {...config,ranks:rankChoices,itemRankStyle};
+        await draw();
+        menu("rank");
+        const halos = host.querySelectorAll(".mr-halo");
+        check(halos.length===8 && [...halos].every(h=>!lit(h) && !lit(h,"::after")),"lueurs désactivées par le MJ encore visibles");
+        escMenu();
+      }
       settings.config = config;
       Object.assign(s,initialItem);
       const own = item.img, requests = [];
@@ -496,6 +515,13 @@ async function run() {
         await draw();
       }
       check(new URL(q(".mr-rank img").src).pathname.endsWith("/sss.webp") && q(".mr-rare").textContent==="Épique","relecture du blason et de la rareté");
+      const aura = q(".mr-rank .mr-halo");
+      check(aura && lit(aura) && !lit(aura,"::after"),"éclats désactivés indépendamment de la lueur");
+      menu("fx");
+      click('[data-mr-fx="aura"]');
+      check(!lit(aura),"lueur visible malgré la désactivation de l’aura");
+      escMenu();
+      check(lit(aura) && writes.length===recorded+2,"annulation de la prévisualisation de l’aura");
       menu("rank");
       s.rank = "changement concurrent";
       click('[data-mr-set="0"]');
@@ -507,6 +533,7 @@ async function run() {
       check(writes.length===recorded+3 && Object.keys(writes.at(-1)).join()==="flags.manhwa-sheet.readerFx.stars" && item.flags["manhwa-sheet"].readerFx.stars===true,"écriture isolée des effets");
       await draw();
       check(!q(".mr-no-stars") && item.flags["manhwa-sheet"].unknown===7,"effets ou drapeaux non conservés");
+      check(lit(q(".mr-rank .mr-halo"),"::after"),"éclats non rétablis sur le blason");
       menu("fx");
       click("[data-mr-apply]");
       check(writes.length===recorded+3 && JSON.stringify({...s,rank:"secret",rarity:"perso"})===snapshot,"écriture d’effets inchangés ou données annexes modifiées");

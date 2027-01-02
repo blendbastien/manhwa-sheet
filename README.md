@@ -4,13 +4,13 @@ Système Foundry VTT v13 au centre de la suite : fiche de personnage, d'objet et
 
 La documentation détaillée du module est dans `DOCUMENTATION.md`.
 
-Code de la version **1.85.3** (dernière release), pour Foundry VTT v13.
+Code de la version **1.85.4** (dernière release), pour Foundry VTT v13.
 
-[Installer la version 1.85.3 dans The Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.85.3/system.json) · [Notes de version](https://github.com/blendbastien/manhwa-sheet/releases/tag/v1.85.3)
+[Installer la version 1.85.4 dans The Forge](https://github.com/blendbastien/manhwa-sheet/releases/download/v1.85.4/system.json) · [Notes de version](https://github.com/blendbastien/manhwa-sheet/releases/tag/v1.85.4)
 
 **Objets.** Un clic sur le nom ou l’image ouvre la **fiche RPG**. Utilisez **Modifier** ou le crayon de l’inventaire pour éditer l’objet et le livre pour revenir à la lecture. Avec la Boutique 5.3.0, l’illustration de la Boutique apparaît si l’objet n’a pas d’image propre. La lecture fonctionne aussi sans la Boutique.
 
-**Fiche RPG.** Les neuf blasons de F à SSS figurent sur la fiche et dans le sélecteur. Si vous pouvez modifier l’objet, cliquez sur le blason puis sur **Aucun rang** pour le retirer. Le bouton **+ Rang** permet d’en choisir un à nouveau. Cliquez sur la rareté pour la changer indépendamment. **Effets** permet de prévisualiser le décor avant de l’enregistrer. L’étoile ajoute l’objet aux accès rapides du personnage quand cette option est disponible. Le prix en doré et la quantité figurent à droite de l’illustration ou au-dessus sur une fiche étroite. Pour les catégories qui disposent d’une condition d’obtention, son texte reste modifiable dans **Modifier → Réglages de l’objet → Condition du titre**.
+**Fiche RPG.** Sur la fiche et dans le sélecteur, les blasons de D à SSS portent une lueur propre à chaque rang. F et E restent sans effet. Si vous pouvez modifier l’objet, cliquez sur le blason puis sur **Aucun rang** pour le retirer. Le bouton **+ Rang** permet d’en choisir un à nouveau. Cliquez sur la rareté pour la changer indépendamment. Dans **Effets**, prévisualisez les changements avec **Aura de rareté et de rang** et **Éclats et particules** avant de les enregistrer. L’étoile ajoute l’objet aux accès rapides du personnage quand cette option est disponible. Le prix en doré et la quantité figurent à droite de l’illustration ou au-dessus sur une fiche étroite. Pour les catégories qui disposent d’une condition d’obtention, son texte reste modifiable dans **Modifier → Réglages de l’objet → Condition du titre**.
 
 **Images d’objet.** Un nouveau fichier choisi sur la fiche s’affiche en entier à 100 %. Pour retrouver les bords d’une ancienne image, utilisez **Modifier → Recadrer → Image entière → Enregistrer**. Le bouton **Par catégorie** rétablit le réglage du MJ. Le recadrage modifie uniquement l’affichage.
 
